@@ -22,6 +22,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
 export const session = reactive<{ user: User | null; loaded: boolean }>({ user: null, loaded: false })
 
 export async function loadSession() {
+  clearCache()
   const { user } = await api<{ user: User | null }>('GET', '/auth/me')
   session.user = user
   session.loaded = true
@@ -69,3 +70,27 @@ export function fmtSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
+
+// Last response per GET path, so revisiting a list or case shows at once while fresh data loads
+const cache = new Map<string, unknown>()
+export function cached<T = any>(path: string): T | undefined { return cache.get(path) as T | undefined }
+export async function fetchCached<T = any>(path: string): Promise<T> {
+  const data = await api<T>('GET', path)
+  // Unchanged answer: hand back the object already on screen so nothing re-renders
+  const old = cache.get(path)
+  if (old !== undefined && JSON.stringify(old) === JSON.stringify(data)) return old as T
+  cache.set(path, data)
+  if (cache.size > 60) cache.delete(cache.keys().next().value!)
+  return data
+}
+// Warm the cache before a click lands (hover or touch start)
+const inflight = new Set<string>()
+export function prefetch(path: string) {
+  if (cache.has(path) || inflight.has(path)) return
+  inflight.add(path)
+  // Marked as a prefetch so the server does not record a case view nobody made
+  api('GET', path + (path.includes('?') ? '&' : '?') + 'prefetch=1')
+    .then((data) => cache.set(path, data)).catch(() => {}).finally(() => inflight.delete(path))
+}
+// Signed-out or another user: forget everything the last person loaded
+export function clearCache() { cache.clear() }

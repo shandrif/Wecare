@@ -440,7 +440,7 @@ caseRoutes.get('/:id', async (c) => {
     topics = results.map((t) => (seeLaw ? t : { slug: t.slug, topic_name: t.topic_name, topic_name_ar: t.topic_name_ar, heatmap_group: t.heatmap_group, summary: t.summary, risk_level: t.risk_level }))
   }
 
-  await audit(env, user, 'complaint_viewed', 'complaint', id)
+  if (c.req.query('prefetch') !== '1') await audit(env, user, 'complaint_viewed', 'complaint', id)
   const isInvestigator = user.role === 'investigator'
   return c.json({
     id, title: row.title, description: row.description, status: row.status, category: row.category,

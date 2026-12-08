@@ -10,7 +10,8 @@ declare module 'vue-router' {
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: () => ({ top: 0 }),
+  // Back/forward returns to where you were; filter or search changes keep the scroll; new pages start at the top
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
   routes: [
     { path: '/', component: () => import('./views/Home.vue') },
     { path: '/login', component: () => import('./views/Login.vue') },

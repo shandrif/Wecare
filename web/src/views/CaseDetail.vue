@@ -4,7 +4,7 @@ import { pick, t } from '../i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight, Download, Paperclip } from 'lucide-vue-next'
-import { TEAM_LABEL, ageDays, api, fmtDate, fmtDateTime, fmtSize, session } from '../api'
+import { TEAM_LABEL, ageDays, api, cached, fetchCached, fmtDate, fmtDateTime, fmtSize, session } from '../api'
 import { uploadAll } from '../upload'
 import RiskTick from '../components/RiskTick.vue'
 const SOURCE_LABEL: Record<string, string> = { gemini: 'Classified by Gemini', claude: 'Classified by Claude', rules: 'Classified by keyword rules' }
@@ -14,7 +14,7 @@ const route = useRoute()
 const prev = typeof history !== 'undefined' ? (history.state?.back as string | undefined) : undefined
 const backTo = prev?.startsWith('/cases') ? prev : '/cases'
 const id = route.params.id as string
-const c = ref<any>(null)
+const c = ref<any>(cached(`/complaints/${route.params.id}`) ?? null) // shown at once if prefetched
 const error = ref('')
 const role = session.user!.role
 const canRisk = ['compliance', 'admin'].includes(role)
@@ -27,7 +27,8 @@ const notice = ref('')
 
 async function load() {
   try {
-    c.value = await api('GET', `/complaints/${id}`)
+    const fresh = await fetchCached(`/complaints/${id}`)
+    if (fresh !== c.value) c.value = fresh
     riskForm.score = c.value.risk_score ?? 5
   } catch (e) {
     error.value = (e as Error).message

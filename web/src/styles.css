@@ -76,5 +76,5 @@ html[lang="ar"] .meta { font-family: var(--font-sans); }
 /* English written by people keeps its own direction but lines up on the page's right edge */
 html[dir="rtl"] [dir="auto"] { text-align: right; }
 
-.rise { animation: rise 400ms var(--ease-out) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 180ms var(--ease-out) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
