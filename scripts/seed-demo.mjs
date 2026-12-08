@@ -64,10 +64,16 @@ const complaints = [
 const anon = await client()
 const users = { ahmed: await client('ahmed@wecare.example', PW), lina: await client('lina@wecare.example', PW), khalid: await client('khalid@wecare.example', PW) }
 const filed = []
-for (const [who, title, category, dept, description, daysAgo] of complaints) {
-  const r = who === 'anon'
-    ? await anon('POST', '/complaints/anonymous', { title, category, department_id: dept, description })
-    : await users[who]('POST', '/my', { title, category, department_id: dept, description })
+// Spread complaints over real stores, with a few hotspots so the area manager view has something to show
+const { stores } = await anon('GET', '/meta')
+const STORE_CODES = ['B25', 'B25', 'B47', 'B01', 'B78', 'B47', 'B55', 'B25', 'B27', 'B74', 'B37', 'B47', 'B13']
+const PEOPLE = { anon: ['Yousef Alharbi', '40318'], ahmed: ['Ahmed Alqahtani', '20417'], lina: ['Lina Saleh', '31188'], khalid: ['Khalid Omar', '27750'] }
+for (const [i, [who, title, category, dept, description, daysAgo]] of complaints.entries()) {
+  const code = STORE_CODES[i % STORE_CODES.length]
+  const store = stores.find((s) => s.code === code)
+  const [reporter_name, employee_no] = PEOPLE[who]
+  const body = { title, category, department_id: dept, description, store_id: store.id, reporter_name, employee_no }
+  const r = who === 'anon' ? await anon('POST', '/complaints/anonymous', body) : await users[who]('POST', '/my', body)
   filed.push({ id: r.id, daysAgo })
 }
 await new Promise((r) => setTimeout(r, 2500))

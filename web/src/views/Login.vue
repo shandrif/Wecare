@@ -50,7 +50,7 @@ async function submit() {
           <button class="btn-primary h-10 mt-2" :disabled="busy">{{ t(busy ? 'Signing in' : 'Sign in') }}</button>
         </div>
         <p class="mt-8 text-[13px] text-ink-3">
-          {{ t('Prefer not to sign in?') }} <RouterLink to="/report" class="text-accent-ink hover:underline">{{ t('Report anonymously') }}</RouterLink>
+          {{ t('Prefer not to sign in?') }} <RouterLink to="/report" class="text-accent-ink hover:underline">{{ t('Report without an account') }}</RouterLink>
         </p>
       </form>
     </div>

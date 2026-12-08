@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '../i18n'
 import { RouterLink } from 'vue-router'
-import { EyeOff, FileSearch, MessagesSquare } from 'lucide-vue-next'
+import { FileSearch, Lock, MessagesSquare } from 'lucide-vue-next'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReceiptSlip from '../components/ReceiptSlip.vue'
 
@@ -20,10 +20,10 @@ const steps = [
           {{ t('Report a problem at work without fear') }}
         </h1>
         <p class="mt-5 text-[18px] leading-[28px] text-ink-2 max-w-[36rem]">
-          {{ t('Tell HR about unpaid wages, unfair treatment, harassment or unsafe conditions. Report under your name, or anonymously with a reference and PIN you use to follow up.') }}
+          {{ t('Tell HR about unpaid wages, unfair treatment, harassment or unsafe conditions. Your name and employee ID stay with the team handling your complaint, never with your store or managers.') }}
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <RouterLink to="/report" class="btn-primary h-11 px-5">{{ t('Report anonymously') }}</RouterLink>
+          <RouterLink to="/report" class="btn-primary h-11 px-5">{{ t('Report without an account') }}</RouterLink>
           <RouterLink to="/login?next=/my/new" class="btn-secondary h-11 px-5">{{ t('Sign in to report') }}</RouterLink>
         </div>
       </div>
@@ -46,14 +46,14 @@ const steps = [
     <section class="border-t border-line bg-card">
       <div class="px-6 md:px-8 py-12 max-w-[1200px] mx-auto grid md:grid-cols-3 gap-8">
         <div>
-          <EyeOff :size="18" :stroke-width="1.5" class="text-ink-3" />
-          <h2 class="mt-3 text-[15px] font-medium">{{ t('Anonymous means anonymous') }}</h2>
-          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('An anonymous report stores no name, email or device details. HR sees only what you write.') }}</p>
+          <Lock :size="18" :stroke-width="1.5" class="text-ink-3" />
+          <h2 class="mt-3 text-[15px] font-medium">{{ t('Confidential by design') }}</h2>
+          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Your store, area manager and regional manager never see who filed. Only the case team does, so they can reach you.') }}</p>
         </div>
         <div>
           <MessagesSquare :size="18" :stroke-width="1.5" class="text-ink-3" />
           <h2 class="mt-3 text-[15px] font-medium">{{ t('Talk to HR without meeting') }}</h2>
-          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Answer questions and send updates through the report, anonymously if you filed that way.') }}</p>
+          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Answer questions and send updates through the complaint, with or without an account.') }}</p>
         </div>
         <div>
           <FileSearch :size="18" :stroke-width="1.5" class="text-ink-3" />

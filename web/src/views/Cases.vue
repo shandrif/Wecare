@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { pick, t, ts, intlLocale } from '../i18n'
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 import { STATUS_LABEL, ageDays, api, session } from '../api'
@@ -12,7 +12,11 @@ const router = useRouter()
 const filters = reactive({
   view: (route.query.view as string) ?? '', status: (route.query.status as string) ?? '',
   risk: (route.query.risk as string) ?? '', q: (route.query.q as string) ?? '',
+  rom: (route.query.rom as string) ?? '', am: (route.query.am as string) ?? '', store: (route.query.store as string) ?? '',
 })
+const stores = ref<{ id: number; code: string; name: string; area_manager: string; regional_manager: string }[]>([])
+const roms = computed(() => [...new Set(stores.value.map((s) => s.regional_manager))].sort())
+const ams = computed(() => [...new Set(stores.value.filter((s) => !filters.rom || s.regional_manager === filters.rom).map((s) => s.area_manager))].sort())
 const rows = ref<any[] | null>(null)
 const isInvestigator = session.user?.role === 'investigator'
 
@@ -23,8 +27,13 @@ async function load() {
 }
 let timer: ReturnType<typeof setTimeout>
 watch(() => filters.q, () => { clearTimeout(timer); timer = setTimeout(load, 250) })
-watch(() => [filters.view, filters.status, filters.risk], load)
-onMounted(load)
+watch(() => [filters.view, filters.status, filters.risk, filters.rom, filters.am, filters.store], load)
+// A new regional manager clears an area manager outside their team
+watch(() => filters.rom, () => { if (filters.am && !ams.value.includes(filters.am)) filters.am = '' })
+onMounted(async () => {
+  await load()
+  if (!isInvestigator) stores.value = (await api('GET', '/admin/stores')).stores
+})
 </script>
 
 <template>
@@ -34,7 +43,7 @@ onMounted(load)
   <div class="mt-6 flex flex-wrap gap-2">
     <div class="relative w-full sm:w-[260px]">
       <Search :size="16" :stroke-width="1.5" class="absolute start-3 top-1/2 -translate-y-1/2 text-ink-3" />
-      <input v-model="filters.q" class="input ps-9" :placeholder="t('Search')" :aria-label="t('Search by reference or title')" />
+      <input v-model="filters.q" class="input ps-9" :placeholder="t('Search')" :aria-label="t('Search by reference, title or store')" />
     </div>
     <select v-model="filters.view" class="input w-auto" :aria-label="t('Open or all')">
       <option value="">{{ t('All cases') }}</option>
@@ -44,6 +53,17 @@ onMounted(load)
       <option value="">{{ t('Any status') }}</option>
       <option v-for="(label, s) in STATUS_LABEL" :key="s" :value="s">{{ t(label) }}</option>
     </select>
+    <select v-if="!isInvestigator" v-model="filters.rom" class="input w-auto max-w-[220px]" :aria-label="t('Regional ops manager')">
+      <option value="">{{ t('Any regional manager') }}</option>
+      <option v-for="r in roms" :key="r" :value="r">{{ r }}</option>
+    </select>
+    <select v-if="!isInvestigator" v-model="filters.am" class="input w-auto max-w-[220px]" :aria-label="t('Area manager')">
+      <option value="">{{ t('Any area manager') }}</option>
+      <option v-for="a in ams" :key="a" :value="a">{{ a }}</option>
+    </select>
+    <button v-if="filters.store" type="button" class="btn-secondary h-9" @click="filters.store = ''">
+      {{ t('Store {code}', { code: stores.find((s) => String(s.id) === filters.store)?.code ?? '' }) }} ×
+    </button>
     <select v-if="!isInvestigator" v-model="filters.risk" class="input w-auto" :aria-label="t('Risk')">
       <option value="">{{ t('Any risk') }}</option>
       <option value="critical">{{ t('Critical') }}</option>
@@ -59,7 +79,7 @@ onMounted(load)
         <tr class="text-start text-[12px] text-ink-3 border-b border-line">
           <th class="font-normal px-5 h-10">{{ t('Reference') }}</th>
           <th class="font-normal px-3">{{ t('Complaint') }}</th>
-          <th class="font-normal px-3">{{ t('Department') }}</th>
+          <th class="font-normal px-3">{{ t('Store') }}</th>
           <th class="font-normal px-3">{{ t('Status') }}</th>
           <th class="font-normal px-3">{{ t('Assignee') }}</th>
           <th class="font-normal px-5 text-end">{{ t('Age') }}</th>
@@ -76,9 +96,15 @@ onMounted(load)
           </td>
           <td class="px-3 max-w-[360px]">
             <div class="truncate font-medium" dir="auto">{{ r.title }}</div>
-            <div class="text-[12px] text-ink-3 truncate">{{ pick(r.category_name, r.category_name_ar) }}<template v-if="r.anonymous"> · {{ t('Anonymous') }}</template><template v-if="r.escalated_to"> · {{ t('Escalated') }}</template></div>
+            <div class="text-[12px] text-ink-3 truncate">{{ pick(r.category_name, r.category_name_ar) }}<template v-if="r.escalated_to"> · {{ t('Escalated') }}</template></div>
           </td>
-          <td class="px-3 text-ink-2 whitespace-nowrap">{{ pick(r.department_name, r.department_name_ar) || '–' }}</td>
+          <td class="px-3 text-ink-2 whitespace-nowrap">
+            <template v-if="r.store_code">
+              <div>{{ pick(r.store_name, r.store_name_ar) }} <bdi class="meta">{{ r.store_code }}</bdi></div>
+              <div class="text-[12px] text-ink-3">{{ r.area_manager }}</div>
+            </template>
+            <template v-else>{{ pick(r.department_name, r.department_name_ar) || '–' }}</template>
+          </td>
           <td class="px-3"><StatusPill :status="r.status" /></td>
           <td class="px-3 text-ink-2 whitespace-nowrap">{{ r.assignee_name ?? t('Unassigned') }}</td>
           <td class="px-5 text-end meta">{{ t('{n}d', { n: ageDays(r.created_at) }) }}</td>

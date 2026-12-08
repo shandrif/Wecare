@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Paperclip, X } from 'lucide-vue-next'
-import { api, fmtSize } from '../api'
+import { Lock, Paperclip, X } from 'lucide-vue-next'
+import { api, fmtSize, session } from '../api'
 import { pick, t } from '../i18n'
 
-const props = defineProps<{ allowAnonymousToggle?: boolean; busy?: boolean; error?: string }>()
-const emit = defineEmits<{ submit: [payload: { title: string; description: string; category: string; department_id: number | null; anonymous: boolean }, files: File[]] }>()
+defineProps<{ busy?: boolean; error?: string }>()
+export interface ComplaintPayload {
+  reporter_name: string; employee_no: string; store_id: number
+  title: string; description: string; category: string; department_id: number | null
+}
+const emit = defineEmits<{ submit: [payload: ComplaintPayload, files: File[]] }>()
 
-const meta = ref<{ categories: { slug: string; name: string; name_ar: string | null }[]; departments: { id: number; name: string; name_ar: string | null }[] }>({ categories: [], departments: [] })
-const form = reactive({ title: '', description: '', category: '', department_id: '' as string | number, anonymous: false })
+const meta = ref<{ categories: { slug: string; name: string; name_ar: string | null }[]; departments: { id: number; name: string; name_ar: string | null }[]
+  stores: { id: number; code: string; name: string; name_ar: string | null; city: string }[] }>({ categories: [], departments: [], stores: [] })
+const form = reactive({
+  reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as string | number,
+  title: '', description: '', category: '', department_id: '' as string | number,
+})
 const files = ref<File[]>([])
 const fileError = ref('')
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.mp4'
@@ -25,19 +33,53 @@ function addFiles(e: Event) {
   input.value = ''
 }
 
+// Stores grouped by city, the way employees think of them
+const storesByCity = computed(() => {
+  const groups = new Map<string, typeof meta.value.stores>()
+  for (const s of meta.value.stores) groups.set(s.city, [...(groups.get(s.city) ?? []), s])
+  return [...groups]
+})
+
 const descriptionCount = computed(() => form.description.trim().length)
 
 function submit() {
   emit('submit', {
+    reporter_name: form.reporter_name, employee_no: form.employee_no, store_id: Number(form.store_id),
     title: form.title, description: form.description, category: form.category,
     department_id: form.department_id ? Number(form.department_id) : null,
-    anonymous: props.allowAnonymousToggle ? form.anonymous : true,
   }, files.value)
 }
 </script>
 
 <template>
   <form class="flex flex-col gap-5" @submit.prevent="submit">
+    <fieldset class="rounded-[12px] border border-line-strong p-4 sm:p-5">
+      <legend class="px-1 text-[14px] font-medium">{{ t('About you') }}</legend>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="label" for="reporter_name">{{ t('Full name') }}</label>
+          <input id="reporter_name" v-model="form.reporter_name" class="input" maxlength="120" autocomplete="name" required />
+        </div>
+        <div>
+          <label class="label" for="employee_no">{{ t('Employee ID') }}</label>
+          <input id="employee_no" v-model="form.employee_no" class="input font-mono" dir="ltr" maxlength="40" autocomplete="off" pattern="[A-Za-z0-9\-]+" required />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="label" for="store">{{ t('Your store') }}</label>
+          <select id="store" v-model="form.store_id" class="input" required>
+            <option value="" disabled>{{ t('Choose your store') }}</option>
+            <optgroup v-for="[city, list] in storesByCity" :key="city" :label="t(city)">
+              <option v-for="s in list" :key="s.id" :value="s.id">{{ pick(s.name, s.name_ar) }} · {{ s.code }}</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <div class="mt-4 flex items-start gap-2.5 rounded-[8px] bg-accent-soft px-3 py-2.5 text-[13px] leading-[19px] text-accent-ink">
+        <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
+        <p>{{ t('Your name, employee ID and store are kept confidential. Only the team handling your complaint can see them, so they can contact you and resolve it. They are never shared with your store, your area manager or your regional manager.') }}</p>
+      </div>
+    </fieldset>
+
     <div>
       <label class="label" for="title">{{ t('Short title') }}</label>
       <input id="title" v-model="form.title" class="input" maxlength="160" :placeholder="t('For example: Salary paid late since September')" required />
@@ -84,14 +126,6 @@ function submit() {
         <p v-if="fileError" class="error">{{ fileError }}</p>
       </div>
     </div>
-
-    <label v-if="allowAnonymousToggle" class="flex items-start gap-3 p-4 rounded-[10px] border border-line-strong cursor-pointer hover:bg-raised transition-colors">
-      <input v-model="form.anonymous" type="checkbox" class="mt-0.5 size-4 accent-[#1f6b55]" />
-      <span>
-        <span class="block text-[14px] font-medium">{{ t('Submit anonymously') }}</span>
-        <span class="block text-[13px] text-ink-2 mt-0.5">{{ t('HR will not see your name. You get a reference and PIN to follow up, and the complaint will not appear in My complaints.') }}</span>
-      </span>
-    </label>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <button class="btn-primary h-10 self-start px-5" :disabled="busy">{{ t(busy ? 'Sending' : 'Submit complaint') }}</button>

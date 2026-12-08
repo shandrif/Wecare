@@ -30,6 +30,7 @@ export const router = createRouter({
     { path: '/assistant', component: () => import('./views/Assistant.vue'), meta: { roles: MANAGERS, shell: true } },
     { path: '/knowledge', component: () => import('./views/Knowledge.vue'), meta: { roles: MANAGERS, shell: true } },
     { path: '/admin/users', component: () => import('./views/AdminUsers.vue'), meta: { roles: ['admin'], shell: true } },
+    { path: '/admin/stores', component: () => import('./views/AdminStores.vue'), meta: { roles: ['admin'], shell: true } },
     { path: '/admin/audit', component: () => import('./views/AdminAudit.vue'), meta: { roles: ['admin'], shell: true } },
     { path: '/admin/settings', component: () => import('./views/AdminSettings.vue'), meta: { roles: ['admin'], shell: true } },
     { path: '/:rest(.*)', redirect: '/' },

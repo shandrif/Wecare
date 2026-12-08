@@ -63,8 +63,7 @@ defineExpose({ load })
       </div>
       <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]" dir="auto">{{ data.title }}</h1>
       <div class="mt-2 text-[13px] text-ink-3">
-        {{ pick(data.category_name, data.category_name_ar) }}<template v-if="data.department_name"> · {{ pick(data.department_name, data.department_name_ar) }}</template> · {{ t('Filed {date}', { date: fmtDate(data.created_at) }) }}
-        <template v-if="data.anonymous"> · {{ t('Anonymous') }}</template>
+        {{ pick(data.category_name, data.category_name_ar) }}<template v-if="data.store_code"> · {{ pick(data.store_name, data.store_name_ar) }} <bdi>{{ data.store_code }}</bdi></template><template v-if="data.department_name"> · {{ pick(data.department_name, data.department_name_ar) }}</template> · {{ t('Filed {date}', { date: fmtDate(data.created_at) }) }}
       </div>
       <p class="mt-6 whitespace-pre-wrap leading-[22px] text-ink-2" dir="auto">{{ data.description }}</p>
 

@@ -1,6 +1,6 @@
 # WeCare
 
-Employee grievance and compliance platform for companies in Saudi Arabia. Employees report problems, by name or anonymously. HR, investigators and compliance officers work the cases with labor-topic mapping, risk scoring, escalation and an audit trail.
+Employee grievance and compliance platform for companies in Saudi Arabia. Employees report problems confidentially, with their name, employee ID and store, so the company can see which stores, area managers and regional ops managers the problems come from. HR, investigators and compliance officers work the cases with labor-topic mapping, risk scoring, escalation and an audit trail.
 
 Live: https://wecare.magictales64.workers.dev
 
@@ -23,19 +23,22 @@ Everything runs on Cloudflare.
 
 | Role | Can |
 | --- | --- |
-| Employee | File complaints, by name or anonymously; follow them, reply, add evidence, reopen |
+| Employee | File complaints, with or without an account; follow them, reply, add evidence, reopen |
 | Investigator | See assigned cases only; record findings and notes; add files; message the reporter. Does not see risk scores or legal mapping |
 | HR officer | See all cases and the analysis; assign investigators; change status |
 | Compliance officer | Everything HR sees, plus labor-law references and risk adjustments |
-| Super admin | Everything, plus users, departments, knowledge base, audit log, settings and the anonymous identity lookup |
+| Super admin | Everything, plus users, departments, stores, knowledge base, audit log and settings |
 
 Employees never receive risk scores, analysis, legal references, internal notes or investigation records from the API.
 
-## Anonymity
+## Confidential reporting and stores
 
-- Anonymous complaints store no user ID. The complaint is created with an audit actor of "anonymous".
-- The reporter gets a reference (`WC-XXXXXXXX`) and an 8-digit PIN. The PIN is stored hashed (PBKDF2). After 5 wrong PINs, the reference locks for 15 minutes.
-- If an admin turns on **identity mapping**, an anonymous complaint filed by a signed-in employee stores who filed it. Only super admins can look that up, and every lookup is audited. Complaints from the public page never store an identity.
+- Every complaint asks for the reporter's full name, employee ID and store. The form tells them these are confidential.
+- The case team (HR, compliance, super admins and the assigned investigator) sees the name, employee ID and store on the case, so they can contact the employee. Store staff, area managers and regional ops managers have no access to the app's cases.
+- Employees without an account report from the public page. They get a reference (`WC-XXXXXXXX`) and an 8-digit PIN to follow the case. The PIN is stored hashed (PBKDF2). After 5 wrong PINs, the reference locks for 15 minutes. The tracking view never shows the reporter's identity.
+- `migrations/0004_stores.sql` loads the 106 stores from the operations structure, each with its city, region, area manager and regional ops manager. Stores run directly by a regional ops manager list that manager as the area manager.
+- Super admins add, edit and close stores under **Stores**. A closed store drops out of the complaint form but keeps its history.
+- The dashboard shows where complaints concentrate by regional ops manager, area manager or department, a compliance table per area manager grouped by regional ops manager, the stores with the most complaints, and repeated issues by store. Cases can be filtered by regional ops manager, area manager and store.
 
 ## Arabic and English
 
@@ -115,7 +118,7 @@ Settings → Integrations in the app shows whether each one is connected.
 - **Compliance score:** 100 minus capped penalties.
   - SLA breaches: 5 points each, at most 30
   - Open critical cases: 8 each, at most 24
-  - Repeated issues (the same topic in the same department 3 or more times in 90 days): 5 each, at most 20
+  - Repeated issues (the same topic at the same store 3 or more times in 90 days): 5 each, at most 20
   - Untriaged complaints older than 2 days: 2 each, at most 10
   - Average resolution time: 1 point per day over 14, at most 16
 - **Audit log:** append-only. Database triggers reject every update and delete.

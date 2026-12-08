@@ -40,7 +40,7 @@ async function leave() {
       </template>
       <div v-else-if="signedIn === false" class="flex justify-center py-6 md:py-10">
         <form class="w-full max-w-[380px] rise" @submit.prevent="submit">
-          <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Track an anonymous report') }}</h1>
+          <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Track a report') }}</h1>
           <p class="mt-2 text-ink-2">{{ t('Enter the reference and PIN from your receipt') }}</p>
           <div class="mt-8 flex flex-col gap-4">
             <div>

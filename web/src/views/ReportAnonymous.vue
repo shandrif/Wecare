@@ -2,10 +2,10 @@
 import { t } from '../i18n'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ShieldCheck } from 'lucide-vue-next'
+import { Lock } from 'lucide-vue-next'
 import { api } from '../api'
 import { uploadAll } from '../upload'
-import ComplaintForm from '../components/ComplaintForm.vue'
+import ComplaintForm, { type ComplaintPayload } from '../components/ComplaintForm.vue'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReceiptSlip from '../components/ReceiptSlip.vue'
 
@@ -14,7 +14,7 @@ const error = ref('')
 const receipt = ref<{ id: string; pin: string } | null>(null)
 const failedUploads = ref<string[]>([])
 
-async function submit(payload: Record<string, unknown>, files: File[]) {
+async function submit(payload: ComplaintPayload, files: File[]) {
   error.value = ''
   busy.value = true
   try {
@@ -54,18 +54,18 @@ async function submit(payload: Record<string, unknown>, files: File[]) {
 
       <div v-else class="grid md:grid-cols-[minmax(0,1fr)_300px] gap-10 md:gap-16">
         <div class="rise">
-          <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Report anonymously') }}</h1>
-          <p class="mt-2 text-ink-2">{{ t('No sign-in, no name. HR reads only what you write below.') }}</p>
+          <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Report without an account') }}</h1>
+          <p class="mt-2 text-ink-2">{{ t('No sign-in needed. You get a reference and PIN to follow your complaint.') }}</p>
           <div class="mt-8"><ComplaintForm :busy="busy" :error="error" @submit="submit" /></div>
         </div>
         <aside class="md:pt-14">
           <div class="card p-5 md:sticky md:top-8">
-            <ShieldCheck :size="18" :stroke-width="1.5" class="text-accent" />
-            <h2 class="mt-3 text-[15px] font-medium">{{ t('Keeping it anonymous') }}</h2>
+            <Lock :size="18" :stroke-width="1.5" class="text-accent" />
+            <h2 class="mt-3 text-[15px] font-medium">{{ t('Who sees your details') }}</h2>
             <ul class="mt-3 flex flex-col gap-2.5 text-[13px] leading-[19px] text-ink-2">
-              <li>{{ t('Leave out your name and details only you would know, if you can') }}</li>
-              <li>{{ t('Remove names from photos or screenshots before you attach them') }}</li>
-              <li>{{ t('We store no account, email or device details with this report') }}</li>
+              <li>{{ t('Only the team handling your complaint sees your name and employee ID') }}</li>
+              <li>{{ t('Your store, area manager and regional manager never see who filed') }}</li>
+              <li>{{ t('Your store is used to show HR where problems come from') }}</li>
               <li>{{ t('Keep your PIN private. Anyone with it can read the replies') }}</li>
             </ul>
           </div>

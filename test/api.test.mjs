@@ -69,10 +69,14 @@ test('grievance workflow', async (t) => {
     assert.equal(res.status, 403)
   })
 
+  const meta = await new Client().req('GET', '/api/meta')
+  const store = meta.data.stores.find((x) => x.code === 'B01')
+  const who = { reporter_name: 'Sara Test', employee_no: 'E-1042', store_id: store.id }
+
   let caseId
   await t.test('employee files a complaint and the engine scores it', async () => {
     const r = await employee.req('POST', '/api/my', {
-      title: 'Manager comments in meetings', category: 'management-conduct', department_id: 3,
+      ...who, title: 'Manager comments in meetings', category: 'management-conduct', department_id: 3,
       description: 'My supervisor keeps making comments about my body and touched my shoulder after I asked him to stop. It happens weekly.',
     })
     assert.equal(r.status, 201)
@@ -131,10 +135,10 @@ test('grievance workflow', async (t) => {
     assert.equal(dl.headers.get('content-type'), 'image/png')
   })
 
-  await t.test('anonymous complaints keep no identity and track by PIN', async () => {
+  await t.test('complaints without an account track by PIN, and the case team sees who filed', async () => {
     const anon = new Client()
     const r = await anon.req('POST', '/api/complaints/anonymous', {
-      title: 'Salary paid late again', category: 'wages', department_id: 2,
+      ...who, store_id: meta.data.stores.find((x) => x.code === 'B47').id, title: 'Salary paid late again', category: 'wages', department_id: 2,
       description: 'Our salary has been delayed by three weeks for the last two months and nobody explains why.',
     })
     assert.equal(r.status, 201)
@@ -151,17 +155,58 @@ test('grievance workflow', async (t) => {
     assert.equal('risk_level' in view.data, false)
     assert.equal((await tracker.req('POST', '/api/track/messages', { body: 'Payslips attached next' })).status, 200)
     const hv = (await hr.req('GET', `/api/complaints/${r.data.id}`)).data
-    assert.equal(hv.reporter, null)
-    assert.equal(hv.messages[0].sender_name, null)
+    assert.deepEqual(hv.reporter, { name: 'Sara Test', employee_no: 'E-1042', email: null })
+    assert.equal(hv.messages[0].sender_name, 'Sara Test')
+    assert.equal(hv.store_code, 'B47')
+    assert.equal(hv.area_manager, 'Mohamed Daraghmaeh')
+    assert.equal(hv.regional_manager, 'Mohamed Mehrez')
+    assert.equal('reporter_name' in view.data || 'employee_no' in view.data, false, 'the tracking view does not echo identity')
 
     const guesser = new Client()
     for (let i = 0; i < 5; i++) assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, pin: '00000000' })).status, 401)
     assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, pin: r.data.pin })).status, 429, 'locked after 5 wrong PINs')
   })
 
+  await t.test('name, employee ID and store are required', async () => {
+    const base = { title: 'Missing details test', category: 'general', description: 'A suggestion to improve the staff room for everyone.' }
+    assert.equal((await employee.req('POST', '/api/my', { ...base, reporter_name: 'Sara Test', employee_no: 'E-1042' })).status, 400)
+    assert.equal((await employee.req('POST', '/api/my', { ...base, store_id: store.id, employee_no: 'E-1042' })).status, 400)
+    assert.equal((await employee.req('POST', '/api/my', { ...base, store_id: store.id, reporter_name: 'Sara Test' })).status, 400)
+    assert.equal((await employee.req('POST', '/api/my', { ...base, ...who, employee_no: 'E 10; drop' })).status, 400)
+  })
+
+  await t.test('stores: admin adds them, staff filter by area and regional manager', async () => {
+    const code = `T${run}`.slice(0, 12).toUpperCase()
+    const add = { code, name: 'Test Mall', city: 'Riyadh', region: 'Central', area_manager: 'Test Area Manager', regional_manager: 'Test ROM' }
+    assert.equal((await hr.req('POST', '/api/admin/stores', add)).status, 403)
+    const created = await admin.req('POST', '/api/admin/stores', add)
+    assert.equal(created.status, 201)
+    assert.equal((await admin.req('POST', '/api/admin/stores', add)).status, 409)
+    const pub = await new Client().req('GET', '/api/meta')
+    assert.ok(pub.data.stores.some((x) => x.code === code))
+    assert.equal('area_manager' in pub.data.stores[0], false, 'the public list does not expose managers')
+    const filed = await employee.req('POST', '/api/my', { ...who, store_id: created.data.id, title: 'Store test', category: 'work-schedule',
+      description: 'Our shift roster changes every week without notice and breaks are skipped.' })
+    assert.equal(filed.status, 201)
+    const byAm = await hr.req('GET', `/api/complaints?am=${encodeURIComponent('Test Area Manager')}`)
+    assert.deepEqual(byAm.data.complaints.map((x) => x.id), [filed.data.id])
+    const byRom = await hr.req('GET', `/api/complaints?rom=${encodeURIComponent('Test ROM')}`)
+    assert.equal(byRom.data.complaints.length, 1)
+    await wait(800)
+    const dash = await compliance.req('GET', '/api/dashboard')
+    const row = dash.data.managers.find((m) => m.am === 'Test Area Manager')
+    assert.equal(row.rom, 'Test ROM')
+    assert.equal(row.stores, 1)
+    assert.equal(row.total, 1)
+    assert.ok(dash.data.heatmap.cells.am.some((c) => c.col === 'Test Area Manager'))
+    // Closed stores leave the employee list
+    assert.equal((await admin.req('PATCH', `/api/admin/stores/${created.data.id}`, { active: false })).status, 200)
+    assert.equal((await new Client().req('GET', '/api/meta')).data.stores.some((x) => x.code === code), false)
+  })
+
   await t.test('high risk cases escalate to compliance after 3 days', async () => {
     const r = await employee.req('POST', '/api/my', {
-      title: 'Overtime not paid', category: 'overtime', department_id: 3,
+      ...who, title: 'Overtime not paid', category: 'overtime', department_id: 3,
       description: 'I worked 60 hours a week in October and the overtime hours were never paid in my salary.',
     })
     await wait(1500)

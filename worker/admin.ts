@@ -88,6 +88,59 @@ adminRoutes.patch('/departments/:id', async (c) => {
   return c.json({ ok: true })
 })
 
+// ---------- stores and operations hierarchy ----------
+
+const STORE_FIELDS = [['code', 'Store ID', 1, 20], ['name', 'Store name', 2, 120], ['city', 'City', 2, 60], ['region', 'Region', 2, 60],
+  ['area_manager', 'Area manager', 2, 120], ['regional_manager', 'Regional ops manager', 2, 120]] as const
+
+function storeValues(body: Record<string, unknown>) {
+  const v = Object.fromEntries(STORE_FIELDS.map(([f, label, min, max]) => [f, str(body[f], label, min, max)])) as Record<(typeof STORE_FIELDS)[number][0], string>
+  v.code = v.code.toUpperCase()
+  const nameAr = typeof body.name_ar === 'string' && body.name_ar.trim() ? str(body.name_ar, 'Arabic name', 2, 120) : null
+  return { ...v, name_ar: nameAr }
+}
+
+adminRoutes.get('/stores', async (c) => {
+  requireRole(c, ['hr', 'compliance', 'admin'])
+  const { results } = await c.env.DB.prepare(
+    `SELECT s.*, (SELECT COUNT(*) FROM complaints c WHERE c.store_id = s.id) AS complaints
+     FROM stores s ORDER BY s.regional_manager, s.area_manager, s.city, s.name`,
+  ).all()
+  return c.json({ stores: results })
+})
+
+adminRoutes.post('/stores', async (c) => {
+  const admin = requireRole(c, ['admin'])
+  const v = storeValues(await c.req.json())
+  if (await c.env.DB.prepare('SELECT id FROM stores WHERE code = ?').bind(v.code).first()) throw new HttpError(409, 'A store with this ID already exists')
+  const res = await c.env.DB.prepare(
+    'INSERT INTO stores (code, name, name_ar, city, region, area_manager, regional_manager) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  ).bind(v.code, v.name, v.name_ar, v.city, v.region, v.area_manager, v.regional_manager).run()
+  await audit(c.env, admin, 'store_created', 'store', v.code, v)
+  return c.json({ id: res.meta.last_row_id }, 201)
+})
+
+adminRoutes.patch('/stores/:id', async (c) => {
+  const admin = requireRole(c, ['admin'])
+  const id = Number(c.req.param('id'))
+  const body = await c.req.json<Record<string, unknown>>()
+  const current = await c.env.DB.prepare('SELECT code FROM stores WHERE id = ?').bind(id).first<{ code: string }>()
+  if (!current) throw new HttpError(404, 'Store not found')
+  if (body.active !== undefined && Object.keys(body).length === 1) {
+    await c.env.DB.prepare("UPDATE stores SET active = ?, updated_at = datetime('now') WHERE id = ?").bind(body.active ? 1 : 0, id).run()
+    await audit(c.env, admin, body.active ? 'store_reopened' : 'store_closed', 'store', current.code)
+    return c.json({ ok: true })
+  }
+  const v = storeValues(body)
+  if (await c.env.DB.prepare('SELECT id FROM stores WHERE code = ? AND id != ?').bind(v.code, id).first()) throw new HttpError(409, 'A store with this ID already exists')
+  // Complaints keep their store; reassigning an area manager moves the store's history with it
+  await c.env.DB.prepare(
+    "UPDATE stores SET code = ?, name = ?, name_ar = ?, city = ?, region = ?, area_manager = ?, regional_manager = ?, updated_at = datetime('now') WHERE id = ?",
+  ).bind(v.code, v.name, v.name_ar, v.city, v.region, v.area_manager, v.regional_manager, id).run()
+  await audit(c.env, admin, 'store_updated', 'store', v.code, v)
+  return c.json({ ok: true })
+})
+
 // ---------- labor knowledge base ----------
 
 const TOPIC_FIELDS = ['topic_name', 'topic_name_ar', 'heatmap_group', 'summary', 'keywords', 'legal_reference', 'employer_obligations',
@@ -148,11 +201,6 @@ adminRoutes.get('/settings', async (c) => {
 adminRoutes.patch('/settings', async (c) => {
   const admin = requireRole(c, ['admin'])
   const body = await c.req.json<Record<string, unknown>>()
-  if (body.anonymous_identity_mapping !== undefined) {
-    const v = body.anonymous_identity_mapping === 'on' ? 'on' : 'off'
-    await c.env.DB.prepare("UPDATE system_settings SET value = ? WHERE key = 'anonymous_identity_mapping'").bind(v).run()
-    await audit(c.env, admin, 'setting_changed', 'setting', 'anonymous_identity_mapping', { value: v })
-  }
   if (body.company_name !== undefined) {
     const v = str(body.company_name, 'Company name', 2, 120)
     await c.env.DB.prepare("UPDATE system_settings SET value = ? WHERE key = 'company_name'").bind(v).run()

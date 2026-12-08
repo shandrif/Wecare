@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
-  Bell, BookOpen, FilePlus2, FolderOpen, Inbox, LayoutGrid, LogOut, Menu, ScrollText, Settings2, Sparkles, Users, X,
+  Bell, BookOpen, FilePlus2, FolderOpen, Inbox, LayoutGrid, LogOut, Menu, ScrollText, Settings2, Sparkles, Store, Users, X,
 } from 'lucide-vue-next'
 import { ROLE_LABEL, api, fmtDateTime, session } from '../api'
 import Logo from './Logo.vue'
@@ -28,6 +28,7 @@ const sections = computed(() => {
     { to: '/my', label: 'My complaints', icon: Inbox },
   ]
   const admin = r === 'admin' ? [
+    { to: '/admin/stores', label: 'Stores', icon: Store },
     { to: '/admin/users', label: 'Users & departments', icon: Users },
     { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
     { to: '/admin/settings', label: 'Settings', icon: Settings2 },

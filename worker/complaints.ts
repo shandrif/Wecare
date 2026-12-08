@@ -4,7 +4,7 @@ import { analyze } from './engine'
 import { requireRole, requireUser } from './auth'
 import {
   type AppEnv, type Ctx, type Env, type Role, type Status, type User, HttpError, OPEN_STATUSES, STAFF_ROLES, STATUSES,
-  actorOf, addEvent, audit, clientKey, getSetting, hashSecret, newComplaintId, newPin, newToken, notify, rateLimit,
+  actorOf, addEvent, audit, clientKey, hashSecret, newComplaintId, newPin, newToken, notify, rateLimit,
   riskLevel, str, usersWithRole, verifySecret,
 } from './lib'
 
@@ -16,6 +16,7 @@ interface ComplaintRow {
   risk_level: string | null; risk_score: number | null; assigned_to: number | null
   escalated_to: string | null; escalated_at: string | null; reopen_count: number
   created_at: string; updated_at: string; resolved_at: string | null
+  store_id: number | null; reporter_name: string | null; reporter_employee_no: string | null
 }
 
 const STATUS_LABEL: Record<Status, string> = {
@@ -44,6 +45,12 @@ async function validDepartment(env: Env, id: unknown): Promise<number | null> {
   if (id === null || id === undefined || id === '') return null
   const row = await env.DB.prepare('SELECT id FROM departments WHERE id = ?').bind(Number(id)).first<{ id: number }>()
   if (!row) throw new HttpError(400, 'Choose a department')
+  return row.id
+}
+
+async function validStore(env: Env, id: unknown): Promise<number> {
+  const row = await env.DB.prepare('SELECT id FROM stores WHERE id = ? AND active = 1').bind(Number(id)).first<{ id: number }>()
+  if (!row) throw new HttpError(400, 'Choose your store')
   return row.id
 }
 
@@ -77,28 +84,29 @@ async function createComplaint(
   c: Ctx,
   body: Record<string, unknown>,
   reporter: User | null,
-  anonymous: boolean,
 ): Promise<{ id: string; pin?: string }> {
+  // Filed from the public page: no account, followed with a reference and PIN
+  const anonymous = !reporter
   const env = c.env
   const title = str(body.title, 'Title', 4, 160)
   const description = str(body.description, 'Description', 20, 8000)
   const category = await validCategory(env, body.category)
   const departmentId = await validDepartment(env, body.department_id)
+  // Every complaint carries who filed it and their store. The case team sees them; the store and its managers do not.
+  const storeId = await validStore(env, body.store_id)
+  const reporterName = str(body.reporter_name, 'Full name', 2, 120)
+  const employeeNo = str(body.employee_no, 'Employee ID', 1, 40)
+  if (!/^[A-Za-z0-9-]+$/.test(employeeNo)) throw new HttpError(400, 'Employee ID can use letters, numbers and dashes')
 
   const id = newComplaintId()
   const pin = anonymous ? newPin() : undefined
   await env.DB.prepare(
-    `INSERT INTO complaints (id, title, description, category, department_id, anonymous, reporter_id, pin_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, title, description, category, departmentId, anonymous ? 1 : 0, anonymous ? null : reporter!.id,
-    pin ? await hashSecret(pin) : null).run()
-
-  if (anonymous && reporter && (await getSetting(env, 'anonymous_identity_mapping')) === 'on') {
-    await env.DB.prepare('INSERT INTO anonymous_identities (complaint_id, user_id) VALUES (?, ?)').bind(id, reporter.id).run()
-  }
+    `INSERT INTO complaints (id, title, description, category, department_id, anonymous, reporter_id, pin_hash, store_id, reporter_name, reporter_employee_no)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, title, description, category, departmentId, anonymous ? 1 : 0, reporter?.id ?? null,
+    pin ? await hashSecret(pin) : null, storeId, reporterName, employeeNo).run()
   await addEvent(env, id, 'created', { status: 'submitted', note: 'Complaint received' })
-  // Anonymous complaints are audited without an actor so the log cannot reveal who filed them.
-  await audit(env, anonymous ? { id: null, role: 'anonymous' } : actorOf(reporter), 'complaint_created', 'complaint', id, { anonymous })
+  await audit(env, actorOf(reporter), 'complaint_created', 'complaint', id, { without_account: anonymous })
   c.executionCtx.waitUntil(runAnalysis(env, id).catch((e) => console.error('analysis failed', id, e)))
   return { id, pin }
 }
@@ -163,12 +171,15 @@ async function reporterView(env: Env, id: string) {
     env.DB.prepare('SELECT type, status, note, created_at FROM complaint_events WHERE complaint_id = ? AND visible = 1 ORDER BY id').bind(id).all(),
     env.DB.prepare("SELECT id, sender_role, body, created_at FROM complaint_messages WHERE complaint_id = ? AND internal = 0 ORDER BY id").bind(id).all(),
     env.DB.prepare('SELECT id, filename, mime, size, uploaded_by_role, created_at FROM complaint_attachments WHERE complaint_id = ? AND internal = 0 ORDER BY id').bind(id).all(),
-    env.DB.prepare('SELECT t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id WHERE c.id = ?').bind(id).first(),
+    env.DB.prepare(`SELECT t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar,
+        s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar, s.city AS store_city
+      FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id LEFT JOIN stores s ON s.id = c.store_id
+      WHERE c.id = ?`).bind(id).first(),
   ])
   // Deliberately leaves out risk, analysis, labor law mapping, assignee and internal notes.
   return {
     id: c.id, title: c.title, description: c.description, status: c.status, anonymous: Boolean(c.anonymous),
-    category_name: meta?.category_name, department_name: meta?.department_name,
+    ...meta,
     created_at: c.created_at, updated_at: c.updated_at,
     events: events.results, messages: messages.results, attachments: files.results,
   }
@@ -219,16 +230,17 @@ function reporterRoutes(resolve: (c: Ctx) => Promise<{ id: string; actor: { id: 
 export const publicRoutes = new Hono<AppEnv>()
 
 publicRoutes.get('/meta', async (c) => {
-  const [categories, departments] = await Promise.all([
+  const [categories, departments, stores] = await Promise.all([
     c.env.DB.prepare('SELECT slug, topic_name AS name, topic_name_ar AS name_ar FROM labor_topics ORDER BY topic_name').all(),
     c.env.DB.prepare('SELECT id, name, name_ar FROM departments ORDER BY name').all(),
+    c.env.DB.prepare('SELECT id, code, name, name_ar, city FROM stores WHERE active = 1 ORDER BY city, name').all(),
   ])
-  return c.json({ categories: categories.results, departments: departments.results })
+  return c.json({ categories: categories.results, departments: departments.results, stores: stores.results })
 })
 
 publicRoutes.post('/complaints/anonymous', async (c) => {
   await rateLimit(c.env, `anon:${await clientKey(c)}`, 5, 3600)
-  return c.json(await createComplaint(c, await c.req.json(), null, true), 201)
+  return c.json(await createComplaint(c, await c.req.json(), null), 201)
 })
 
 const TRACK_COOKIE = 'wc_track'
@@ -274,8 +286,7 @@ export const employeeRoutes = new Hono<AppEnv>()
 employeeRoutes.post('/', async (c) => {
   const user = requireUser(c)
   await rateLimit(c.env, `file:${user.id}`, 10, 3600)
-  const body = await c.req.json<Record<string, unknown>>()
-  return c.json(await createComplaint(c, body, user, body.anonymous === true), 201)
+  return c.json(await createComplaint(c, await c.req.json<Record<string, unknown>>(), user), 201)
 })
 
 employeeRoutes.get('/', async (c) => {
@@ -308,19 +319,23 @@ async function staffCase(c: Ctx): Promise<{ user: User; row: ComplaintRow }> {
 
 caseRoutes.get('/', async (c) => {
   const user = requireRole(c, STAFF_ROLES)
-  const { status, risk, q, view } = c.req.query()
+  const { status, risk, q, view, rom, am, store } = c.req.query()
   const where: string[] = []
   const args: unknown[] = []
   if (user.role === 'investigator') { where.push('c.assigned_to = ?'); args.push(user.id) }
   if (status && (STATUSES as readonly string[]).includes(status)) { where.push('c.status = ?'); args.push(status) }
   if (view === 'open') where.push(`c.status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})`)
   if (risk && ['low', 'medium', 'high', 'critical'].includes(risk)) { where.push('c.risk_level = ?'); args.push(risk) }
-  if (q) { where.push('(c.id LIKE ? OR c.title LIKE ?)'); args.push(`%${q}%`, `%${q}%`) }
+  if (q) { where.push('(c.id LIKE ? OR c.title LIKE ? OR s.code LIKE ? OR s.name LIKE ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`) }
+  if (rom) { where.push('s.regional_manager = ?'); args.push(rom) }
+  if (am) { where.push('s.area_manager = ?'); args.push(am) }
+  if (store) { where.push('s.id = ?'); args.push(Number(store)) }
   const { results } = await c.env.DB.prepare(
     `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to,
-            t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, u.name AS assignee_name
+            t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, u.name AS assignee_name,
+            s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar, s.city AS store_city, s.area_manager, s.regional_manager
      FROM complaints c JOIN labor_topics t ON t.slug = c.category
-     LEFT JOIN departments d ON d.id = c.department_id LEFT JOIN users u ON u.id = c.assigned_to
+     LEFT JOIN departments d ON d.id = c.department_id LEFT JOIN users u ON u.id = c.assigned_to LEFT JOIN stores s ON s.id = c.store_id
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
      ORDER BY CASE c.risk_level WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, c.created_at DESC
      LIMIT 200`,
@@ -334,14 +349,15 @@ caseRoutes.get('/:id', async (c) => {
   const env = c.env
   const [events, messages, files, findings, analysis, risks, meta] = await Promise.all([
     env.DB.prepare('SELECT type, status, note, visible, created_at FROM complaint_events WHERE complaint_id = ? ORDER BY id').bind(id).all(),
-    env.DB.prepare('SELECT m.id, m.sender_role, m.internal, m.body, m.created_at, u.name AS sender_name FROM complaint_messages m LEFT JOIN users u ON u.id = m.sender_id WHERE m.complaint_id = ? ORDER BY m.id').bind(id).all(),
+    env.DB.prepare('SELECT m.id, m.sender_role, m.internal, m.body, m.created_at, COALESCE(u.name, c.reporter_name) AS sender_name FROM complaint_messages m JOIN complaints c ON c.id = m.complaint_id LEFT JOIN users u ON u.id = m.sender_id WHERE m.complaint_id = ? ORDER BY m.id').bind(id).all(),
     env.DB.prepare('SELECT id, filename, mime, size, uploaded_by_role, internal, created_at FROM complaint_attachments WHERE complaint_id = ? ORDER BY id').bind(id).all(),
     env.DB.prepare('SELECT i.id, i.kind, i.body, i.created_at, u.name AS author_name FROM investigations i JOIN users u ON u.id = i.author_id WHERE i.complaint_id = ? ORDER BY i.id').bind(id).all(),
     env.DB.prepare('SELECT * FROM compliance_analysis WHERE complaint_id = ?').bind(id).first<Record<string, string>>(),
     env.DB.prepare('SELECT r.score, r.level, r.rationale, r.created_at, u.name AS assessed_by_name FROM risk_assessments r LEFT JOIN users u ON u.id = r.assessed_by WHERE r.complaint_id = ? ORDER BY r.id DESC').bind(id).all(),
-    env.DB.prepare(`SELECT t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, a.name AS assignee_name, r.name AS reporter_name, r.email AS reporter_email
+    env.DB.prepare(`SELECT t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, a.name AS assignee_name, r.email AS reporter_email,
+        s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar, s.city AS store_city, s.region AS store_region, s.area_manager, s.regional_manager
       FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id
-      LEFT JOIN users a ON a.id = c.assigned_to LEFT JOIN users r ON r.id = c.reporter_id WHERE c.id = ?`).bind(id).first<Record<string, string | null>>(),
+      LEFT JOIN users a ON a.id = c.assigned_to LEFT JOIN users r ON r.id = c.reporter_id LEFT JOIN stores s ON s.id = c.store_id WHERE c.id = ?`).bind(id).first<Record<string, string | null>>(),
   ])
 
   let topics: unknown[] = []
@@ -359,10 +375,11 @@ caseRoutes.get('/:id', async (c) => {
   const isInvestigator = user.role === 'investigator'
   return c.json({
     id, title: row.title, description: row.description, status: row.status, category: row.category,
-    category_name: meta?.category_name, department_name: meta?.department_name, department_id: row.department_id,
+    ...meta, department_id: row.department_id,
     anonymous: Boolean(row.anonymous),
-    reporter: row.anonymous ? null : { name: meta?.reporter_name, email: meta?.reporter_email },
-    assigned_to: row.assigned_to, assignee_name: meta?.assignee_name,
+    // The case team needs to reach the employee. The reporter's store and managers never get this.
+    reporter: { name: row.reporter_name, employee_no: row.reporter_employee_no, email: meta?.reporter_email ?? null },
+    assigned_to: row.assigned_to,
     risk_level: isInvestigator ? null : row.risk_level, risk_score: isInvestigator ? null : row.risk_score,
     escalated_to: row.escalated_to, escalated_at: row.escalated_at, reopen_count: row.reopen_count,
     created_at: row.created_at, updated_at: row.updated_at, resolved_at: row.resolved_at,
@@ -480,17 +497,6 @@ caseRoutes.post('/:id/attachments', async (c) => {
 caseRoutes.get('/:id/attachments/:aid', async (c) => {
   const { user, row } = await staffCase(c)
   return downloadFile(c, row.id, Number(c.req.param('aid')), true, user)
-})
-
-caseRoutes.get('/:id/identity', async (c) => {
-  const { row } = await staffCase(c)
-  const user = requireRole(c, ['admin'])
-  if (!row.anonymous) throw new HttpError(400, 'This complaint is not anonymous')
-  const identity = await c.env.DB.prepare(
-    'SELECT u.name, u.email FROM anonymous_identities a JOIN users u ON u.id = a.user_id WHERE a.complaint_id = ?',
-  ).bind(row.id).first()
-  await audit(c.env, user, 'anonymous_identity_viewed', 'complaint', row.id, { found: Boolean(identity) })
-  return c.json({ identity: identity ?? null })
 })
 
 export const staffDirectory = new Hono<AppEnv>()

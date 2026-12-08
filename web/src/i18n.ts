@@ -64,7 +64,7 @@ const SERVER_PATTERNS: [RegExp, string][] = [
   [/^Open more than (\d+) days at (\w+) risk: escalated to (.+)$/, 'Open more than {0} days at {1} risk: escalated to {2}'],
   [/^(\d+) open past SLA, 5 points each$/, '{0} open past SLA, 5 points each'],
   [/^(\d+) open, 8 points each$/, '{0} open, 8 points each'],
-  [/^(\d+) department and topic pairs, 5 points each$/, '{0} department and topic pairs, 5 points each'],
+  [/^(\d+) store and topic pairs, 5 points each$/, '{0} store and topic pairs, 5 points each'],
   [/^(\d+) untriaged after 2 days, 2 points each$/, '{0} untriaged after 2 days, 2 points each'],
   [/^Average ([\d.]+) days, 1 point per day over 14$/, 'Average {0} days, 1 point per day over 14'],
 ]

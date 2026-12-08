@@ -22,7 +22,6 @@ const msg = reactive({ body: '', internal: false })
 const finding = reactive({ body: '', kind: 'finding' })
 const statusForm = reactive({ status: '', note: '' })
 const riskForm = reactive({ open: false, score: 5, rationale: '' })
-const identity = ref<{ name: string; email: string } | null | undefined>(undefined)
 const busy = ref('')
 const notice = ref('')
 
@@ -78,11 +77,6 @@ async function upload(e: Event) {
     if (failed.length) throw new Error(failed.join('. '))
   })
 }
-async function revealIdentity() {
-  if (!confirm(t('Viewing who filed an anonymous complaint is recorded in the audit log. Continue?'))) return
-  identity.value = (await api('GET', `/complaints/${id}/identity`)).identity
-}
-
 const docs = ref<Record<string, boolean>>({})
 const stepsDone = ref<Record<string, boolean>>({})
 const nextStatuses = computed(() => Object.entries(STATUS_LABEL))
@@ -107,8 +101,7 @@ onMounted(async () => {
     </div>
     <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]" dir="auto">{{ c.title }}</h1>
     <div class="mt-2 text-[13px] text-ink-3">
-      {{ pick(c.category_name, c.category_name_ar) }} · {{ pick(c.department_name, c.department_name_ar) || t('No department') }} ·
-      <template v-if="c.anonymous">{{ t('Anonymous reporter') }}</template><template v-else><bdi>{{ c.reporter?.name }}</bdi> (<bdi>{{ c.reporter?.email }}</bdi>)</template> ·
+      {{ pick(c.category_name, c.category_name_ar) }}<template v-if="c.store_code"> · {{ pick(c.store_name, c.store_name_ar) }} <bdi>{{ c.store_code }}</bdi></template> ·
       {{ t('Filed {date}, {n} days ago', { date: fmtDate(c.created_at), n: ageDays(c.created_at) }) }}
     </div>
     <p v-if="notice" class="mt-3 text-[13px] text-ink-2" role="status">{{ notice }}</p>
@@ -129,7 +122,7 @@ onMounted(async () => {
               :class="m.internal ? 'bg-raised border border-dashed border-line-strong' : m.sender_role === 'reporter' ? 'bg-accent-soft' : 'border border-line'">
               <div class="flex flex-wrap items-center gap-2 text-[12px]">
                 <Lock v-if="m.internal" :size="12" :stroke-width="1.5" class="text-ink-3" />
-                <span class="font-medium">{{ m.sender_role === 'reporter' ? (c.anonymous ? t('Anonymous reporter') : c.reporter?.name) : m.sender_name }}</span>
+                <span class="font-medium">{{ m.sender_role === 'reporter' ? (c.reporter?.name ?? t('Reporter')) : m.sender_name }}</span>
                 <span class="text-ink-3">{{ t(m.internal ? 'Internal note' : SENDER_LABEL[m.sender_role]) }}</span>
                 <span class="meta ms-auto">{{ fmtDateTime(m.created_at) }}</span>
               </div>
@@ -197,6 +190,22 @@ onMounted(async () => {
       </div>
 
       <aside class="flex flex-col gap-4">
+        <section class="card p-5">
+          <h2 class="text-[14px] font-medium">{{ t('Reporter and store') }}</h2>
+          <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+            <dt class="text-ink-3">{{ t('Name') }}</dt><dd dir="auto" class="text-start">{{ c.reporter?.name ?? '–' }}</dd>
+            <dt class="text-ink-3">{{ t('Employee ID') }}</dt><dd><bdi class="font-mono">{{ c.reporter?.employee_no ?? '–' }}</bdi></dd>
+            <template v-if="c.reporter?.email"><dt class="text-ink-3">{{ t('Email') }}</dt><dd><bdi>{{ c.reporter.email }}</bdi></dd></template>
+            <dt class="text-ink-3">{{ t('Store') }}</dt>
+            <dd><template v-if="c.store_code">{{ pick(c.store_name, c.store_name_ar) }} <bdi class="meta">{{ c.store_code }}</bdi> · {{ t(c.store_city) }}</template><template v-else>–</template></dd>
+            <template v-if="c.store_code">
+              <dt class="text-ink-3">{{ t('Area manager') }}</dt><dd><RouterLink :to="{ path: '/cases', query: { am: c.area_manager } }" class="hover:text-accent-ink">{{ c.area_manager }}</RouterLink></dd>
+              <dt class="text-ink-3">{{ t('Regional ops manager') }}</dt><dd><RouterLink :to="{ path: '/cases', query: { rom: c.regional_manager } }" class="hover:text-accent-ink">{{ c.regional_manager }}</RouterLink></dd>
+            </template>
+            <dt class="text-ink-3">{{ t('Department') }}</dt><dd>{{ pick(c.department_name, c.department_name_ar) || t('No department') }}</dd>
+          </dl>
+          <p class="mt-3 text-[12px] text-ink-3">{{ t('Confidential. Use it to contact the employee, and never share it with their store or managers.') }}</p>
+        </section>
         <section v-if="canManage" class="card p-5">
           <h2 class="text-[14px] font-medium">{{ t('Case actions') }}</h2>
           <form class="mt-3 flex flex-col gap-2" @submit.prevent="saveStatus">
@@ -313,13 +322,6 @@ onMounted(async () => {
           </ol>
         </section>
 
-        <section v-if="role === 'admin' && c.anonymous" class="card p-5">
-          <h2 class="text-[14px] font-medium">{{ t('Reporter identity') }}</h2>
-          <p v-if="identity === undefined" class="mt-1 text-[13px] text-ink-2">{{ t('Only stored when identity mapping was on and the reporter was signed in.') }}</p>
-          <p v-else-if="identity === null" class="mt-2 text-[13px] text-ink-2">{{ t('No identity is stored for this complaint') }}</p>
-          <p v-else class="mt-2 text-[13px]"><bdi>{{ identity.name }}</bdi> · <bdi>{{ identity.email }}</bdi></p>
-          <button v-if="identity === undefined" class="btn-secondary mt-3" @click="revealIdentity">{{ t('Check identity') }}</button>
-        </section>
       </aside>
     </div>
   </div>

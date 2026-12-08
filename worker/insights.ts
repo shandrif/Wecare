@@ -23,19 +23,47 @@ export async function dashboard(env: Env) {
 
   const breaches = await env.DB.prepare(`SELECT COUNT(*) AS n FROM complaints c WHERE ${BREACH_SQL}`).first<{ n: number }>()
 
-  // Repeated violations: the same topic group in the same department three or more times in 90 days
-  const { results: repeated } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, COALESCE(d.name, 'No department') AS department, MAX(d.name_ar) AS department_ar, COUNT(*) AS n
+  // Repeated violations: the same topic group at the same store three or more times in 90 days
+  const { results: repeated } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar,
+        s.area_manager, COUNT(*) AS n
       FROM complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
-      LEFT JOIN departments d ON d.id = c.department_id
+      JOIN stores s ON s.id = c.store_id
       WHERE julianday('now') - julianday(c.created_at) <= 90
-      GROUP BY grp, department HAVING n >= 3 ORDER BY n DESC`).all<{ grp: string; department: string; department_ar: string | null; n: number }>()
+      GROUP BY grp, s.id HAVING n >= 3 ORDER BY n DESC`).all()
 
-  const { results: cells } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, COALESCE(d.name, 'No department') AS department, MAX(d.name_ar) AS department_ar, COUNT(*) AS n,
+  // Heatmap: topic group against regional manager, area manager or department, last 180 days
+  const heat = (key: string, keyAr: string, join: string) => env.DB.prepare(`SELECT t.heatmap_group AS grp, ${key} AS col, ${keyAr} AS col_ar, COUNT(*) AS n,
         MAX(CASE c.risk_level WHEN 'critical' THEN 4 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END) AS worst
       FROM complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
-      LEFT JOIN departments d ON d.id = c.department_id
+      ${join}
       WHERE julianday('now') - julianday(c.created_at) <= 180
-      GROUP BY grp, department`).all<{ grp: string; department: string; department_ar: string | null; n: number; worst: number }>()
+      GROUP BY grp, col`).all()
+  const storeJoin = 'JOIN stores s ON s.id = c.store_id'
+  const [byRom, byAm, byDept] = await Promise.all([
+    heat('s.regional_manager', 'NULL', storeJoin),
+    heat('s.area_manager', 'NULL', storeJoin),
+    heat("COALESCE(d.name, 'No department')", 'MAX(d.name_ar)', 'LEFT JOIN departments d ON d.id = c.department_id'),
+  ])
+
+  // Compliance by the operations hierarchy: every active store counts, even with no complaints
+  const { results: managers } = await env.DB.prepare(`SELECT s.regional_manager AS rom, s.area_manager AS am, COUNT(DISTINCT s.id) AS stores,
+        COUNT(c.id) AS total,
+        SUM(CASE WHEN c.status IN ${OPEN_SQL} THEN 1 ELSE 0 END) AS open,
+        SUM(CASE WHEN c.status IN ${OPEN_SQL} AND c.risk_level IN ('high','critical') THEN 1 ELSE 0 END) AS serious_open,
+        SUM(CASE WHEN ${BREACH_SQL} THEN 1 ELSE 0 END) AS breaches,
+        AVG(CASE WHEN c.resolved_at IS NOT NULL THEN julianday(c.resolved_at) - julianday(c.created_at) END) AS avg_days
+      FROM stores s LEFT JOIN complaints c ON c.store_id = s.id AND julianday('now') - julianday(c.created_at) <= 180
+      WHERE s.active = 1
+      GROUP BY s.regional_manager, s.area_manager
+      ORDER BY s.regional_manager, serious_open DESC, total DESC`).all()
+
+  const { results: topStores } = await env.DB.prepare(`SELECT s.id, s.code, s.name, s.name_ar, s.city, s.area_manager, s.regional_manager,
+        COUNT(*) AS total,
+        SUM(CASE WHEN c.status IN ${OPEN_SQL} THEN 1 ELSE 0 END) AS open,
+        SUM(CASE WHEN c.status IN ${OPEN_SQL} AND c.risk_level IN ('high','critical') THEN 1 ELSE 0 END) AS serious_open
+      FROM complaints c JOIN stores s ON s.id = c.store_id
+      WHERE julianday('now') - julianday(c.created_at) <= 180
+      GROUP BY s.id ORDER BY total DESC, serious_open DESC LIMIT 8`).all()
 
   const { results: byStatus } = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM complaints GROUP BY status').all()
 
@@ -44,7 +72,7 @@ export async function dashboard(env: Env) {
   const penalties = [
     { label: 'SLA breaches', value: Math.min(30, (breaches?.n ?? 0) * 5), detail: `${breaches?.n ?? 0} open past SLA, 5 points each` },
     { label: 'Open critical cases', value: Math.min(24, (kpi?.critical_open ?? 0) * 8), detail: `${kpi?.critical_open ?? 0} open, 8 points each` },
-    { label: 'Repeated violations', value: Math.min(20, repeated.length * 5), detail: `${repeated.length} department and topic pairs, 5 points each` },
+    { label: 'Repeated violations', value: Math.min(20, repeated.length * 5), detail: `${repeated.length} store and topic pairs, 5 points each` },
     { label: 'Pending complaints', value: Math.min(10, (kpi?.pending_untriaged ?? 0) * 2), detail: `${kpi?.pending_untriaged ?? 0} untriaged after 2 days, 2 points each` },
     { label: 'Resolution time', value: Math.min(16, Math.max(0, Math.round(avg - 14))), detail: `Average ${avg.toFixed(1)} days, 1 point per day over 14` },
   ]
@@ -57,7 +85,9 @@ export async function dashboard(env: Env) {
       sla_breaches: breaches?.n ?? 0,
     },
     compliance: { score, penalties },
-    heatmap: { groups: HEATMAP_GROUPS, cells },
+    heatmap: { groups: HEATMAP_GROUPS, cells: { rom: byRom.results, am: byAm.results, department: byDept.results } },
+    managers,
+    top_stores: topStores,
     repeated,
     by_status: byStatus,
   }

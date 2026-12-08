@@ -15,7 +15,7 @@ onMounted(async () => { rows.value = (await api('GET', '/my')).complaints })
   <div class="flex items-end justify-between gap-4">
     <div>
       <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('My complaints') }}</h1>
-      <p class="mt-1 text-ink-2">{{ t('Complaints filed under your name. Anonymous ones are tracked with their PIN.') }}</p>
+      <p class="mt-1 text-ink-2">{{ t('Complaints you filed while signed in. Ones filed without an account are followed with their reference and PIN.') }}</p>
     </div>
     <RouterLink to="/my/new" class="btn-primary shrink-0"><FilePlus2 :size="16" :stroke-width="1.5" />{{ t('New complaint') }}</RouterLink>
   </div>
