@@ -55,6 +55,11 @@ async function confirm() {
 }
 
 // What the employee sees of the process, without internal steps
+// The closing note the team wrote for the employee
+const outcome = computed(() => {
+  if (!data.value || !['resolved', 'closed'].includes(data.value.status)) return null
+  return [...data.value.events].reverse().find((e: any) => e.status === 'resolved' && e.note && e.note !== 'Resolved')?.note ?? null
+})
 const STEPS = ['Received', 'Being looked into', 'Outcome', 'Closed']
 const step = computed(() => {
   const s = data.value?.status
@@ -86,6 +91,23 @@ defineExpose({ load })
           <div class="mt-1.5 text-[12px]" :class="i === step ? 'text-ink font-medium' : 'text-ink-3'">{{ t(label) }}</div>
         </li>
       </ol>
+      <!-- The answer first: what was done, and confirm or reopen -->
+      <section v-if="outcome || data.status === 'resolved'" class="mt-6 card p-5 border-2 border-accent">
+        <h2 class="text-[13px] text-ink-3">{{ t('Outcome') }}</h2>
+        <p v-if="outcome" class="mt-1.5 whitespace-pre-wrap leading-[23px] text-[15px]" dir="auto">{{ outcome }}</p>
+        <template v-if="data.status === 'resolved'">
+          <h3 class="mt-5 text-[14px] font-medium">{{ t('Is the problem solved?') }}</h3>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button class="btn-primary" @click="confirm">{{ t('Yes, it is solved') }}</button>
+            <button v-if="!showReopen" class="btn-secondary" @click="showReopen = true">{{ t('No, reopen it') }}</button>
+          </div>
+          <form v-if="showReopen" class="mt-3 flex flex-col gap-2" @submit.prevent="reopen">
+            <textarea v-model="reopenReason" class="textarea min-h-[72px]" :placeholder="t('What is still wrong')" required minlength="5" />
+            <button class="btn-primary self-start">{{ t('Reopen') }}</button>
+          </form>
+          <p v-if="data.dispute_until" class="mt-3 text-[12px] text-ink-3">{{ t('If you do nothing, it closes on {date}', { date: fmtDate(data.dispute_until) }) }}</p>
+        </template>
+      </section>
       <p class="mt-6 whitespace-pre-wrap leading-[22px] text-ink-2" dir="auto">{{ data.description }}</p>
 
       <section class="mt-10">
@@ -139,20 +161,6 @@ defineExpose({ load })
           <input type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4" multiple @change="upload" />
         </label>
         <p v-if="uploadNote" class="error mt-2">{{ uploadNote }}</p>
-      </div>
-
-      <div v-if="data.status === 'resolved'" class="card p-5">
-        <h2 class="text-[14px] font-medium">{{ t('Is the problem solved?') }}</h2>
-        <p class="mt-1 text-[13px] text-ink-2">{{ t('Read the outcome in the timeline. If it is solved, confirm and the complaint closes.') }}</p>
-        <button class="btn-primary mt-3" @click="confirm">{{ t('Yes, it is solved') }}</button>
-        <h2 class="mt-5 pt-4 border-t border-line text-[14px] font-medium">{{ t('Not resolved for you?') }}</h2>
-        <p class="mt-1 text-[13px] text-ink-2">{{ t('Reopen the complaint and tell HR what is still wrong.') }}</p>
-        <p v-if="data.dispute_until" class="mt-1 text-[13px] text-ink-2">{{ t('You can do this until {date}. After that the complaint closes', { date: fmtDate(data.dispute_until) }) }}</p>
-        <form v-if="showReopen" class="mt-3 flex flex-col gap-2" @submit.prevent="reopen">
-          <textarea v-model="reopenReason" class="textarea min-h-[72px]" :placeholder="t('What is still wrong')" required minlength="5" />
-          <button class="btn-primary self-start">{{ t('Reopen') }}</button>
-        </form>
-        <button v-else class="btn-secondary mt-3" @click="showReopen = true">{{ t('Reopen complaint') }}</button>
       </div>
     </aside>
   </div>

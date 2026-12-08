@@ -209,6 +209,8 @@ onMounted(load)
           <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
             <dt class="text-ink-3">{{ t('Name') }}</dt><dd dir="auto" class="text-start">{{ c.reporter?.name ?? '–' }}</dd>
             <dt class="text-ink-3">{{ t('Employee ID') }}</dt><dd><bdi class="font-mono">{{ c.reporter?.employee_no ?? '–' }}</bdi></dd>
+            <dt class="text-ink-3">{{ t('Mobile') }}</dt>
+            <dd><a v-if="c.reporter?.phone" :href="`tel:${c.reporter.phone.replace(/[^+0-9]/g, '')}`" class="font-mono text-accent-ink hover:underline" dir="ltr">{{ c.reporter.phone }}</a><span v-else class="text-ink-3">{{ t('Not given') }}</span></dd>
             <template v-if="c.reporter?.email"><dt class="text-ink-3">{{ t('Email') }}</dt><dd><bdi>{{ c.reporter.email }}</bdi></dd></template>
             <dt class="text-ink-3">{{ t('Store') }}</dt>
             <dd><template v-if="c.store_code">{{ pick(c.store_name, c.store_name_ar) }} <bdi class="meta">{{ c.store_code }}</bdi> · {{ t(c.store_city) }}</template><template v-else>–</template></dd>

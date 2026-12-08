@@ -704,4 +704,13 @@ export const AR: Record<string, string> = {
   'What you did': 'ما قمت به',
   'This case is with {0}': 'هذه القضية لدى {0}',
   '{0} sent to you by {1}': '{0} أُرسلت إليك من {1}',
+  'Mobile number': 'رقم الجوال',
+  'So HR can call you about it': 'لتتمكن الموارد البشرية من الاتصال بك بشأنها',
+  'Your name, employee ID, mobile number and store are kept confidential. Only the team handling your complaint can see them, so they can contact you and resolve it. They are never shared with your store, your area manager or your regional manager.': 'اسمك ورقمك الوظيفي ورقم جوالك وفرعك سرية. لا يراها إلا الفريق الذي يعالج شكواك، ليتواصل معك ويحلها. لا تُشارك أبدًا مع فرعك أو مدير المنطقة أو المدير الإقليمي.',
+  'No, reopen it': 'لا، أعد فتحها',
+  'If you do nothing, it closes on {date}': 'إن لم تفعل شيئًا، تُغلق في {date}',
+  'Mobile': 'الجوال',
+  'Not given': 'غير مذكور',
+  'Sign out of this report': 'الخروج من هذا البلاغ',
+  'Enter a valid mobile number': 'أدخل رقم جوال صحيحًا',
 }

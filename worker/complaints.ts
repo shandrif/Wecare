@@ -16,7 +16,7 @@ interface ComplaintRow {
   risk_level: string | null; risk_score: number | null; assigned_to: number | null
   escalated_to: string | null; escalated_at: string | null; reopen_count: number
   created_at: string; updated_at: string; resolved_at: string | null
-  store_id: number | null; reporter_name: string | null; reporter_employee_no: string | null
+  store_id: number | null; reporter_name: string | null; reporter_employee_no: string | null; reporter_phone: string | null
   holder: Team | null
 }
 
@@ -130,13 +130,16 @@ async function createComplaint(
   const reporterName = str(body.reporter_name, 'Full name', 2, 120)
   const employeeNo = str(body.employee_no, 'Employee ID', 1, 40)
   if (!/^[A-Za-z0-9-]+$/.test(employeeNo)) throw new HttpError(400, 'Employee ID can use letters, numbers and dashes')
+  const phoneRaw = typeof body.phone === 'string' ? body.phone.trim() : ''
+  if (phoneRaw && !/^\+?[0-9 ()-]{7,20}$/.test(phoneRaw)) throw new HttpError(400, 'Enter a valid mobile number')
+  const phone = phoneRaw || null
 
   const id = newComplaintId()
   await env.DB.prepare(
-    `INSERT INTO complaints (id, title, description, category, department_id, anonymous, reporter_id, pin_hash, store_id, reporter_name, reporter_employee_no)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO complaints (id, title, description, category, department_id, anonymous, reporter_id, pin_hash, store_id, reporter_name, reporter_employee_no, reporter_phone)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, title, description, category, departmentId, anonymous ? 1 : 0, reporter?.id ?? null,
-    null, storeId, reporterName, employeeNo).run()
+    null, storeId, reporterName, employeeNo, phone).run()
   await addEvent(env, id, 'created', { status: 'submitted', note: 'Complaint received' })
   await audit(env, actorOf(reporter), 'complaint_created', 'complaint', id, { without_account: anonymous })
   c.executionCtx.waitUntil(runAnalysis(env, id).catch((e) => console.error('analysis failed', id, e)))
@@ -286,7 +289,7 @@ publicRoutes.get('/meta', async (c) => {
 })
 
 publicRoutes.post('/complaints/anonymous', async (c) => {
-  await rateLimit(c.env, `anon:${await clientKey(c)}`, 5, 3600)
+  await rateLimit(c.env, `anon:${await clientKey(c)}`, 30, 3600)
   return c.json(await createComplaint(c, await c.req.json(), null), 201)
 })
 
@@ -398,6 +401,15 @@ caseRoutes.get('/', async (c) => {
   return c.json({ complaints: results })
 })
 
+// Number of cases waiting for the signed-in team, for the menu badge
+caseRoutes.get('/inbox-count', async (c) => {
+  const user = requireRole(c, STAFF_ROLES)
+  const row = user.role === 'admin'
+    ? await c.env.DB.prepare('SELECT COUNT(*) AS n FROM complaints WHERE holder IS NOT NULL').first<{ n: number }>()
+    : await c.env.DB.prepare('SELECT COUNT(*) AS n FROM complaints WHERE holder = ?').bind(user.role).first<{ n: number }>()
+  return c.json({ count: row?.n ?? 0 })
+})
+
 caseRoutes.get('/:id', async (c) => {
   const { user, row } = await staffCase(c)
   const id = row.id
@@ -434,7 +446,7 @@ caseRoutes.get('/:id', async (c) => {
     ...meta, department_id: row.department_id,
     anonymous: Boolean(row.anonymous),
     // The case team needs to reach the employee. The reporter's store and managers never get this.
-    reporter: { name: row.reporter_name, employee_no: row.reporter_employee_no, email: meta?.reporter_email ?? null },
+    reporter: { name: row.reporter_name, employee_no: row.reporter_employee_no, phone: row.reporter_phone, email: meta?.reporter_email ?? null },
     assigned_to: row.assigned_to,
     risk_level: isInvestigator ? null : row.risk_level, risk_score: isInvestigator ? null : row.risk_score,
     escalated_to: row.escalated_to, escalated_at: row.escalated_at, reopen_count: row.reopen_count,

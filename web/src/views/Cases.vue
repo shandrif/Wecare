@@ -37,7 +37,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Cases') }}</h1>
+  <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t(filters.view === 'inbox' ? 'My inbox' : filters.view === 'open' ? 'All open' : 'All cases') }}</h1>
 
   <div class="mt-6 inline-flex p-1 rounded-[10px] bg-raised" role="tablist">
     <button v-for="[v, label] in [['inbox', 'My inbox'], ['open', 'All open'], ['', 'All cases']]" :key="v" type="button" role="tab"

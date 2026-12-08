@@ -35,7 +35,7 @@ async function leave() {
   <PublicFrame>
     <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1200px] mx-auto">
       <template v-if="signedIn">
-        <div class="flex justify-end mb-4"><button class="btn-quiet h-8" @click="leave">{{ t('Lock this report') }}</button></div>
+        <div class="flex justify-end mb-4"><button class="btn-quiet h-8" @click="leave">{{ t('Sign out of this report') }}</button></div>
         <ReporterCase base="/track" />
       </template>
       <div v-else-if="signedIn === false" class="flex justify-center py-6 md:py-10">

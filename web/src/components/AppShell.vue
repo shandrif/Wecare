@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   Bell, BookOpen, FilePlus2, FolderOpen, Inbox, LayoutGrid, LogOut, Menu, ScrollText, Settings2, Sparkles, Store, Users, X,
@@ -13,19 +13,23 @@ const router = useRouter()
 const role = computed(() => session.user!.role)
 const open = ref(false)
 
+// Daily work first: the inbox. Everything else sits under More.
+const inboxCount = ref<number | null>(null)
 const sections = computed(() => {
   const r = role.value
-  const work = [
-    ...(['hr', 'compliance', 'admin'].includes(r) ? [{ to: '/dashboard', label: 'Overview', icon: LayoutGrid }] : []),
-    ...(r !== 'employee' ? [{ to: '/cases', label: r === 'investigator' ? 'My cases' : 'Cases', icon: FolderOpen }] : []),
-    ...(['hr', 'compliance', 'admin'].includes(r) ? [
+  const managers = ['hr', 'compliance', 'admin'].includes(r)
+  const work = r !== 'employee' ? [{ to: '/cases', label: 'My inbox', icon: Inbox, count: inboxCount.value }] : []
+  const mine = [
+    { to: '/my/new', label: 'New complaint', icon: FilePlus2 },
+    { to: '/my', label: 'My complaints', icon: FolderOpen },
+  ]
+  const more = [
+    ...(managers ? [
+      { to: '/dashboard', label: 'Overview', icon: LayoutGrid },
       { to: '/assistant', label: 'Compliance assistant', icon: Sparkles },
       { to: '/knowledge', label: 'Labor knowledge base', icon: BookOpen },
     ] : []),
-  ]
-  const mine = [
-    { to: '/my/new', label: 'New complaint', icon: FilePlus2 },
-    { to: '/my', label: 'My complaints', icon: Inbox },
+    ...(r !== 'employee' ? mine : []),
   ]
   const admin = r === 'admin' ? [
     { to: '/admin/stores', label: 'Stores', icon: Store },
@@ -33,12 +37,16 @@ const sections = computed(() => {
     { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
     { to: '/admin/settings', label: 'Settings', icon: Settings2 },
   ] : []
+  if (r === 'employee') return [{ title: 'Complaints', items: mine }]
   return [
-    ...(work.length ? [{ title: 'Casework', items: work }] : []),
-    { title: r === 'employee' ? 'Complaints' : 'My own complaints', items: mine },
+    { title: 'Casework', items: work },
+    ...(more.length ? [{ title: 'More', items: more }] : []),
     ...(admin.length ? [{ title: 'Administration', items: admin }] : []),
   ]
 })
+async function loadInboxCount() {
+  if (role.value !== 'employee') inboxCount.value = (await api('GET', '/complaints/inbox-count')).count
+}
 
 const notifications = ref<{ id: number; title: string; body: string; link: string | null; read: number; created_at: string }[]>([])
 const showNotes = ref(false)
@@ -59,7 +67,10 @@ async function logout() {
   session.user = null
   router.push('/login')
 }
-onMounted(loadNotes)
+onMounted(() => { loadNotes(); loadInboxCount() })
+// Refresh the badge after each page change (a case sent on leaves the inbox)
+const stopWatch = router.afterEach(() => { loadInboxCount().catch(() => {}) })
+onUnmounted(stopWatch)
 </script>
 
 <template>
@@ -79,6 +90,7 @@ onMounted(loadNotes)
               exact-active-class="!bg-card !text-ink shadow-[inset_3px_0_0_var(--color-tan),0_1px_2px_rgba(0,0,0,0.06)] rtl:shadow-[inset_-3px_0_0_var(--color-tan),0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-line">
               <component :is="item.icon" :size="16" :stroke-width="1.5" class="shrink-0" />
               {{ t(item.label) }}
+              <span v-if="'count' in item && item.count" class="ms-auto min-w-5 h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-medium inline-flex items-center justify-center tabular-nums">{{ item.count }}</span>
             </RouterLink>
           </div>
         </div>

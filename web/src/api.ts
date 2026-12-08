@@ -33,8 +33,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 export function homeFor(role: Role): string {
   if (role === 'employee') return '/my'
-  if (role === 'investigator') return '/cases'
-  return '/dashboard'
+  return '/cases'
 }
 
 export const STATUS_LABEL: Record<string, string> = {

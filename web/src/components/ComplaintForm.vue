@@ -7,8 +7,8 @@ import StorePicker from './StorePicker.vue'
 
 defineProps<{ busy?: boolean; error?: string }>()
 export interface ComplaintPayload {
-  reporter_name: string; employee_no: string; store_id: number
-  title: string; description: string; category: string; department_id: number | null
+  reporter_name: string; employee_no: string; phone: string; store_id: number
+  title: string; description: string; category: string
 }
 const emit = defineEmits<{ submit: [payload: ComplaintPayload, files: File[]] }>()
 
@@ -16,7 +16,7 @@ const meta = ref<{ categories: { slug: string; name: string; name_ar: string | n
   stores: { id: number; code: string; name: string; name_ar: string | null; city: string }[] }>({ categories: [], departments: [], stores: [] })
 const form = reactive({
   reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as number | '',
-  title: '', description: '', category: '', department_id: '' as string | number,
+  title: '', description: '', category: '', phone: '',
 })
 const files = ref<File[]>([])
 const fileError = ref('')
@@ -38,9 +38,8 @@ const descriptionCount = computed(() => form.description.trim().length)
 
 function submit() {
   emit('submit', {
-    reporter_name: form.reporter_name, employee_no: form.employee_no, store_id: Number(form.store_id),
+    reporter_name: form.reporter_name, employee_no: form.employee_no, phone: form.phone.trim(), store_id: Number(form.store_id),
     title: form.title, description: form.description, category: form.category,
-    department_id: form.department_id ? Number(form.department_id) : null,
   }, files.value)
 }
 </script>
@@ -58,14 +57,20 @@ function submit() {
           <label class="label" for="employee_no">{{ t('Employee ID') }}</label>
           <input id="employee_no" v-model="form.employee_no" class="input font-mono" dir="ltr" maxlength="40" autocomplete="off" pattern="[A-Za-z0-9\-]+" required />
         </div>
-        <div class="sm:col-span-2">
+        <div>
+          <label class="label" for="phone">{{ t('Mobile number') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
+          <input id="phone" v-model="form.phone" type="tel" class="input font-mono" dir="ltr" maxlength="20" autocomplete="tel" inputmode="tel"
+            pattern="\+?[0-9 ()\-]{7,20}" placeholder="05X XXX XXXX" />
+          <p class="mt-1 text-[12px] text-ink-3">{{ t('So HR can call you about it') }}</p>
+        </div>
+        <div>
           <label class="label" for="store">{{ t('Your store') }}</label>
           <StorePicker id="store" v-model="form.store_id" :stores="meta.stores" />
         </div>
       </div>
       <div class="mt-4 flex items-start gap-2.5 rounded-[8px] bg-accent-soft px-3 py-2.5 text-[13px] leading-[19px] text-accent-ink">
         <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
-        <p>{{ t('Your name, employee ID and store are kept confidential. Only the team handling your complaint can see them, so they can contact you and resolve it. They are never shared with your store, your area manager or your regional manager.') }}</p>
+        <p>{{ t('Your name, employee ID, mobile number and store are kept confidential. Only the team handling your complaint can see them, so they can contact you and resolve it. They are never shared with your store, your area manager or your regional manager.') }}</p>
       </div>
     </fieldset>
 
@@ -73,21 +78,12 @@ function submit() {
       <label class="label" for="title">{{ t('Short title') }}</label>
       <input id="title" v-model="form.title" class="input" maxlength="160" :placeholder="t('For example: Salary paid late since September')" required />
     </div>
-    <div class="grid sm:grid-cols-2 gap-4">
-      <div>
-        <label class="label" for="category">{{ t('What is it about') }}</label>
-        <select id="category" v-model="form.category" class="input" required>
-          <option value="" disabled>{{ t('Choose a category') }}</option>
-          <option v-for="c in meta.categories" :key="c.slug" :value="c.slug">{{ pick(c.name, c.name_ar) }}</option>
-        </select>
-      </div>
-      <div>
-        <label class="label" for="department">{{ t('Department involved') }}</label>
-        <select id="department" v-model="form.department_id" class="input">
-          <option value="">{{ t('Not sure or prefer not to say') }}</option>
-          <option v-for="d in meta.departments" :key="d.id" :value="d.id">{{ pick(d.name, d.name_ar) }}</option>
-        </select>
-      </div>
+    <div>
+      <label class="label" for="category">{{ t('What is it about') }}</label>
+      <select id="category" v-model="form.category" class="input" required>
+        <option value="" disabled>{{ t('Choose a category') }}</option>
+        <option v-for="c in meta.categories" :key="c.slug" :value="c.slug">{{ pick(c.name, c.name_ar) }}</option>
+      </select>
     </div>
     <div>
       <label class="label" for="description">{{ t('What happened') }}</label>

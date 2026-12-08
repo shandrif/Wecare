@@ -180,6 +180,17 @@ test('grievance workflow', async (t) => {
     assert.equal((await employee.req('POST', `/api/my/${caseId}/reopen`, { reason: 'Still happening' })).status, 409, 'closed cases cannot be reopened')
   })
 
+  await t.test('the mobile number reaches the case team, and the inbox count is per team', async () => {
+    const bad = await new Client().req('POST', '/api/complaints/anonymous', { ...who, phone: 'call me', title: 'Phone check', category: 'wages', description: 'Salary has been late for two months in a row now.' })
+    assert.equal(bad.status, 400)
+    const r = await new Client().req('POST', '/api/complaints/anonymous', { ...who, phone: '+966 55 123 4567', title: 'Phone check', category: 'wages', description: 'Salary has been late for two months in a row now.' })
+    assert.equal(r.status, 201)
+    assert.equal((await hr.req('GET', `/api/complaints/${r.data.id}`)).data.reporter.phone, '+966 55 123 4567')
+    const before = (await investigator.req('GET', '/api/complaints/inbox-count')).data.count
+    assert.equal((await hr.req('POST', `/api/complaints/${r.data.id}/handoff`, { to: 'investigator', note: 'Please check payroll' })).status, 200)
+    assert.equal((await investigator.req('GET', '/api/complaints/inbox-count')).data.count, before + 1)
+  })
+
   await t.test('complaints without an account track by reference and employee ID, and the case team sees who filed', async () => {
     const anon = new Client()
     const r = await anon.req('POST', '/api/complaints/anonymous', {
@@ -200,7 +211,7 @@ test('grievance workflow', async (t) => {
     assert.equal('risk_level' in view.data, false)
     assert.equal((await tracker.req('POST', '/api/track/messages', { body: 'Payslips attached next' })).status, 200)
     const hv = (await hr.req('GET', `/api/complaints/${r.data.id}`)).data
-    assert.deepEqual(hv.reporter, { name: 'Sara Test', employee_no: 'E-1042', email: null })
+    assert.deepEqual(hv.reporter, { name: 'Sara Test', employee_no: 'E-1042', phone: null, email: null })
     assert.equal(hv.messages[0].sender_name, 'Sara Test')
     assert.equal(hv.store_code, 'B47')
     assert.equal(hv.area_manager, 'Mohamed Daraghmaeh')
