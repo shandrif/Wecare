@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { Lock, Paperclip, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
 import { pick, t } from '../i18n'
+import StorePicker from './StorePicker.vue'
 
 defineProps<{ busy?: boolean; error?: string }>()
 export interface ComplaintPayload {
@@ -14,7 +15,7 @@ const emit = defineEmits<{ submit: [payload: ComplaintPayload, files: File[]] }>
 const meta = ref<{ categories: { slug: string; name: string; name_ar: string | null }[]; departments: { id: number; name: string; name_ar: string | null }[]
   stores: { id: number; code: string; name: string; name_ar: string | null; city: string }[] }>({ categories: [], departments: [], stores: [] })
 const form = reactive({
-  reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as string | number,
+  reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as number | '',
   title: '', description: '', category: '', department_id: '' as string | number,
 })
 const files = ref<File[]>([])
@@ -32,13 +33,6 @@ function addFiles(e: Event) {
   }
   input.value = ''
 }
-
-// Stores grouped by city, the way employees think of them
-const storesByCity = computed(() => {
-  const groups = new Map<string, typeof meta.value.stores>()
-  for (const s of meta.value.stores) groups.set(s.city, [...(groups.get(s.city) ?? []), s])
-  return [...groups]
-})
 
 const descriptionCount = computed(() => form.description.trim().length)
 
@@ -66,12 +60,7 @@ function submit() {
         </div>
         <div class="sm:col-span-2">
           <label class="label" for="store">{{ t('Your store') }}</label>
-          <select id="store" v-model="form.store_id" class="input" required>
-            <option value="" disabled>{{ t('Choose your store') }}</option>
-            <optgroup v-for="[city, list] in storesByCity" :key="city" :label="t(city)">
-              <option v-for="s in list" :key="s.id" :value="s.id">{{ pick(s.name, s.name_ar) }} · {{ s.code }}</option>
-            </optgroup>
-          </select>
+          <StorePicker id="store" v-model="form.store_id" :stores="meta.stores" />
         </div>
       </div>
       <div class="mt-4 flex items-start gap-2.5 rounded-[8px] bg-accent-soft px-3 py-2.5 text-[13px] leading-[19px] text-accent-ink">
