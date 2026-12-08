@@ -250,7 +250,7 @@ onMounted(async () => {
           <p v-else class="mt-3 text-[13px] text-ink-3">{{ t('Scoring in progress') }}</p>
           <form v-if="riskForm.open" class="mt-4 pt-4 border-t border-line flex flex-col gap-2" @submit.prevent="saveRisk">
             <label class="label" for="score">{{ t('Score:') }} <span class="font-mono">{{ riskForm.score }}</span></label>
-            <input id="score" v-model.number="riskForm.score" type="range" min="1" max="10" class="accent-[#1f6b55]" />
+            <input id="score" v-model.number="riskForm.score" type="range" min="1" max="10" class="accent-accent" />
             <textarea v-model="riskForm.rationale" class="textarea min-h-[72px]" :placeholder="t('Why this score')" required minlength="5" :aria-label="t('Rationale')" />
             <div class="flex gap-2">
               <button class="btn-primary" :disabled="busy === 'risk'">{{ t('Save') }}</button>
@@ -281,7 +281,7 @@ onMounted(async () => {
           <ul class="mt-2 flex flex-col gap-1">
             <li v-for="d in c.analysis.required_documents" :key="d">
               <label class="flex items-start gap-2 text-[13px] cursor-pointer">
-                <input v-model="docs[d]" type="checkbox" class="mt-0.5 accent-[#1f6b55]" />
+                <input v-model="docs[d]" type="checkbox" class="mt-0.5 accent-accent" />
                 <span :class="docs[d] ? 'line-through text-ink-3' : ''" dir="auto">{{ d }}</span>
               </label>
             </li>
@@ -290,7 +290,7 @@ onMounted(async () => {
           <ol class="mt-2 flex flex-col gap-1">
             <li v-for="(s, i) in c.analysis.investigation_steps" :key="s">
               <label class="flex items-start gap-2 text-[13px] cursor-pointer">
-                <input v-model="stepsDone[s]" type="checkbox" class="mt-0.5 accent-[#1f6b55]" />
+                <input v-model="stepsDone[s]" type="checkbox" class="mt-0.5 accent-accent" />
                 <span :class="stepsDone[s] ? 'line-through text-ink-3' : ''" dir="auto"><span class="meta me-1">{{ Number(i) + 1 }}</span>{{ s }}</span>
               </label>
             </li>

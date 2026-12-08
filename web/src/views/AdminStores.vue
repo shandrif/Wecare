@@ -95,7 +95,7 @@ const setActive = (s: Store, active: boolean) => run(() => api('PATCH', `/admin/
       <input v-model="q" class="input ps-9" :placeholder="t('Search')" :aria-label="t('Search stores, cities or managers')" />
     </div>
     <label class="flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer">
-      <input v-model="showClosed" type="checkbox" class="accent-[#1f6b55]" />{{ t('Show closed stores') }}
+      <input v-model="showClosed" type="checkbox" class="accent-accent" />{{ t('Show closed stores') }}
     </label>
   </div>
 

@@ -26,7 +26,7 @@ onMounted(() => {
   <PublicFrame>
     <!-- Desktop: the video fills the hero and the text sits along the bottom, leaving the middle for the film's own title.
          Phone: the whole frame shows on top and the text follows on the same green. -->
-    <section class="relative isolate overflow-hidden bg-[#0d241d] md:min-h-[max(640px,calc(100svh-4rem))] md:flex md:flex-col md:justify-end">
+    <section class="relative isolate overflow-hidden bg-[#1d1b17] md:min-h-[max(640px,calc(100svh-4rem))] md:flex md:flex-col md:justify-end">
       <video
         ref="video"
         class="w-full aspect-video object-cover md:absolute md:inset-0 md:-z-20 md:h-full md:aspect-auto"
@@ -39,8 +39,8 @@ onMounted(() => {
         aria-hidden="true"
         tabindex="-1"
       />
-      <div class="hidden md:block absolute inset-0 -z-10 bg-[#0d241d]/15" />
-      <div class="hidden md:block absolute inset-x-0 bottom-0 h-[60%] -z-10 bg-linear-to-t from-[#0d241d]/95 via-[#0d241d]/60 to-transparent" />
+      <div class="hidden md:block absolute inset-0 -z-10 bg-[#1d1b17]/15" />
+      <div class="hidden md:block absolute inset-x-0 bottom-0 h-[60%] -z-10 bg-linear-to-t from-[#1d1b17]/95 via-[#1d1b17]/60 to-transparent" />
 
       <div class="w-full px-6 md:px-8 pt-8 pb-12 md:pt-0 md:pb-16 max-w-[1200px] mx-auto">
         <div class="rise text-white grid md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-x-16 md:items-end">
@@ -52,7 +52,7 @@ onMounted(() => {
             {{ t('Tell HR about unpaid wages, unfair treatment, harassment or unsafe conditions. Your name and employee ID stay with the team handling your complaint, never with your store or managers.') }}
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
-            <RouterLink to="/report" class="btn h-11 px-5 bg-white text-ink hover:bg-white/90">{{ t('Report without an account') }}</RouterLink>
+            <RouterLink to="/report" class="btn h-11 px-5 bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
             <RouterLink to="/login?next=/my/new" class="btn h-11 px-5 text-white border border-white/35 hover:bg-white/10">{{ t('Sign in to report') }}</RouterLink>
           </div>
           </div>

@@ -64,7 +64,7 @@ onMounted(loadNotes)
 
 <template>
   <div class="min-h-dvh md:grid md:grid-cols-[256px_1fr]">
-    <aside class="fixed inset-y-0 start-0 z-30 w-[256px] bg-[#f4f4f5] border-e border-line flex flex-col transition-transform duration-300 ease-out md:sticky md:top-0 md:h-dvh md:translate-x-0 md:rtl:translate-x-0"
+    <aside class="fixed inset-y-0 start-0 z-30 w-[256px] bg-raised border-e border-line flex flex-col transition-transform duration-300 ease-out md:sticky md:top-0 md:h-dvh md:translate-x-0 md:rtl:translate-x-0"
       :class="open ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'">
       <div class="h-16 px-5 flex items-center justify-between">
         <RouterLink to="/" class="rounded-[6px]"><Logo /></RouterLink>
@@ -76,7 +76,7 @@ onMounted(loadNotes)
           <div class="flex flex-col gap-0.5">
             <RouterLink v-for="item in s.items" :key="item.to" :to="item.to" @click="open = false"
               class="h-9 px-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-ink-2 transition-colors duration-150 hover:bg-black/[0.04] hover:text-ink"
-              exact-active-class="!bg-card !text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-line">
+              exact-active-class="!bg-card !text-ink shadow-[inset_3px_0_0_var(--color-tan),0_1px_2px_rgba(0,0,0,0.06)] rtl:shadow-[inset_-3px_0_0_var(--color-tan),0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-line">
               <component :is="item.icon" :size="16" :stroke-width="1.5" class="shrink-0" />
               {{ t(item.label) }}
             </RouterLink>

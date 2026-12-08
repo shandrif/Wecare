@@ -1,34 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  /* HM brand type: Frutiger LT Arabic where it is installed, IBM Plex otherwise */
+  --font-sans: "Frutiger LT Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  /* graphite light ramp */
-  --color-page: #fafafa;
-  --color-card: #ffffff;
-  --color-raised: #f4f4f5;
-  --color-ink: #171717;
-  --color-ink-2: #525252;
-  --color-ink-3: #737373;
-  --color-line: rgb(23 23 23 / 0.08);
-  --color-line-strong: rgb(23 23 23 / 0.14);
+  /* HM brand: beige page, near-black text, warm neutrals between them */
+  --color-page: #f5ede3;
+  --color-card: #fcf9f5;
+  --color-raised: #ede3d6;
+  --color-ink: #1d1b17;
+  --color-ink-2: #4f4a42;
+  --color-ink-3: #6f675d;
+  --color-line: rgb(29 27 23 / 0.10);
+  --color-line-strong: rgb(29 27 23 / 0.18);
 
-  /* ledger green: the one accent */
-  --color-accent: #1f6b55;
-  --color-accent-ink: #185644;
-  --color-accent-soft: #e8f1ee;
+  /* HM teal: the one accent. Brand deep teal 2B8A74, one step deeper so white text on it stays readable */
+  --color-accent: #267c68;
+  --color-accent-ink: #1f6b59;
+  --color-accent-soft: #dcefe8;
+  /* HM tan: the marker on the current page */
+  --color-tan: #d4b38b;
 
-  /* risk, used only for risk */
-  --color-risk-low: #8a8a8f;
-  --color-risk-medium: #b7791f;
-  --color-risk-high: #c2410c;
-  --color-risk-critical: #dc2626;
+  /* risk, used only for risk; HM red for high */
+  --color-risk-low: #8a8178;
+  --color-risk-medium: #a9844f;
+  --color-risk-high: #c2564a;
+  --color-risk-critical: #9e2f25;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html { background: var(--color-page); color: var(--color-ink); }
+/* HM headings are set heavy (Frutiger 75 Black) */
+h1 { font-weight: 700 !important; }
 body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webkit-font-smoothing: antialiased; }
 
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
@@ -51,7 +56,7 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webki
 
 /* Arabic: Plex Sans Arabic leads, Plex Sans for Latin runs. Arabic glyphs inside mono meta fall back to Plex Sans Arabic. */
 html[lang="ar"] {
-  --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Frutiger LT Arabic", "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
 }
 /* Arabic script never takes letter spacing; mono references keep theirs */

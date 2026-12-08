@@ -53,7 +53,7 @@ const teams = computed(() => {
 const perStore = (total: number, stores: number) => (stores ? (total / stores).toFixed(1) : '0.0')
 function shade(n: number) {
   // ink density in the accent: 0.12 for one case up to 0.9 at the busiest cell
-  return `rgb(31 107 85 / ${(0.12 + 0.78 * (n / maxCell.value)).toFixed(2)})`
+  return `rgb(38 124 104 / ${(0.12 + 0.78 * (n / maxCell.value)).toFixed(2)})`
 }
 const WORST = ['', 'Low', 'Medium', 'High', 'Critical']
 const scoreTone = computed(() => {
@@ -123,7 +123,7 @@ const scoreTone = computed(() => {
             </tbody>
           </table>
           <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-ink-3">
-            <span class="flex items-center gap-2">{{ t('Fewer') }}<span class="flex gap-[2px]"><span v-for="i in 5" :key="i" class="w-4 h-2.5 rounded-[2px]" :style="{ background: `rgb(31 107 85 / ${0.12 + 0.19 * (i - 1)})` }" /></span>{{ t('More') }}</span>
+            <span class="flex items-center gap-2">{{ t('Fewer') }}<span class="flex gap-[2px]"><span v-for="i in 5" :key="i" class="w-4 h-2.5 rounded-[2px]" :style="{ background: `rgb(38 124 104 / ${0.12 + 0.19 * (i - 1)})` }" /></span>{{ t('More') }}</span>
             <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-risk-high" />{{ t('High risk case present') }}</span>
             <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-risk-critical" />{{ t('Critical case present') }}</span>
           </div>
