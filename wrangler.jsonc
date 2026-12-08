@@ -10,10 +10,10 @@
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "wecare-db", "database_id": "local-wecare-db", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "wecare-db", "database_id": "a9f31a4f-688c-4e0a-a861-397267981e7d", "migrations_dir": "migrations" }
   ],
   "kv_namespaces": [
-    { "binding": "KV", "id": "local-wecare-kv" }
+    { "binding": "KV", "id": "63356b62d73d4558b4e9e8af82a77889" }
   ],
   "r2_buckets": [
     { "binding": "FILES", "bucket_name": "wecare-evidence" }
@@ -21,7 +21,7 @@
   "triggers": { "crons": ["15 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
-    "APP_URL": "",
+    "APP_URL": "https://wecare.magictales64.workers.dev",
     "EMAIL_FROM": ""
   }
 }
