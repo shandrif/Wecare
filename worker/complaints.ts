@@ -260,6 +260,14 @@ function reporterRoutes(resolve: (c: Ctx) => Promise<{ id: string; actor: { id: 
     const { id, actor } = await resolve(c)
     return downloadFile(c, id, Number(c.req.param('aid')), false, actor)
   })
+  // The employee agrees the outcome solved it: close now instead of waiting out the dispute window
+  r.post('/confirm', async (c) => {
+    const { id, actor } = await resolve(c)
+    const row = await getComplaint(c.env, id)
+    if (row.status !== 'resolved') throw new HttpError(409, 'Only resolved complaints can be confirmed')
+    await setStatus(c.env, row, 'closed', 'The employee confirmed the problem is solved', actor)
+    return c.json({ ok: true })
+  })
   r.post('/reopen', async (c) => {
     const { id, actor } = await resolve(c)
     const row = await getComplaint(c.env, id)

@@ -7,6 +7,7 @@ import { SENDER_LABEL, STATUS_LABEL, WAITING_LABEL, ageDays, api, fmtDate, fmtDa
 import { uploadAll } from '../upload'
 import RiskTick from '../components/RiskTick.vue'
 import StatusPill from '../components/StatusPill.vue'
+import CaseSteps from '../components/CaseSteps.vue'
 const SOURCE_LABEL: Record<string, string> = { gemini: 'Classified by Gemini', claude: 'Classified by Claude', rules: 'Classified by keyword rules' }
 
 const route = useRoute()
@@ -17,7 +18,6 @@ const role = session.user!.role
 const canManage = ['hr', 'compliance', 'admin'].includes(role)
 const canAssign = ['hr', 'admin'].includes(role)
 const canRisk = ['compliance', 'admin'].includes(role)
-const canSignoff = ['compliance', 'admin'].includes(role)
 
 const investigators = ref<{ id: number; name: string }[]>([])
 const msg = reactive({ body: '', internal: false })
@@ -79,25 +79,6 @@ async function upload(e: Event) {
     if (failed.length) throw new Error(failed.join('. '))
   })
 }
-const handoff = reactive({ note: '', status: 'resolved', decision: '', summary: '', back: '' })
-const sendFindings = () => act('handoff', async () => {
-  await api('POST', `/complaints/${id}/send-findings`, { note: handoff.summary || undefined })
-  handoff.summary = ''
-}, t('Findings sent to HR'))
-const sendBack = () => act('handoff', async () => {
-  await api('POST', `/complaints/${id}/send-back`, { note: handoff.back })
-  handoff.back = ''
-}, t('Sent back to the investigator'))
-const requestSignoff = () => act('handoff', async () => {
-  await api('POST', `/complaints/${id}/signoff`, { status: handoff.status, note: handoff.note })
-  handoff.note = ''
-}, t('Sent to Compliance for sign-off'))
-const decide = (approve: boolean) => act('handoff', async () => {
-  await api('POST', `/complaints/${id}/signoff/decide`, { approve, note: handoff.decision || undefined })
-  handoff.decision = ''
-}, t(approve ? 'Signed off' : 'Returned to HR'))
-const underInvestigation = computed(() => c.value && ['assigned', 'investigation'].includes(c.value.status))
-const finished = computed(() => c.value && ['resolved', 'closed'].includes(c.value.status))
 // HR finishes low and medium cases alone; high and critical go through Compliance
 const hrMustAsk = computed(() => role === 'hr' && c.value?.needs_signoff && !c.value?.signed_off_at)
 const docs = ref<Record<string, boolean>>({})
@@ -134,19 +115,7 @@ onMounted(async () => {
     </div>
     <p v-if="notice" class="mt-3 text-[13px] text-ink-2" role="status">{{ notice }}</p>
 
-    <!-- What happens next, for whoever holds the case -->
-    <section v-if="c.signoff && canSignoff" class="card mt-6 p-5 border-accent">
-      <h2 class="text-[15px] font-medium">{{ t('Sign-off needed') }}</h2>
-      <p class="mt-1 text-[13px] text-ink-2">{{ t('HR proposes to mark this case {status}. The employee will see this outcome', { status: t(STATUS_LABEL[c.signoff.status]) }) }}</p>
-      <p class="mt-3 whitespace-pre-wrap leading-[21px]" dir="auto">{{ c.signoff.note }}</p>
-      <input v-model="handoff.decision" class="input mt-4" maxlength="2000" :placeholder="t('Note, required to return it')" :aria-label="t('Sign-off note')" />
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button class="btn-primary" :disabled="busy === 'handoff'" @click="decide(true)">{{ t('Approve outcome') }}</button>
-        <button class="btn-secondary" :disabled="busy === 'handoff' || !handoff.decision.trim()" @click="decide(false)">{{ t('Return to HR') }}</button>
-      </div>
-    </section>
-    <p v-else-if="c.signoff" class="mt-6 text-[13px] text-ink-2">{{ t('Waiting on Compliance to sign off the outcome: {note}', { note: c.signoff.note }) }}</p>
-    <p v-if="c.dispute_until" class="mt-6 text-[13px] text-ink-2">{{ t('The employee can dispute this until {date}. If they do not, it closes by itself', { date: fmtDate(c.dispute_until) }) }}</p>
+    <div class="mt-6"><CaseSteps :c="c" :role="role" :investigators="investigators" @done="(m) => { notice = m; load() }" /></div>
 
     <div class="mt-8 grid xl:grid-cols-[minmax(0,1fr)_380px] gap-6">
       <div class="min-w-0 flex flex-col gap-6">
@@ -207,14 +176,6 @@ onMounted(async () => {
               <button class="btn-primary" :disabled="busy === 'finding' || !finding.body.trim()">{{ t('Record') }}</button>
             </div>
           </form>
-          <div v-if="underInvestigation && ['investigator', 'admin'].includes(role)" class="mt-5 pt-4 border-t border-line">
-            <p v-if="c.findings_sent_at" class="text-[13px] text-ink-2">{{ t('Findings sent to HR on {date}. HR decides the outcome', { date: fmtDate(c.findings_sent_at) }) }}</p>
-            <form v-else class="flex flex-col gap-2" @submit.prevent="sendFindings">
-              <p class="text-[13px] text-ink-2">{{ t('Done investigating? Send your findings to HR. They decide the outcome and tell the employee') }}</p>
-              <input v-model="handoff.summary" class="input" maxlength="2000" :placeholder="t('Short summary for HR, optional')" :aria-label="t('Summary for HR')" />
-              <button class="btn-primary self-start" :disabled="busy === 'handoff' || !c.investigations.some((f: any) => f.kind === 'finding')">{{ t('Send findings to HR') }}</button>
-            </form>
-          </div>
         </section>
 
         <section class="card p-5 md:p-6">
@@ -258,6 +219,9 @@ onMounted(async () => {
         </section>
         <section v-if="canManage" class="card p-5">
           <h2 class="text-[14px] font-medium">{{ t('Case actions') }}</h2>
+          <p class="mt-1 text-[12px] text-ink-3">{{ t('Use Next step above for the normal flow. These are for corrections') }}</p>
+          <details class="mt-3 group">
+          <summary class="text-[13px] text-ink-2 cursor-pointer hover:text-ink">{{ t('Change status manually') }}</summary>
           <form class="mt-3 flex flex-col gap-2" @submit.prevent="saveStatus">
             <label class="label" for="status">{{ t('Status') }}</label>
             <select id="status" v-model="statusForm.status" class="input">
@@ -266,22 +230,9 @@ onMounted(async () => {
             <input v-model="statusForm.note" class="input" maxlength="2000" :placeholder="t('Note for the reporter, optional')" :aria-label="t('Status note')" />
             <button class="btn-secondary self-start" :disabled="busy === 'status' || statusForm.status === c.status">{{ t('Update status') }}</button>
           </form>
-          <form v-if="canAssign && c.findings_sent_at && underInvestigation && !c.signoff" class="mt-5 pt-4 border-t border-line flex flex-col gap-2" @submit.prevent="sendBack">
-            <p class="text-[13px] text-ink-2">{{ t('Findings received. Decide the outcome above, or send it back if something is missing') }}</p>
-            <input v-model="handoff.back" class="input" maxlength="2000" required :placeholder="t('What is missing')" :aria-label="t('What is missing')" />
-            <button class="btn-secondary self-start" :disabled="busy === 'handoff' || handoff.back.trim().length < 3">{{ t('Send back to investigator') }}</button>
-          </form>
-          <form v-if="canAssign && c.needs_signoff && !c.signed_off_at && !c.signoff && !finished" class="mt-5 pt-4 border-t border-line flex flex-col gap-2" @submit.prevent="requestSignoff">
-            <p class="text-[13px] text-ink-2">{{ t('This is a {level} risk case. Compliance signs off the outcome before it is resolved or closed', { level: t(c.risk_level === 'critical' ? 'Critical' : 'High').toLowerCase() }) }}</p>
-            <select v-model="handoff.status" class="input" :aria-label="t('Proposed status')">
-              <option value="resolved">{{ t('Resolved') }}</option>
-              <option value="closed">{{ t('Closed') }}</option>
-            </select>
-            <textarea v-model="handoff.note" class="textarea min-h-[72px]" maxlength="2000" required :placeholder="t('Outcome for the employee')" :aria-label="t('Outcome for the employee')" />
-            <button class="btn-primary self-start" :disabled="busy === 'handoff' || handoff.note.trim().length < 5">{{ t('Send to Compliance') }}</button>
-          </form>
+          </details>
           <div v-if="canAssign" class="mt-5 pt-4 border-t border-line">
-            <label class="label" for="assignee">{{ t('Investigator') }}</label>
+            <label class="label" for="assignee">{{ t('Change investigator') }}</label>
             <select id="assignee" class="input" :value="c.assigned_to ?? ''" @change="assign">
               <option value="" disabled>{{ t('Choose an investigator') }}</option>
               <option v-for="u in investigators" :key="u.id" :value="u.id">{{ u.name }}</option>

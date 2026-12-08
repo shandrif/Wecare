@@ -1,6 +1,6 @@
 <!-- What the person who filed the complaint sees: status, timeline, messages, evidence. Never risk or analysis. -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Download, Paperclip } from 'lucide-vue-next'
 import { SENDER_LABEL, STATUS_LABEL, api, fmtDate, fmtDateTime, fmtSize } from '../api'
 import { uploadAll } from '../upload'
@@ -49,6 +49,21 @@ async function reopen() {
   await load()
 }
 
+async function confirm() {
+  await api('POST', `${props.base}/confirm`)
+  await load()
+}
+
+// What the employee sees of the process, without internal steps
+const STEPS = ['Received', 'Being looked into', 'Outcome', 'Closed']
+const step = computed(() => {
+  const s = data.value?.status
+  if (s === 'closed') return 3
+  if (s === 'resolved') return 2
+  if (s === 'submitted' || s === 'reopened') return 0
+  return 1
+})
+
 onMounted(load)
 defineExpose({ load })
 </script>
@@ -65,6 +80,12 @@ defineExpose({ load })
       <div class="mt-2 text-[13px] text-ink-3">
         {{ pick(data.category_name, data.category_name_ar) }}<template v-if="data.store_code"> · {{ pick(data.store_name, data.store_name_ar) }} <bdi>{{ data.store_code }}</bdi></template><template v-if="data.department_name"> · {{ pick(data.department_name, data.department_name_ar) }}</template> · {{ t('Filed {date}', { date: fmtDate(data.created_at) }) }}
       </div>
+      <ol class="mt-5 grid grid-cols-4 gap-2" :aria-label="t('Progress')">
+        <li v-for="(label, i) in STEPS" :key="label" :aria-current="i === step ? 'step' : undefined">
+          <div class="h-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-line-strong'" />
+          <div class="mt-1.5 text-[12px]" :class="i === step ? 'text-ink font-medium' : 'text-ink-3'">{{ t(label) }}</div>
+        </li>
+      </ol>
       <p class="mt-6 whitespace-pre-wrap leading-[22px] text-ink-2" dir="auto">{{ data.description }}</p>
 
       <section class="mt-10">
@@ -121,7 +142,10 @@ defineExpose({ load })
       </div>
 
       <div v-if="data.status === 'resolved'" class="card p-5">
-        <h2 class="text-[14px] font-medium">{{ t('Not resolved for you?') }}</h2>
+        <h2 class="text-[14px] font-medium">{{ t('Is the problem solved?') }}</h2>
+        <p class="mt-1 text-[13px] text-ink-2">{{ t('Read the outcome in the timeline. If it is solved, confirm and the complaint closes.') }}</p>
+        <button class="btn-primary mt-3" @click="confirm">{{ t('Yes, it is solved') }}</button>
+        <h2 class="mt-5 pt-4 border-t border-line text-[14px] font-medium">{{ t('Not resolved for you?') }}</h2>
         <p class="mt-1 text-[13px] text-ink-2">{{ t('Reopen the complaint and tell HR what is still wrong.') }}</p>
         <p v-if="data.dispute_until" class="mt-1 text-[13px] text-ink-2">{{ t('You can do this until {date}. After that the complaint closes', { date: fmtDate(data.dispute_until) }) }}</p>
         <form v-if="showReopen" class="mt-3 flex flex-col gap-2" @submit.prevent="reopen">

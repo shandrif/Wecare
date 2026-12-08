@@ -173,7 +173,10 @@ test('grievance workflow', async (t) => {
     assert.equal(back.waiting_on, 'hr')
     assert.equal(back.signed_off_at, null, 'a reopened case needs a fresh sign-off')
 
-    assert.equal((await compliance.req('PATCH', `/api/complaints/${caseId}/status`, { status: 'closed' })).status, 200)
+    assert.equal((await employee.req('POST', `/api/my/${caseId}/confirm`)).status, 409, 'only resolved complaints can be confirmed')
+    assert.equal((await compliance.req('PATCH', `/api/complaints/${caseId}/status`, { status: 'resolved', note: 'Supervisor dismissed' })).status, 200)
+    assert.equal((await employee.req('POST', `/api/my/${caseId}/confirm`)).status, 200)
+    assert.equal((await view()).status, 'closed', 'the employee confirming closes the case')
     assert.equal((await employee.req('POST', `/api/my/${caseId}/reopen`, { reason: 'Still happening' })).status, 409, 'closed cases cannot be reopened')
   })
 
