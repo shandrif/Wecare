@@ -69,8 +69,16 @@ async function serveMedia(req: Request, env: Env): Promise<Response> {
 
 export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
-    if (new URL(req.url).pathname.startsWith('/media/')) return serveMedia(req, env)
-    return app.fetch(req, env, ctx)
+    const url = new URL(req.url)
+    // The workers.dev address sends people to the custom domain. The domain's proxy fetches this
+    // address too, and is let through by its shared key.
+    const viaProxy = Boolean(env.PROXY_KEY) && req.headers.get('x-wecare-proxy-key') === env.PROXY_KEY
+    if (url.hostname.endsWith('.workers.dev') && !viaProxy && env.APP_URL && (req.method === 'GET' || req.method === 'HEAD')) {
+      return Response.redirect(env.APP_URL + url.pathname + url.search, 301)
+    }
+    if (url.pathname.startsWith('/media/')) return serveMedia(req, env)
+    if (url.pathname.startsWith('/api/') || url.pathname === '/api') return app.fetch(req, env, ctx)
+    return env.ASSETS.fetch(req)
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(runEscalations(env).then((n) => console.log(`escalations: ${n}`)))
