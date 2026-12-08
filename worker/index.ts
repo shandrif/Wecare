@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { adminRoutes } from './admin'
 import { authRoutes, sessionMiddleware } from './auth'
-import { caseRoutes, employeeRoutes, publicRoutes, retryAiAnalysis, staffDirectory } from './complaints'
+import { autoCloseResolved, caseRoutes, employeeRoutes, publicRoutes, retryAiAnalysis, staffDirectory } from './complaints'
 import { insightRoutes, runEscalations } from './insights'
 import { type AppEnv, type Env, HttpError } from './lib'
 
@@ -82,6 +82,7 @@ export default {
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(runEscalations(env).then((n) => console.log(`escalations: ${n}`)))
+    ctx.waitUntil(autoCloseResolved(env).then((n) => console.log(`Auto-closed: ${n}`)))
     ctx.waitUntil(retryAiAnalysis(env).then((n) => console.log(`AI re-analysis: ${n}`)))
   },
 } satisfies ExportedHandler<Env>

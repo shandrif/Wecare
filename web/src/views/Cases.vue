@@ -3,7 +3,7 @@ import { pick, t, ts, intlLocale } from '../i18n'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
-import { STATUS_LABEL, ageDays, api, session } from '../api'
+import { STATUS_LABEL, WAITING_LABEL, ageDays, api, session } from '../api'
 import RiskTick from '../components/RiskTick.vue'
 import StatusPill from '../components/StatusPill.vue'
 
@@ -19,6 +19,7 @@ const roms = computed(() => [...new Set(stores.value.map((s) => s.regional_manag
 const ams = computed(() => [...new Set(stores.value.filter((s) => !filters.rom || s.regional_manager === filters.rom).map((s) => s.area_manager))].sort())
 const rows = ref<any[] | null>(null)
 const isInvestigator = session.user?.role === 'investigator'
+const myRole = session.user?.role
 
 async function load() {
   const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][])
@@ -47,6 +48,7 @@ onMounted(async () => {
     </div>
     <select v-model="filters.view" class="input w-auto" :aria-label="t('Open or all')">
       <option value="">{{ t('All cases') }}</option>
+      <option value="mine">{{ t('Waiting on me') }}</option>
       <option value="open">{{ t('Open only') }}</option>
     </select>
     <select v-model="filters.status" class="input w-auto" :aria-label="t('Status')">
@@ -74,19 +76,20 @@ onMounted(async () => {
   </div>
 
   <div class="card mt-4 overflow-x-auto">
-    <table class="w-full text-[14px] min-w-[860px]">
+    <table class="w-full text-[14px] min-w-[960px]">
       <thead>
         <tr class="text-start text-[12px] text-ink-3 border-b border-line">
           <th class="font-normal px-5 h-10">{{ t('Reference') }}</th>
           <th class="font-normal px-3">{{ t('Complaint') }}</th>
           <th class="font-normal px-3">{{ t('Store') }}</th>
           <th class="font-normal px-3">{{ t('Status') }}</th>
+          <th class="font-normal px-3">{{ t('Waiting on') }}</th>
           <th class="font-normal px-3">{{ t('Assignee') }}</th>
           <th class="font-normal px-5 text-end">{{ t('Age') }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-if="rows && !rows.length"><td colspan="6" class="px-5 py-12 text-center text-ink-3">{{ t('No cases match these filters') }}</td></tr>
+        <tr v-if="rows && !rows.length"><td colspan="7" class="px-5 py-12 text-center text-ink-3">{{ t('No cases match these filters') }}</td></tr>
         <tr v-for="r in rows ?? []" :key="r.id" class="border-b border-line last:border-0 hover:bg-raised transition-colors cursor-pointer" @click="router.push(`/cases/${r.id}`)">
           <td class="px-5 h-[52px] whitespace-nowrap">
             <span class="inline-flex items-center gap-2.5">
@@ -106,6 +109,7 @@ onMounted(async () => {
             <template v-else>{{ pick(r.department_name, r.department_name_ar) || '–' }}</template>
           </td>
           <td class="px-3"><StatusPill :status="r.status" /></td>
+          <td class="px-3 whitespace-nowrap" :class="r.waiting_on === myRole ? 'text-accent-ink font-medium' : 'text-ink-2'">{{ r.waiting_on ? t(WAITING_LABEL[r.waiting_on]) : '–' }}</td>
           <td class="px-3 text-ink-2 whitespace-nowrap">{{ r.assignee_name ?? t('Unassigned') }}</td>
           <td class="px-5 text-end meta">{{ t('{n}d', { n: ageDays(r.created_at) }) }}</td>
         </tr>

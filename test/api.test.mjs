@@ -135,6 +135,48 @@ test('grievance workflow', async (t) => {
     assert.equal(dl.headers.get('content-type'), 'image/png')
   })
 
+  await t.test('the case moves investigator -> HR -> Compliance -> employee', async () => {
+    const mine = async (c) => (await c.req('GET', '/api/complaints?view=mine')).data.complaints.map((x) => x.id)
+    const view = async () => (await hr.req('GET', `/api/complaints/${caseId}`)).data
+    assert.equal((await view()).waiting_on, 'investigator')
+    assert.ok((await mine(investigator)).includes(caseId))
+    assert.ok(!(await mine(hr)).includes(caseId))
+
+    assert.equal((await investigator.req('POST', `/api/complaints/${caseId}/send-findings`, { note: 'Confirmed by witnesses' })).status, 200)
+    assert.equal((await view()).waiting_on, 'hr')
+    assert.ok((await mine(hr)).includes(caseId))
+    assert.equal((await investigator.req('POST', `/api/complaints/${caseId}/send-findings`, {})).status, 409, 'no double send')
+
+    assert.equal((await hr.req('POST', `/api/complaints/${caseId}/send-back`, { note: 'Interview the shift lead' })).status, 200)
+    assert.equal((await view()).waiting_on, 'investigator')
+    assert.equal((await investigator.req('POST', `/api/complaints/${caseId}/send-findings`, {})).status, 200)
+
+    const blocked = await hr.req('PATCH', `/api/complaints/${caseId}/status`, { status: 'resolved' })
+    assert.equal(blocked.status, 409, 'HR cannot close a critical case alone')
+    assert.equal((await hr.req('POST', `/api/complaints/${caseId}/signoff`, { status: 'resolved', note: 'Supervisor moved to another store and warned in writing' })).status, 200)
+    assert.equal((await view()).waiting_on, 'compliance')
+    assert.ok((await mine(compliance)).includes(caseId))
+    assert.equal((await compliance.req('POST', `/api/complaints/${caseId}/signoff/decide`, { approve: false })).status, 400, 'returning needs a reason')
+    assert.equal((await compliance.req('POST', `/api/complaints/${caseId}/signoff/decide`, { approve: true })).status, 200)
+
+    const done = await view()
+    assert.equal(done.status, 'resolved')
+    assert.equal(done.waiting_on, 'employee')
+    const ev = (await employee.req('GET', `/api/my/${caseId}`)).data
+    assert.ok(ev.dispute_until, 'employee sees the dispute deadline')
+    assert.ok(ev.events.some((e) => e.note === 'Supervisor moved to another store and warned in writing'), 'employee sees the approved outcome')
+    assert.ok(!ev.events.some((e) => /Findings sent/.test(e.note ?? '')), 'hand-offs stay staff only')
+
+    assert.equal((await employee.req('POST', `/api/my/${caseId}/reopen`, { reason: 'He still works my shifts' })).status, 200)
+    const back = await view()
+    assert.equal(back.status, 'reopened')
+    assert.equal(back.waiting_on, 'hr')
+    assert.equal(back.signed_off_at, null, 'a reopened case needs a fresh sign-off')
+
+    assert.equal((await compliance.req('PATCH', `/api/complaints/${caseId}/status`, { status: 'closed' })).status, 200)
+    assert.equal((await employee.req('POST', `/api/my/${caseId}/reopen`, { reason: 'Still happening' })).status, 409, 'closed cases cannot be reopened')
+  })
+
   await t.test('complaints without an account track by reference and employee ID, and the case team sees who filed', async () => {
     const anon = new Client()
     const r = await anon.req('POST', '/api/complaints/anonymous', {

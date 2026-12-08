@@ -17,7 +17,32 @@ interface ComplaintRow {
   escalated_to: string | null; escalated_at: string | null; reopen_count: number
   created_at: string; updated_at: string; resolved_at: string | null
   store_id: number | null; reporter_name: string | null; reporter_employee_no: string | null
+  findings_sent_at: string | null; signoff_requested_at: string | null; signoff_requested_by: number | null
+  signoff_status: 'resolved' | 'closed' | null; signoff_note: string | null; signed_off_by: number | null; signed_off_at: string | null
 }
+
+// Days the employee has to dispute a resolved complaint before it closes by itself.
+export const DISPUTE_DAYS = 7
+
+// Who holds the case right now. Mirrors waitingOn() below for the list filter.
+const WAITING_SQL = `CASE
+  WHEN c.status = 'closed' THEN NULL
+  WHEN c.signoff_requested_at IS NOT NULL THEN 'compliance'
+  WHEN c.status = 'resolved' THEN 'employee'
+  WHEN c.status IN ('assigned','investigation') AND c.findings_sent_at IS NULL THEN 'investigator'
+  ELSE 'hr' END`
+
+function waitingOn(c: ComplaintRow): string | null {
+  if (c.status === 'closed') return null
+  if (c.signoff_requested_at) return 'compliance'
+  if (c.status === 'resolved') return 'employee'
+  if ((c.status === 'assigned' || c.status === 'investigation') && !c.findings_sent_at) return 'investigator'
+  return 'hr'
+}
+
+const needsSignoff = (c: ComplaintRow) => c.risk_level === 'high' || c.risk_level === 'critical'
+// Columns that reset when a case goes back to the start (reopened)
+const RESET_HANDOFF = 'findings_sent_at = NULL, signoff_requested_at = NULL, signoff_requested_by = NULL, signoff_status = NULL, signoff_note = NULL, signed_off_by = NULL, signed_off_at = NULL'
 
 const STATUS_LABEL: Record<Status, string> = {
   submitted: 'Submitted', under_review: 'Under review', assigned: 'Assigned', investigation: 'Investigation',
@@ -180,6 +205,12 @@ async function downloadFile(c: Ctx, complaintId: string, attachmentId: number, a
   })
 }
 
+function addDays(utc: string, days: number): string {
+  const d = new Date(utc.replace(' ', 'T') + 'Z')
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 19).replace('T', ' ')
+}
+
 // ---------- reporter view (anonymous tracker and signed-in employee share it) ----------
 
 async function reporterView(env: Env, id: string) {
@@ -198,6 +229,7 @@ async function reporterView(env: Env, id: string) {
     id: c.id, title: c.title, description: c.description, status: c.status, anonymous: Boolean(c.anonymous),
     ...meta,
     created_at: c.created_at, updated_at: c.updated_at,
+    dispute_until: c.status === 'resolved' && c.resolved_at ? addDays(c.resolved_at, DISPUTE_DAYS) : null,
     events: events.results, messages: messages.results, attachments: files.results,
   }
 }
@@ -231,9 +263,9 @@ function reporterRoutes(resolve: (c: Ctx) => Promise<{ id: string; actor: { id: 
   r.post('/reopen', async (c) => {
     const { id, actor } = await resolve(c)
     const row = await getComplaint(c.env, id)
-    if (row.status !== 'resolved' && row.status !== 'closed') throw new HttpError(409, 'Only resolved or closed complaints can be reopened')
+    if (row.status !== 'resolved') throw new HttpError(409, 'This complaint is closed and can no longer be reopened. File a new complaint if the problem continues')
     const reason = str((await c.req.json<{ reason?: string }>()).reason, 'Reason', 5, 2000)
-    await c.env.DB.prepare("UPDATE complaints SET status = 'reopened', reopen_count = reopen_count + 1, resolved_at = NULL, updated_at = datetime('now') WHERE id = ?").bind(id).run()
+    await c.env.DB.prepare(`UPDATE complaints SET status = 'reopened', reopen_count = reopen_count + 1, resolved_at = NULL, ${RESET_HANDOFF}, updated_at = datetime('now') WHERE id = ?`).bind(id).run()
     await addEvent(c.env, id, 'status', { status: 'reopened', note: reason })
     await audit(c.env, actor, 'complaint_reopened', 'complaint', id)
     await notify(c.env, await usersWithRole(c.env, ['hr']), `Complaint ${id} reopened`, reason, `/cases/${id}`)
@@ -343,6 +375,10 @@ caseRoutes.get('/', async (c) => {
   const args: unknown[] = []
   if (user.role === 'investigator') { where.push('c.assigned_to = ?'); args.push(user.id) }
   if (status && (STATUSES as readonly string[]).includes(status)) { where.push('c.status = ?'); args.push(status) }
+  if (view === 'mine') {
+    if (user.role === 'admin') where.push(`${WAITING_SQL} IS NOT NULL`)
+    else { where.push(`${WAITING_SQL} = ?`); args.push(user.role) }
+  }
   if (view === 'open') where.push(`c.status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})`)
   if (risk && ['low', 'medium', 'high', 'critical'].includes(risk)) { where.push('c.risk_level = ?'); args.push(risk) }
   if (q) { where.push('(c.id LIKE ? OR c.title LIKE ? OR s.code LIKE ? OR s.name LIKE ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`) }
@@ -350,7 +386,7 @@ caseRoutes.get('/', async (c) => {
   if (am) { where.push('s.area_manager = ?'); args.push(am) }
   if (store) { where.push('s.id = ?'); args.push(Number(store)) }
   const { results } = await c.env.DB.prepare(
-    `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to,
+    `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to, ${WAITING_SQL} AS waiting_on,
             t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, u.name AS assignee_name,
             s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar, s.city AS store_city, s.area_manager, s.regional_manager
      FROM complaints c JOIN labor_topics t ON t.slug = c.category
@@ -401,6 +437,10 @@ caseRoutes.get('/:id', async (c) => {
     assigned_to: row.assigned_to,
     risk_level: isInvestigator ? null : row.risk_level, risk_score: isInvestigator ? null : row.risk_score,
     escalated_to: row.escalated_to, escalated_at: row.escalated_at, reopen_count: row.reopen_count,
+    waiting_on: waitingOn(row), needs_signoff: needsSignoff(row), findings_sent_at: row.findings_sent_at,
+    signoff: row.signoff_requested_at ? { requested_at: row.signoff_requested_at, status: row.signoff_status, note: row.signoff_note } : null,
+    signed_off_at: row.signed_off_at,
+    dispute_until: row.status === 'resolved' && row.resolved_at ? addDays(row.resolved_at, DISPUTE_DAYS) : null,
     created_at: row.created_at, updated_at: row.updated_at, resolved_at: row.resolved_at,
     events: events.results, messages: messages.results, attachments: files.results, investigations: findings.results,
     analysis: analysis && {
@@ -427,16 +467,113 @@ caseRoutes.patch('/:id/status', async (c) => {
   if (status === row.status) throw new HttpError(409, 'The complaint already has this status')
   const note = body.note ? str(body.note, 'Note', 1, 2000) : null
   const done = status === 'resolved' || status === 'closed'
-  await c.env.DB.prepare(
-    `UPDATE complaints SET status = ?, updated_at = datetime('now'),
-       resolved_at = CASE WHEN ? THEN COALESCE(resolved_at, datetime('now')) ELSE NULL END,
-       reopen_count = reopen_count + ? WHERE id = ?`,
-  ).bind(status, done ? 1 : 0, status === 'reopened' ? 1 : 0, row.id).run()
-  await addEvent(c.env, row.id, 'status', { status, note: note ?? STATUS_LABEL[status] })
-  await audit(c.env, user, status === 'closed' ? 'complaint_closed' : 'status_changed', 'complaint', row.id, { from: row.status, to: status })
-  if (row.reporter_id) await notify(c.env, [row.reporter_id], `Update on ${row.id}`, `Status: ${STATUS_LABEL[status]}`, `/my/${row.id}`)
+  // HR cannot finish a high or critical case alone: Compliance signs off first.
+  if (done && user.role === 'hr' && needsSignoff(row) && !row.signed_off_at) {
+    throw new HttpError(409, 'High and critical cases need Compliance sign-off. Use Send to Compliance')
+  }
+  await setStatus(c.env, row, status, note, user)
   return c.json({ ok: true })
 })
+
+async function setStatus(env: Env, row: ComplaintRow, status: Status, note: string | null, user: { id: number | null; role: string }) {
+  const done = status === 'resolved' || status === 'closed'
+  const back = status === 'reopened' || status === 'submitted' || status === 'under_review'
+  const toInvestigator = status === 'assigned' || status === 'investigation'
+  await env.DB.prepare(
+    `UPDATE complaints SET status = ?, updated_at = datetime('now'),
+       resolved_at = CASE WHEN ? THEN COALESCE(resolved_at, datetime('now')) ELSE NULL END,
+       reopen_count = reopen_count + ?, signoff_requested_at = NULL, signoff_requested_by = NULL, signoff_status = NULL, signoff_note = NULL
+       ${back || toInvestigator ? ', findings_sent_at = NULL' : ''}${back ? ', signed_off_by = NULL, signed_off_at = NULL' : ''} WHERE id = ?`,
+  ).bind(status, done ? 1 : 0, status === 'reopened' ? 1 : 0, row.id).run()
+  await addEvent(env, row.id, 'status', { status, note: note ?? STATUS_LABEL[status] })
+  await audit(env, user, status === 'closed' ? 'complaint_closed' : 'status_changed', 'complaint', row.id, { from: row.status, to: status })
+  if (row.reporter_id) await notify(env, [row.reporter_id], `Update on ${row.id}`, `Status: ${STATUS_LABEL[status]}`, `/my/${row.id}`)
+  // Hand-offs: tell whoever holds the case next
+  if (status === 'action_required' || status === 'reopened') await notify(env, await usersWithRole(env, ['hr']), `${row.id}: ${STATUS_LABEL[status]}`, row.title, `/cases/${row.id}`)
+  if (toInvestigator && row.assigned_to) await notify(env, [row.assigned_to], `${row.id} is back with you`, note ?? row.title, `/cases/${row.id}`)
+}
+
+// Investigator hands the case back to HR once findings are recorded
+caseRoutes.post('/:id/send-findings', async (c) => {
+  const { user, row } = await staffCase(c)
+  requireRole(c, ['investigator', 'hr', 'admin'])
+  if (row.status !== 'assigned' && row.status !== 'investigation') throw new HttpError(409, 'Only cases under investigation can be sent to HR')
+  if (row.findings_sent_at) throw new HttpError(409, 'Findings were already sent to HR')
+  const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM investigations WHERE complaint_id = ? AND kind = 'finding'").bind(row.id).first<{ n: number }>()
+  if (!n?.n) throw new HttpError(409, 'Record at least one finding before sending to HR')
+  const summary = (await c.req.json<{ note?: string }>().catch(() => ({} as { note?: string }))).note
+  const note = summary ? str(summary, 'Note', 1, 2000) : null
+  await c.env.DB.prepare("UPDATE complaints SET findings_sent_at = datetime('now'), status = 'investigation', updated_at = datetime('now') WHERE id = ?").bind(row.id).run()
+  await addEvent(c.env, row.id, 'handoff', { note: note ? `Findings sent to HR: ${note}` : 'Findings sent to HR', visible: false })
+  await audit(c.env, user, 'findings_sent', 'complaint', row.id)
+  const to = await usersWithRole(c.env, needsSignoff(row) ? ['hr', 'compliance'] : ['hr'])
+  await notify(c.env, to, `Findings ready on ${row.id}`, row.title, `/cases/${row.id}`)
+  return c.json({ ok: true })
+})
+
+// HR sends the case back to the investigator for more work
+caseRoutes.post('/:id/send-back', async (c) => {
+  const { row } = await staffCase(c)
+  const user = requireRole(c, ['hr', 'admin'])
+  if (!row.assigned_to) throw new HttpError(409, 'Assign an investigator first')
+  const note = str((await c.req.json<{ note?: string }>()).note, 'What is missing', 3, 2000)
+  await c.env.DB.prepare(`UPDATE complaints SET status = 'investigation', ${RESET_HANDOFF}, updated_at = datetime('now') WHERE id = ?`).bind(row.id).run()
+  await addEvent(c.env, row.id, 'handoff', { note: `Sent back to the investigator: ${note}`, visible: false })
+  await audit(c.env, user, 'sent_back', 'complaint', row.id)
+  await notify(c.env, [row.assigned_to], `${row.id} sent back to you`, note, `/cases/${row.id}`)
+  return c.json({ ok: true })
+})
+
+// HR asks Compliance to approve the outcome of a high or critical case
+caseRoutes.post('/:id/signoff', async (c) => {
+  const { row } = await staffCase(c)
+  const user = requireRole(c, ['hr', 'admin'])
+  const body = await c.req.json<{ status?: string; note?: string }>()
+  const status = body.status === 'closed' ? 'closed' : 'resolved'
+  const note = str(body.note, 'Outcome', 5, 2000)
+  if (row.status === 'resolved' || row.status === 'closed') throw new HttpError(409, 'This case is already finished')
+  if (row.signoff_requested_at) throw new HttpError(409, 'Already waiting on Compliance')
+  await c.env.DB.prepare("UPDATE complaints SET signoff_requested_at = datetime('now'), signoff_requested_by = ?, signoff_status = ?, signoff_note = ?, updated_at = datetime('now') WHERE id = ?")
+    .bind(user.id, status, note, row.id).run()
+  await addEvent(c.env, row.id, 'handoff', { note: `Outcome sent to Compliance for sign-off: ${note}`, visible: false })
+  await audit(c.env, user, 'signoff_requested', 'complaint', row.id, { status })
+  await notify(c.env, await usersWithRole(c.env, ['compliance']), `Sign-off needed on ${row.id}`, note, `/cases/${row.id}`)
+  return c.json({ ok: true })
+})
+
+// Compliance approves (case is finished) or returns it to HR
+caseRoutes.post('/:id/signoff/decide', async (c) => {
+  const { row } = await staffCase(c)
+  const user = requireRole(c, ['compliance', 'admin'])
+  if (!row.signoff_requested_at || !row.signoff_status) throw new HttpError(409, 'Nothing is waiting for sign-off')
+  const body = await c.req.json<{ approve?: boolean; note?: string }>()
+  const note = body.note ? str(body.note, 'Note', 1, 2000) : null
+  if (body.approve === true) {
+    await c.env.DB.prepare("UPDATE complaints SET signed_off_by = ?, signed_off_at = datetime('now') WHERE id = ?").bind(user.id, row.id).run()
+    await addEvent(c.env, row.id, 'handoff', { note: note ? `Compliance signed off: ${note}` : 'Compliance signed off', visible: false })
+    await audit(c.env, user, 'signoff_approved', 'complaint', row.id)
+    // The outcome HR wrote is what the employee sees
+    await setStatus(c.env, row, row.signoff_status, row.signoff_note, user)
+    if (row.signoff_requested_by) await notify(c.env, [row.signoff_requested_by], `Compliance signed off ${row.id}`, row.title, `/cases/${row.id}`)
+  } else {
+    if (!note) throw new HttpError(400, 'Say what HR needs to change')
+    await c.env.DB.prepare("UPDATE complaints SET signoff_requested_at = NULL, signoff_status = NULL, updated_at = datetime('now') WHERE id = ?").bind(row.id).run()
+    await addEvent(c.env, row.id, 'handoff', { note: `Compliance returned the outcome: ${note}`, visible: false })
+    await audit(c.env, user, 'signoff_returned', 'complaint', row.id)
+    await notify(c.env, await usersWithRole(c.env, ['hr']), `Compliance returned ${row.id}`, note, `/cases/${row.id}`)
+  }
+  return c.json({ ok: true })
+})
+
+// Hourly: resolved complaints nobody disputed within DISPUTE_DAYS close themselves
+export async function autoCloseResolved(env: Env): Promise<number> {
+  const { results } = await env.DB.prepare(`SELECT * FROM complaints WHERE status = 'resolved' AND resolved_at IS NOT NULL
+    AND julianday('now') - julianday(resolved_at) >= ?`).bind(DISPUTE_DAYS).all<ComplaintRow>()
+  for (const row of results) {
+    await setStatus(env, row, 'closed', `Closed after ${DISPUTE_DAYS} days with no dispute`, { id: null, role: 'system' })
+  }
+  return results.length
+}
 
 caseRoutes.patch('/:id/assign', async (c) => {
   const { row } = await staffCase(c)
@@ -447,7 +584,7 @@ caseRoutes.patch('/:id/assign', async (c) => {
   if (!inv) throw new HttpError(400, 'Choose an active investigator')
   const moveToAssigned = row.status === 'submitted' || row.status === 'under_review'
   await c.env.DB.prepare(
-    `UPDATE complaints SET assigned_to = ?, status = CASE WHEN ? THEN 'assigned' ELSE status END, updated_at = datetime('now') WHERE id = ?`,
+    `UPDATE complaints SET assigned_to = ?, status = CASE WHEN ? THEN 'assigned' ELSE status END, findings_sent_at = NULL, updated_at = datetime('now') WHERE id = ?`,
   ).bind(inv.id, moveToAssigned ? 1 : 0, row.id).run()
   if (moveToAssigned) await addEvent(c.env, row.id, 'status', { status: 'assigned', note: 'An investigator has been assigned' })
   await addEvent(c.env, row.id, 'assigned', { note: `Assigned to ${inv.name}`, visible: false })

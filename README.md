@@ -40,6 +40,22 @@ Employees never receive risk scores, analysis, legal references, internal notes 
 - Super admins add, edit and close stores under **Stores**. A closed store drops out of the complaint form but keeps its history.
 - The dashboard shows where complaints concentrate by regional ops manager, area manager or department, a compliance table per area manager grouped by regional ops manager, the stores with the most complaints, and repeated issues by store. Cases can be filtered by regional ops manager, area manager and store.
 
+## Who holds the case
+
+Every case shows **Waiting on** (HR, Investigator, Compliance or Employee), and the Cases list has a **Waiting on me** filter.
+
+| Step | Status | Held by | What they do |
+|---|---|---|---|
+| 1 | Submitted, Under review | HR | Read it, check the AI severity, assign an investigator |
+| 2 | Assigned, Investigation | Investigator | Record findings, then **Send findings to HR** |
+| 3 | Investigation (findings received) | HR | Decide the outcome, or **Send back to investigator** |
+| 4 | Action required | HR | Get the fix done |
+| 5 | Sign-off (high and critical only) | Compliance | **Approve outcome** or **Return to HR** with a reason |
+| 6 | Resolved | Employee | 7 days to reopen. If they don't, the hourly job closes it |
+| – | Reopened | HR | Back to step 1, and a fresh Compliance sign-off is needed |
+
+HR resolves or closes low and medium cases alone. For high and critical cases HR uses **Send to Compliance** with the outcome the employee will see; Compliance and admins can still change status directly. Hand-offs notify the next holder and appear on the timeline as staff-only events. Deadlines and escalations work as before.
+
 ## Arabic and English
 
 The interface switches between English and Arabic from the header. The choice is kept in the browser, and Arabic is the default when the browser language is Arabic.

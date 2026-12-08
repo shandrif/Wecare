@@ -120,9 +120,10 @@ defineExpose({ load })
         <p v-if="uploadNote" class="error mt-2">{{ uploadNote }}</p>
       </div>
 
-      <div v-if="data.status === 'resolved' || data.status === 'closed'" class="card p-5">
+      <div v-if="data.status === 'resolved'" class="card p-5">
         <h2 class="text-[14px] font-medium">{{ t('Not resolved for you?') }}</h2>
         <p class="mt-1 text-[13px] text-ink-2">{{ t('Reopen the complaint and tell HR what is still wrong.') }}</p>
+        <p v-if="data.dispute_until" class="mt-1 text-[13px] text-ink-2">{{ t('You can do this until {date}. After that the complaint closes', { date: fmtDate(data.dispute_until) }) }}</p>
         <form v-if="showReopen" class="mt-3 flex flex-col gap-2" @submit.prevent="reopen">
           <textarea v-model="reopenReason" class="textarea min-h-[72px]" :placeholder="t('What is still wrong')" required minlength="5" />
           <button class="btn-primary self-start">{{ t('Reopen') }}</button>
