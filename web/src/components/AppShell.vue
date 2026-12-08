@@ -1,0 +1,126 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import {
+  Bell, BookOpen, FilePlus2, FolderOpen, Inbox, LayoutGrid, LogOut, Menu, ScrollText, Settings2, Sparkles, Users, X,
+} from 'lucide-vue-next'
+import { ROLE_LABEL, api, fmtDateTime, session } from '../api'
+import Logo from './Logo.vue'
+
+const router = useRouter()
+const role = computed(() => session.user!.role)
+const open = ref(false)
+
+const sections = computed(() => {
+  const r = role.value
+  const work = [
+    ...(['hr', 'compliance', 'admin'].includes(r) ? [{ to: '/dashboard', label: 'Overview', icon: LayoutGrid }] : []),
+    ...(r !== 'employee' ? [{ to: '/cases', label: r === 'investigator' ? 'My cases' : 'Cases', icon: FolderOpen }] : []),
+    ...(['hr', 'compliance', 'admin'].includes(r) ? [
+      { to: '/assistant', label: 'Compliance assistant', icon: Sparkles },
+      { to: '/knowledge', label: 'Labor knowledge base', icon: BookOpen },
+    ] : []),
+  ]
+  const mine = [
+    { to: '/my/new', label: 'New complaint', icon: FilePlus2 },
+    { to: '/my', label: 'My complaints', icon: Inbox },
+  ]
+  const admin = r === 'admin' ? [
+    { to: '/admin/users', label: 'Users & departments', icon: Users },
+    { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
+    { to: '/admin/settings', label: 'Settings', icon: Settings2 },
+  ] : []
+  return [
+    ...(work.length ? [{ title: 'Casework', items: work }] : []),
+    { title: r === 'employee' ? 'Complaints' : 'My own complaints', items: mine },
+    ...(admin.length ? [{ title: 'Administration', items: admin }] : []),
+  ]
+})
+
+const notifications = ref<{ id: number; title: string; body: string; link: string | null; read: number; created_at: string }[]>([])
+const showNotes = ref(false)
+const unread = computed(() => notifications.value.filter((n) => !n.read).length)
+
+async function loadNotes() {
+  notifications.value = (await api('GET', '/notifications')).notifications
+}
+async function toggleNotes() {
+  showNotes.value = !showNotes.value
+  if (showNotes.value && unread.value) {
+    await api('POST', '/notifications/read')
+    setTimeout(() => notifications.value.forEach((n) => (n.read = 1)), 1500)
+  }
+}
+async function logout() {
+  await api('POST', '/auth/logout')
+  session.user = null
+  router.push('/login')
+}
+onMounted(loadNotes)
+</script>
+
+<template>
+  <div class="min-h-dvh md:grid md:grid-cols-[256px_1fr]">
+    <aside class="fixed inset-y-0 left-0 z-30 w-[256px] bg-[#f4f4f5] border-r border-line flex flex-col transition-transform duration-300 ease-out md:sticky md:top-0 md:h-dvh md:translate-x-0"
+      :class="open ? 'translate-x-0' : '-translate-x-full'">
+      <div class="h-16 px-5 flex items-center justify-between">
+        <RouterLink to="/" class="rounded-[6px]"><Logo /></RouterLink>
+        <button class="btn-quiet h-8 px-2 md:hidden" aria-label="Close menu" @click="open = false"><X :size="18" :stroke-width="1.5" /></button>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 pb-4">
+        <div v-for="(s, i) in sections" :key="s.title" :class="i ? 'mt-6' : 'mt-2'">
+          <div class="px-2 mb-2 text-[12px] text-ink-3">{{ s.title }}</div>
+          <div class="flex flex-col gap-0.5">
+            <RouterLink v-for="item in s.items" :key="item.to" :to="item.to" @click="open = false"
+              class="h-9 px-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-ink-2 transition-colors duration-150 hover:bg-black/[0.04] hover:text-ink"
+              exact-active-class="!bg-card !text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-line">
+              <component :is="item.icon" :size="16" :stroke-width="1.5" class="shrink-0" />
+              {{ item.label }}
+            </RouterLink>
+          </div>
+        </div>
+      </nav>
+      <div class="p-3 border-t border-line">
+        <div class="px-2 py-1.5">
+          <div class="text-[14px] font-medium truncate">{{ session.user!.name }}</div>
+          <div class="text-[12px] text-ink-3">{{ ROLE_LABEL[role] }}</div>
+        </div>
+        <div class="flex gap-1 mt-1">
+          <RouterLink to="/password" class="btn-quiet h-8 px-2 text-[13px] flex-1 justify-start">Password</RouterLink>
+          <button class="btn-quiet h-8 px-2 text-[13px]" @click="logout"><LogOut :size="16" :stroke-width="1.5" />Sign out</button>
+        </div>
+      </div>
+    </aside>
+    <div v-if="open" class="fixed inset-0 z-20 bg-black/20 md:hidden" @click="open = false" />
+
+    <div class="min-w-0 flex flex-col">
+      <header class="h-14 px-4 md:px-8 flex items-center justify-between md:justify-end border-b border-line bg-page/90 backdrop-blur sticky top-0 z-10">
+        <button class="btn-quiet h-8 px-2 md:hidden" aria-label="Open menu" @click="open = true"><Menu :size="18" :stroke-width="1.5" /></button>
+        <div class="relative">
+          <button class="btn-quiet h-8 px-2 relative" aria-label="Notifications" @click="toggleNotes">
+            <Bell :size="18" :stroke-width="1.5" />
+            <span v-if="unread" class="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent ring-2 ring-page" />
+          </button>
+          <div v-if="showNotes" class="absolute right-0 top-10 w-[360px] max-w-[calc(100vw-32px)] card p-2 z-20 rise">
+            <div class="px-2 py-1.5 text-[13px] font-medium">Notifications</div>
+            <div v-if="!notifications.length" class="px-2 py-6 text-[13px] text-ink-3">Nothing new</div>
+            <div class="max-h-[420px] overflow-y-auto">
+              <RouterLink v-for="n in notifications" :key="n.id" :to="n.link ?? '#'" @click="showNotes = false"
+                class="block px-2 py-2 rounded-[8px] hover:bg-raised transition-colors">
+                <div class="flex items-start gap-2">
+                  <span class="mt-1.5 size-1.5 rounded-full shrink-0" :class="n.read ? 'bg-transparent' : 'bg-accent'" />
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-medium">{{ n.title }}</div>
+                    <div class="text-[13px] text-ink-2 truncate">{{ n.body }}</div>
+                    <div class="meta mt-0.5">{{ fmtDateTime(n.created_at) }}</div>
+                  </div>
+                </div>
+              </RouterLink>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="flex-1 px-4 md:px-8 py-6 md:py-8 w-full max-w-[1440px]"><slot /></main>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,68 @@
+import { reactive } from 'vue'
+
+export type Role = 'employee' | 'investigator' | 'hr' | 'compliance' | 'admin'
+export interface User { id: number; email: string; name: string; role: Role; department_id: number | null; must_change_password: number }
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message) }
+}
+
+export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { 'x-wecare': '1' }
+  let payload: BodyInit | undefined
+  if (body instanceof FormData) payload = body
+  else if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json' }
+  const res = await fetch(`/api${path}`, { method, headers, body: payload, credentials: 'same-origin' })
+  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? 'Something went wrong. Try again')
+  return data as T
+}
+
+export const session = reactive<{ user: User | null; loaded: boolean }>({ user: null, loaded: false })
+
+export async function loadSession() {
+  const { user } = await api<{ user: User | null }>('GET', '/auth/me')
+  session.user = user
+  session.loaded = true
+}
+
+export const ROLE_LABEL: Record<Role, string> = {
+  employee: 'Employee', investigator: 'Investigator', hr: 'HR officer', compliance: 'Compliance officer', admin: 'Super admin',
+}
+
+export function homeFor(role: Role): string {
+  if (role === 'employee') return '/my'
+  if (role === 'investigator') return '/cases'
+  return '/dashboard'
+}
+
+export const STATUS_LABEL: Record<string, string> = {
+  submitted: 'Submitted', under_review: 'Under review', assigned: 'Assigned', investigation: 'Investigation',
+  action_required: 'Action required', resolved: 'Resolved', closed: 'Closed', reopened: 'Reopened',
+}
+
+export const SENDER_LABEL: Record<string, string> = {
+  reporter: 'Reporter', investigator: 'Investigator', hr: 'HR', compliance: 'Compliance', admin: 'Admin',
+}
+
+// D1 stores UTC as "YYYY-MM-DD HH:MM:SS"
+export function parseUtc(s: string): Date { return new Date(s.replace(' ', 'T') + 'Z') }
+
+export function fmtDate(s: string | null | undefined): string {
+  if (!s) return ''
+  return parseUtc(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+export function fmtDateTime(s: string | null | undefined): string {
+  if (!s) return ''
+  return parseUtc(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+export function ageDays(s: string): number {
+  return Math.floor((Date.now() - parseUtc(s).getTime()) / 86_400_000)
+}
+
+export function fmtSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}

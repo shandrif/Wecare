@@ -1,0 +1,75 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { ShieldCheck } from 'lucide-vue-next'
+import { api } from '../api'
+import { uploadAll } from '../upload'
+import ComplaintForm from '../components/ComplaintForm.vue'
+import PublicFrame from '../components/PublicFrame.vue'
+import ReceiptSlip from '../components/ReceiptSlip.vue'
+
+const busy = ref(false)
+const error = ref('')
+const receipt = ref<{ id: string; pin: string } | null>(null)
+const failedUploads = ref<string[]>([])
+
+async function submit(payload: Record<string, unknown>, files: File[]) {
+  error.value = ''
+  busy.value = true
+  try {
+    const r = await api<{ id: string; pin: string }>('POST', '/complaints/anonymous', payload)
+    if (files.length) {
+      await api('POST', '/track/login', { id: r.id, pin: r.pin })
+      failedUploads.value = await uploadAll('/track/attachments', files)
+      await api('POST', '/track/logout')
+    }
+    receipt.value = r
+    window.scrollTo({ top: 0 })
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <PublicFrame>
+    <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1100px] mx-auto">
+      <div v-if="receipt" class="max-w-[520px] mx-auto rise">
+        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">Your complaint was received</h1>
+        <p class="mt-2 text-ink-2 leading-[22px]">Write down the reference and PIN or take a screenshot. They are the only way back to this complaint, and we cannot recover the PIN.</p>
+        <div class="mt-6"><ReceiptSlip :id="receipt.id" :pin="receipt.pin" /></div>
+        <div v-if="failedUploads.length" class="mt-4 p-3 rounded-[8px] bg-raised text-[13px]">
+          <div class="font-medium">Some files were not attached</div>
+          <div v-for="f in failedUploads" :key="f" class="text-ink-2">{{ f }}</div>
+          <div class="text-ink-2 mt-1">You can add them from the Track page.</div>
+        </div>
+        <div class="mt-6 flex gap-3">
+          <RouterLink to="/track" class="btn-primary">Go to Track</RouterLink>
+          <RouterLink to="/" class="btn-quiet">Done</RouterLink>
+        </div>
+      </div>
+
+      <div v-else class="grid md:grid-cols-[minmax(0,1fr)_300px] gap-10 md:gap-16">
+        <div class="rise">
+          <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">Report anonymously</h1>
+          <p class="mt-2 text-ink-2">No sign-in, no name. HR reads only what you write below.</p>
+          <div class="mt-8"><ComplaintForm :busy="busy" :error="error" @submit="submit" /></div>
+        </div>
+        <aside class="md:pt-14">
+          <div class="card p-5 md:sticky md:top-8">
+            <ShieldCheck :size="18" :stroke-width="1.5" class="text-accent" />
+            <h2 class="mt-3 text-[15px] font-medium">Keeping it anonymous</h2>
+            <ul class="mt-3 flex flex-col gap-2.5 text-[13px] leading-[19px] text-ink-2">
+              <li>Leave out your name and details only you would know, if you can</li>
+              <li>Remove names from photos or screenshots before you attach them</li>
+              <li>We store no account, email or device details with this report</li>
+              <li>Keep your PIN private. Anyone with it can read the replies</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </PublicFrame>
+</template>

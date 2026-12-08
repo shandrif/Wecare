@@ -75,8 +75,11 @@ function build(source: Analysis['source'], primary: Topic, matched: Topic[], sco
 /** Keyword rules. Always available, and the fallback when Claude is not configured or fails. */
 export function analyzeWithRules(text: string, chosenSlug: string | null, topics: Topic[]): Analysis {
   const haystack = text.toLowerCase()
+  // Whole words or phrases only, allowing common endings: "age" must not match "manager", "fire" must not match "fired"
+  const matches = (kw: string) =>
+    new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es|d|ed|ing)?\\b`).test(haystack)
   const hits = topics
-    .map((t) => ({ topic: t, words: t.keywords.split(',').map((k) => k.trim()).filter((k) => k && haystack.includes(k)) }))
+    .map((t) => ({ topic: t, words: t.keywords.split(',').map((k) => k.trim().toLowerCase()).filter((k) => k && matches(k)) }))
     .filter((h) => h.words.length > 0)
 
   const chosen = topics.find((t) => t.slug === chosenSlug)
@@ -85,7 +88,10 @@ export function analyzeWithRules(text: string, chosenSlug: string | null, topics
   if (!matched.length) matched.push(topics.find((t) => t.slug === 'general') ?? topics[topics.length - 1])
 
   // The highest-risk topic found leads: a "management" complaint that describes harassment is harassment.
-  const primary = matched.reduce((a, b) => (b.risk_score > a.risk_score ? b : a))
+  // Ties go to the topic with more keyword hits, then to the category the employee chose.
+  const weight = (t: Topic) =>
+    t.risk_score * 1000 + (hits.find((h) => h.topic === t)?.words.length ?? 0) * 10 + (t === chosen ? 1 : 0)
+  const primary = matched.reduce((a, b) => (weight(b) > weight(a) ? b : a))
   const others = matched.filter((t) => t !== primary)
   const rationale = hits.length
     ? `Matched ${hits.map((h) => `${h.topic.topic_name} (${h.words.slice(0, 3).join(', ')})`).join('; ')}`

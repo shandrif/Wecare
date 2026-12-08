@@ -116,7 +116,7 @@ Assess compensation exposure'),
 
 ('harassment', 'Harassment', 'Harassment',
  'Sexual harassment, bullying, intimidation or humiliating treatment at work',
- 'harass,harassment,harassed,sexual,touch,touched,bully,bullying,intimidate,threat,threatened,humiliate,insult,abuse,inappropriate',
+ 'harass,harassment,harassed,sexual,touch,touched,bully,bullying,intimidate,intimidation,threat,threatened,humiliate,humiliated,insult,insulted,abuse,abused,inappropriate',
  'critical', 9,
  'Anti-Harassment Law (Royal Decree M/96, 1439H); Labor Law Art. 61 (respect for worker dignity)',
  'Act on harassment reports promptly
@@ -137,7 +137,7 @@ Escalate to Compliance immediately'),
 
 ('discrimination', 'Discrimination', 'Management',
  'Unequal pay, promotion or treatment based on nationality, gender, religion, age or disability',
- 'discriminat,unfair treatment,because i am,nationality,gender,woman,women,religion,age,disability,racist,equal pay,promotion denied',
+ 'discriminate,discrimination,discriminated,because i am,nationality,gender,woman,women,a man,religion,too old,age discrimination,disability,racist,equal pay,promotion denied,passed over',
  'critical', 9,
  'Equal treatment provisions of the Labor Law and HRSD regulations: confirm the applicable articles',
  'Apply the same pay and promotion criteria to every employee
@@ -154,7 +154,7 @@ Escalate to Compliance'),
 
 ('safety', 'Workplace safety', 'Safety',
  'Unsafe conditions, missing protective equipment, injuries or unreported accidents',
- 'safety,unsafe,danger,dangerous,injury,injured,accident,fire,ppe,helmet,chemical,heat,equipment,hazard,fall',
+ 'safety,unsafe,danger,dangerous,injury,injured,accident,fire hazard,fire exit,ppe,helmet,chemical,heat stress,protective equipment,hazard,fell,fall',
  'critical', 9,
  'Labor Law Part VIII (occupational safety and health), from Art. 121',
  'Provide a safe workplace and protective equipment
@@ -175,7 +175,7 @@ Escalate to Compliance immediately'),
 
 ('retaliation', 'Retaliation', 'Management',
  'Punishment for raising a complaint, taking leave, or acting as a witness',
- 'retaliat,revenge,punished,punishment,because i complained,after i complained,after i reported,demoted,transferred,blacklist',
+ 'retaliate,retaliation,retaliated,revenge,punished,punishment,because i complained,after i complained,after i reported,demoted,blacklist,blacklisted',
  'critical', 10,
  'Labor Law Art. 61 (employer conduct) and the company whistleblower policy',
  'Protect reporters and witnesses from any adverse action

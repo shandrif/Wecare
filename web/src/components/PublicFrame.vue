@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import { homeFor, session } from '../api'
+import Logo from './Logo.vue'
+</script>
+
+<template>
+  <div class="min-h-dvh flex flex-col">
+    <header class="h-16 px-6 md:px-8 flex items-center justify-between border-b border-line bg-card">
+      <RouterLink to="/" class="rounded-[6px]"><Logo /></RouterLink>
+      <nav class="flex items-center gap-1">
+        <RouterLink to="/track" class="btn-quiet h-8">Track a report</RouterLink>
+        <RouterLink v-if="session.user" :to="homeFor(session.user.role)" class="btn-secondary h-8">Open WeCare</RouterLink>
+        <RouterLink v-else to="/login" class="btn-secondary h-8">Sign in</RouterLink>
+      </nav>
+    </header>
+    <main class="flex-1"><slot /></main>
+    <footer class="px-6 md:px-8 py-6 border-t border-line text-[12px] text-ink-3 flex flex-wrap gap-x-6 gap-y-1">
+      <span>WeCare is a reporting and case management tool. It does not give legal advice.</span>
+    </footer>
+  </div>
+</template>

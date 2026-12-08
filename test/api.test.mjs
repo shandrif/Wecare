@@ -42,7 +42,13 @@ async function login(email, password) {
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
+function clearRateLimits() {
+  const keys = JSON.parse(execFileSync('npx', ['wrangler', 'kv', 'key', 'list', '--binding', 'KV', '--local', '--prefix', 'rl:'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+  for (const { name } of keys) execFileSync('npx', ['wrangler', 'kv', 'key', 'delete', '--binding', 'KV', '--local', name], { stdio: 'ignore' })
+}
+
 test('grievance workflow', async (t) => {
+  clearRateLimits()
   const out = execFileSync('node', ['scripts/create-admin.mjs', `admin-${run}@example.com`, 'Test Admin'], { encoding: 'utf8' })
   const adminPw = out.match(/password: (\S+)/)[1]
   const admin = await login(`admin-${run}@example.com`, adminPw)
@@ -167,6 +173,14 @@ test('grievance workflow', async (t) => {
     const v = (await compliance.req('GET', `/api/complaints/${r.data.id}`)).data
     assert.equal(v.risk_level, 'high')
     assert.equal(v.escalated_to, 'compliance')
+  })
+
+  await t.test('keyword rules match whole words only', async () => {
+    const leave = await hr.req('POST', '/api/compliance/assistant', { text: 'My manager refuses annual leave and sends a message every day' })
+    assert.equal(leave.data.category, 'annual-leave', '"age" must not match inside "manager" or "message"')
+    assert.equal(leave.data.risk_level, 'medium')
+    const fired = await hr.req('POST', '/api/compliance/assistant', { text: 'I was fired without any notice period after six years' })
+    assert.equal(fired.data.category, 'termination', '"fired" is termination, not a fire safety incident')
   })
 
   await t.test('dashboard returns KPIs and a compliance score', async () => {
