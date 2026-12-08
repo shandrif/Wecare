@@ -38,7 +38,7 @@ onMounted(() => {
       <video
         ref="video"
         class="w-full aspect-video object-cover md:absolute md:inset-0 md:-z-20 md:h-full md:aspect-auto"
-        src="/media/hero.mp4"
+        src="/media/hero-c62cdc5d.mp4"
         poster="/media/hero-poster.jpg"
         muted
         loop
