@@ -194,7 +194,7 @@ adminRoutes.get('/settings', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT key, value FROM system_settings').all<{ key: string; value: string }>()
   return c.json({
     settings: Object.fromEntries(results.map((r) => [r.key, r.value])),
-    integrations: { claude: Boolean(c.env.ANTHROPIC_API_KEY), email: Boolean(c.env.RESEND_API_KEY && c.env.EMAIL_FROM) },
+    integrations: { gemini: Boolean(c.env.GEMINI_API_KEY), claude: Boolean(c.env.ANTHROPIC_API_KEY), email: Boolean(c.env.RESEND_API_KEY && c.env.EMAIL_FROM) },
   })
 })
 

@@ -69,9 +69,13 @@ async function ask() {
           <h2 class="text-[13px] font-medium">{{ t('Possible compliance concerns') }}</h2>
           <ul class="mt-2 flex flex-col gap-1 text-[13px] text-ink-2 list-disc ps-4"><li v-for="x in result.concerns" :key="x" dir="auto">{{ x }}</li></ul>
         </div>
+        <div v-if="result.legal_basis?.length">
+          <div class="text-[12px] text-ink-3">{{ t('Falls under') }}</div>
+          <ul class="mt-2 flex flex-col gap-2 text-[13px]"><li v-for="l in result.legal_basis" :key="l.reference"><div class="font-medium" dir="auto">{{ l.reference }}</div><div class="text-[12px] text-ink-2" dir="auto">{{ l.reason }}</div></li></ul>
+        </div>
       </div>
       <p class="mt-6 pt-4 border-t border-line text-[12px] text-ink-3">
-        {{ t(result.source === 'claude' ? 'Answered by Claude.' : 'Answered by keyword rules. Add an Anthropic API key for fuller analysis.') }} {{ t('This is guidance for HR, not legal advice.') }}
+        {{ t(result.source === 'gemini' ? 'Answered by Gemini.' : result.source === 'claude' ? 'Answered by Claude.' : 'Answered by keyword rules. Add an AI key for fuller analysis.') }} {{ t('This is guidance for HR, not legal advice.') }}
       </p>
     </section>
   </div>

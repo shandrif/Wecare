@@ -7,6 +7,7 @@ import { SENDER_LABEL, STATUS_LABEL, ageDays, api, fmtDate, fmtDateTime, fmtSize
 import { uploadAll } from '../upload'
 import RiskTick from '../components/RiskTick.vue'
 import StatusPill from '../components/StatusPill.vue'
+const SOURCE_LABEL: Record<string, string> = { gemini: 'Classified by Gemini', claude: 'Classified by Claude', rules: 'Classified by keyword rules' }
 
 const route = useRoute()
 const id = route.params.id as string
@@ -265,7 +266,7 @@ onMounted(async () => {
               <RefreshCw :size="14" :stroke-width="1.5" />{{ t('Rerun') }}
             </button>
           </div>
-          <p class="meta mt-1">{{ t(c.analysis.source === 'claude' ? 'Classified by Claude' : 'Classified by keyword rules') }}</p>
+          <p class="meta mt-1">{{ t(SOURCE_LABEL[c.analysis.source] ?? 'Classified by keyword rules') }}</p>
           <template v-if="c.analysis.summary">
             <p class="mt-3 text-[13px] leading-[19px]" dir="auto">{{ c.analysis.summary }}</p>
             <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[13px]">
@@ -299,6 +300,15 @@ onMounted(async () => {
 
         <section v-if="c.topics.length" class="card p-5">
           <h2 class="text-[14px] font-medium">{{ t('Labor law mapping') }}</h2>
+          <div v-if="c.analysis?.legal_basis?.length" class="mt-3 pb-3 mb-1 border-b border-line">
+            <h3 class="text-[12px] text-ink-3">{{ t('Falls under') }}</h3>
+            <ul class="mt-1.5 flex flex-col gap-2">
+              <li v-for="b in c.analysis.legal_basis" :key="b.reference">
+                <div class="text-[13px] font-medium" dir="auto">{{ b.reference }}</div>
+                <p class="text-[12px] text-ink-2" dir="auto">{{ b.reason }}</p>
+              </li>
+            </ul>
+          </div>
           <div v-for="tp in c.topics" :key="tp.slug" class="mt-3 pt-3 border-t border-line first-of-type:border-t-0 first-of-type:pt-0">
             <div class="flex items-center gap-2">
               <RiskTick :level="tp.risk_level" />

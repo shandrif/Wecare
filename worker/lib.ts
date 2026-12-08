@@ -10,6 +10,8 @@ export interface Env {
   APP_URL: string
   EMAIL_FROM: string
   ANTHROPIC_API_KEY?: string
+  GEMINI_API_KEY?: string
+  GEMINI_MODEL?: string
   RESEND_API_KEY?: string
 }
 

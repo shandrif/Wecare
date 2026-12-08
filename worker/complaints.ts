@@ -57,14 +57,14 @@ async function validStore(env: Env, id: unknown): Promise<number> {
 /** Runs after the response is sent: classify, score, record, escalate critical cases. */
 export async function runAnalysis(env: Env, id: string): Promise<void> {
   const c = await getComplaint(env, id)
-  const a = await analyze(env, `${c.title}\n\n${c.description}`, c.category)
+  const a = await analyze(env, `${c.title}\n\n${c.description}`, c.category, c.reporter_name)
   await env.DB.batch([
     env.DB.prepare(
       `INSERT OR REPLACE INTO compliance_analysis
-       (complaint_id, source, category, topic_slugs, suggested_department, required_documents, investigation_steps, concerns, escalation, summary)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (complaint_id, source, category, topic_slugs, suggested_department, required_documents, investigation_steps, concerns, escalation, summary, legal_basis)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, a.source, a.category, JSON.stringify(a.topic_slugs), a.suggested_department, JSON.stringify(a.required_documents),
-      JSON.stringify(a.investigation_steps), JSON.stringify(a.concerns), a.escalation, a.summary),
+      JSON.stringify(a.investigation_steps), JSON.stringify(a.concerns), a.escalation, a.summary, JSON.stringify(a.legal_basis)),
     env.DB.prepare('INSERT INTO risk_assessments (complaint_id, score, level, rationale, assessed_by) VALUES (?, ?, ?, ?, NULL)')
       .bind(id, a.risk_score, a.risk_level, a.rationale),
     env.DB.prepare('UPDATE complaints SET risk_score = ?, risk_level = ? WHERE id = ?').bind(a.risk_score, a.risk_level, id),
@@ -361,9 +361,9 @@ caseRoutes.get('/:id', async (c) => {
   ])
 
   let topics: unknown[] = []
+  const seeLaw = user.role === 'compliance' || user.role === 'admin'
   if (analysis) {
     const slugs = JSON.parse(analysis.topic_slugs) as string[]
-    const seeLaw = user.role === 'compliance' || user.role === 'admin'
     const { results } = await env.DB.prepare(
       `SELECT slug, topic_name, topic_name_ar, heatmap_group, summary, risk_level, legal_reference, employer_obligations, employee_rights
        FROM labor_topics WHERE slug IN (${slugs.map(() => '?').join(',')})`,
@@ -392,6 +392,7 @@ caseRoutes.get('/:id', async (c) => {
       concerns: isInvestigator ? [] : JSON.parse(analysis.concerns),
       required_documents: JSON.parse(analysis.required_documents),
       investigation_steps: JSON.parse(analysis.investigation_steps),
+      legal_basis: seeLaw ? JSON.parse(analysis.legal_basis ?? '[]') : [],
     },
     topics: isInvestigator ? [] : topics,
     risk_history: isInvestigator ? [] : risks.results,

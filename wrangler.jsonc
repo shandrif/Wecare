@@ -22,6 +22,7 @@
   "observability": { "enabled": true },
   "vars": {
     "APP_URL": "https://wecare.magictales64.workers.dev",
-    "EMAIL_FROM": ""
+    "EMAIL_FROM": "",
+    "GEMINI_MODEL": "gemini-2.5-flash"
   }
 }

@@ -177,7 +177,8 @@ test('grievance workflow', async (t) => {
 
   await t.test('stores: admin adds them, staff filter by area and regional manager', async () => {
     const code = `T${run}`.slice(0, 12).toUpperCase()
-    const add = { code, name: 'Test Mall', city: 'Riyadh', region: 'Central', area_manager: 'Test Area Manager', regional_manager: 'Test ROM' }
+    const AM = `Test Area Manager ${run}`, ROM = `Test ROM ${run}`
+    const add = { code, name: 'Test Mall', city: 'Riyadh', region: 'Central', area_manager: AM, regional_manager: ROM }
     assert.equal((await hr.req('POST', '/api/admin/stores', add)).status, 403)
     const created = await admin.req('POST', '/api/admin/stores', add)
     assert.equal(created.status, 201)
@@ -188,17 +189,17 @@ test('grievance workflow', async (t) => {
     const filed = await employee.req('POST', '/api/my', { ...who, store_id: created.data.id, title: 'Store test', category: 'work-schedule',
       description: 'Our shift roster changes every week without notice and breaks are skipped.' })
     assert.equal(filed.status, 201)
-    const byAm = await hr.req('GET', `/api/complaints?am=${encodeURIComponent('Test Area Manager')}`)
+    const byAm = await hr.req('GET', `/api/complaints?am=${encodeURIComponent(AM)}`)
     assert.deepEqual(byAm.data.complaints.map((x) => x.id), [filed.data.id])
-    const byRom = await hr.req('GET', `/api/complaints?rom=${encodeURIComponent('Test ROM')}`)
+    const byRom = await hr.req('GET', `/api/complaints?rom=${encodeURIComponent(ROM)}`)
     assert.equal(byRom.data.complaints.length, 1)
     await wait(800)
     const dash = await compliance.req('GET', '/api/dashboard')
-    const row = dash.data.managers.find((m) => m.am === 'Test Area Manager')
-    assert.equal(row.rom, 'Test ROM')
+    const row = dash.data.managers.find((m) => m.am === AM)
+    assert.equal(row.rom, ROM)
     assert.equal(row.stores, 1)
     assert.equal(row.total, 1)
-    assert.ok(dash.data.heatmap.cells.am.some((c) => c.col === 'Test Area Manager'))
+    assert.ok(dash.data.heatmap.cells.am.some((c) => c.col === AM))
     // Closed stores leave the employee list
     assert.equal((await admin.req('PATCH', `/api/admin/stores/${created.data.id}`, { active: false })).status, 200)
     assert.equal((await new Client().req('GET', '/api/meta')).data.stores.some((x) => x.code === code), false)

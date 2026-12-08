@@ -14,7 +14,7 @@ Everything runs on Cloudflare.
 | Database | D1 (`wecare-db`), schema in `migrations/` |
 | Sessions, rate limits, tracking tokens | KV |
 | Evidence files | Private R2 bucket (`wecare-evidence`), only served through the Worker after an access check |
-| Classification | Claude (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set, keyword rules otherwise |
+| Classification | Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`) when `GEMINI_API_KEY` is set, else Claude (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set, else keyword rules |
 | Email | Resend when `RESEND_API_KEY` and `EMAIL_FROM` are set |
 | Escalation | Cron trigger, hourly at minute 15 |
 | UI | Vue 3, Tailwind CSS 4, IBM Plex Sans and Mono, lucide icons, Inspira UI number ticker |
@@ -96,11 +96,16 @@ node scripts/create-admin.mjs you@company.com "Your Name" --remote
 
 ## Optional integrations
 
-Claude classification and the compliance assistant:
+AI classification and the compliance assistant. Set one key. Gemini is used first if both are set:
 
 ```bash
+npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put ANTHROPIC_API_KEY
 ```
+
+The AI suggests a severity from 1 to 10 and the specific articles a complaint falls under. Only compliance officers and super admins see the articles, and employees never see any of the analysis. Every citation is checked against the topic's references in the labor knowledge base, and one that is not there is dropped. The reporter's name, emails and phone numbers are removed from the text before it is sent. If the AI call fails or hits a rate limit, keyword rules classify the complaint. Change the Gemini model with the `GEMINI_MODEL` variable in `wrangler.jsonc` or in the Cloudflare dashboard.
+
+On Gemini's free tier, Google may use what is sent to improve its products, and people may review it. Check Google's current terms before sending real complaints, and use a paid key if that is not acceptable.
 
 Email alerts and password reset emails. Also set `EMAIL_FROM` in `wrangler.jsonc` to a sender on a domain verified in Resend:
 

@@ -21,6 +21,13 @@ onMounted(load)
         <ul class="mt-4 flex flex-col">
           <li class="py-3 border-t border-line first:border-t-0 flex items-start justify-between gap-4">
             <div>
+              <div class="text-[14px]">{{ t('Gemini classification') }}</div>
+              <div class="text-[12px] text-ink-3 mt-0.5">{{ t('Secret GEMINI_API_KEY. Suggests severity and the articles each complaint falls under. Used first when set') }}</div>
+            </div>
+            <span class="text-[13px] whitespace-nowrap flex items-center gap-1.5"><span class="size-1.5 rounded-full" :class="data.integrations.gemini ? 'bg-accent' : 'bg-ink-3'" />{{ t(data.integrations.gemini ? 'Connected' : 'Not set') }}</span>
+          </li>
+          <li class="py-3 border-t border-line flex items-start justify-between gap-4">
+            <div>
               <div class="text-[14px]">{{ t('Claude classification') }}</div>
               <div class="text-[12px] text-ink-3 mt-0.5">{{ t('Secret ANTHROPIC_API_KEY. Without it, keyword rules classify complaints') }}</div>
             </div>
