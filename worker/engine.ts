@@ -204,22 +204,34 @@ interface ModelOut {
   legal_basis: LegalBasis[]
 }
 
+const busy = (status: number) => status === 429 || status >= 500
+
+/** Gemini's free tier is often busy: retry once, then try the lighter model. */
 async function askGemini(env: Env, schema: Record<string, unknown>, prompt: string): Promise<ModelOut | null> {
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash'
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: geminiSchema(schema) },
-    }),
-    signal: AbortSignal.timeout(60_000),
-  })
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`)
-  const data = await res.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] }
-  const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? '').join('')
-  return text ? JSON.parse(text) as ModelOut : null
+  const main = env.GEMINI_MODEL || 'gemini-2.5-flash'
+  const attempts = [main, main, 'gemini-2.5-flash-lite'].filter((m, i, all) => i < 2 || m !== all[0])
+  let last: Error | null = null
+  for (const [i, model] of attempts.entries()) {
+    if (i === 1) await new Promise((r) => setTimeout(r, 2000))
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: geminiSchema(schema) },
+      }),
+      signal: AbortSignal.timeout(25_000),
+    })
+    if (res.ok) {
+      const data = await res.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] }
+      const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? '').join('')
+      return text ? JSON.parse(text) as ModelOut : null
+    }
+    last = new Error(`Gemini ${model} ${res.status}: ${(await res.text()).slice(0, 300)}`)
+    if (!busy(res.status)) break
+  }
+  throw last
 }
 
 async function askClaude(env: Env, schema: Record<string, unknown>, prompt: string): Promise<ModelOut | null> {

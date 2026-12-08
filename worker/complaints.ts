@@ -57,6 +57,7 @@ async function validStore(env: Env, id: unknown): Promise<number> {
 /** Runs after the response is sent: classify, score, record, escalate critical cases. */
 export async function runAnalysis(env: Env, id: string): Promise<void> {
   const c = await getComplaint(env, id)
+  const firstRun = !(await env.DB.prepare('SELECT 1 FROM compliance_analysis WHERE complaint_id = ?').bind(id).first())
   const a = await analyze(env, `${c.title}\n\n${c.description}`, c.category, c.reporter_name)
   await env.DB.batch([
     env.DB.prepare(
@@ -70,14 +71,31 @@ export async function runAnalysis(env: Env, id: string): Promise<void> {
     env.DB.prepare('UPDATE complaints SET risk_score = ?, risk_level = ? WHERE id = ?').bind(a.risk_score, a.risk_level, id),
   ])
   await audit(env, { id: null, role: 'system' }, 'analysis_completed', 'complaint', id, { source: a.source, risk: a.risk_score })
-  await notify(env, await usersWithRole(env, ['hr']), `New complaint ${id}`, `${a.risk_level} risk: ${c.title}`, `/cases/${id}`)
+  if (firstRun) await notify(env, await usersWithRole(env, ['hr']), `New complaint ${id}`, `${a.risk_level} risk: ${c.title}`, `/cases/${id}`)
 
-  if (a.risk_level === 'critical') {
+  if (a.risk_level === 'critical' && !c.escalated_to) {
     await env.DB.prepare("UPDATE complaints SET escalated_to = 'compliance_head', escalated_at = datetime('now') WHERE id = ?").bind(id).run()
     await addEvent(env, id, 'escalated', { note: 'Critical risk: escalated to the Compliance Head', visible: false })
     await notify(env, await usersWithRole(env, ['compliance', 'admin']), `Critical complaint ${id}`, `${c.title}. Needs action now`, `/cases/${id}`)
     await audit(env, { id: null, role: 'system' }, 'escalated', 'complaint', id, { to: 'compliance_head', reason: 'critical' })
   }
+}
+
+/**
+ * Hourly: when the AI was busy or rate limited, a complaint is classified by keyword rules.
+ * Try the AI again for recent open ones, unless someone has already set the risk by hand.
+ */
+export async function retryAiAnalysis(env: Env): Promise<number> {
+  if (!env.GEMINI_API_KEY && !env.ANTHROPIC_API_KEY) return 0
+  const { results } = await env.DB.prepare(
+    `SELECT c.id FROM complaints c JOIN compliance_analysis a ON a.complaint_id = c.id
+     WHERE a.source = 'rules' AND julianday('now') - julianday(c.created_at) < 3
+       AND c.status IN (${OPEN_STATUSES.map(() => '?').join(',')})
+       AND NOT EXISTS (SELECT 1 FROM risk_assessments r WHERE r.complaint_id = c.id AND r.assessed_by IS NOT NULL)
+     ORDER BY c.created_at DESC LIMIT 5`,
+  ).bind(...OPEN_STATUSES).all<{ id: string }>()
+  for (const { id } of results) await runAnalysis(env, id)
+  return results.length
 }
 
 async function createComplaint(
