@@ -2,7 +2,7 @@
 import { t } from '../i18n'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { FileSearch, Lock, MessagesSquare, Volume2, VolumeX } from 'lucide-vue-next'
+import { FileSearch, Lock, MessagesSquare } from 'lucide-vue-next'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReceiptSlip from '../components/ReceiptSlip.vue'
 
@@ -12,16 +12,8 @@ const steps = [
   { label: 'Investigation', when: '4 Dec, 10:05' },
 ]
 
-// Muted loop so it can autoplay. Left on its poster frame for people who ask for reduced motion.
+// Silent loop. Left on its poster frame for people who ask for reduced motion.
 const video = ref<HTMLVideoElement | null>(null)
-const muted = ref(true)
-function toggleSound() {
-  const v = video.value
-  if (!v) return
-  v.muted = !v.muted
-  muted.value = v.muted
-  if (!v.muted && v.paused) v.play().catch(() => {})
-}
 onMounted(() => {
   const v = video.value
   if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -38,7 +30,7 @@ onMounted(() => {
       <video
         ref="video"
         class="w-full aspect-video object-cover md:absolute md:inset-0 md:-z-20 md:h-full md:aspect-auto"
-        src="/media/hero-c62cdc5d.mp4"
+        src="/media/hero-7e3a3238.mp4"
         poster="/media/hero-poster.jpg"
         muted
         loop
@@ -49,17 +41,6 @@ onMounted(() => {
       />
       <div class="hidden md:block absolute inset-0 -z-10 bg-[#0d241d]/15" />
       <div class="hidden md:block absolute inset-x-0 bottom-0 h-[60%] -z-10 bg-linear-to-t from-[#0d241d]/95 via-[#0d241d]/60 to-transparent" />
-
-      <button
-        type="button"
-        class="absolute end-4 top-[calc(56.25vw-3rem)] md:top-auto md:bottom-8 md:end-8 size-9 rounded-full inline-flex items-center justify-center text-white bg-black/30 border border-white/25 hover:bg-black/45 transition-colors"
-        :aria-label="t(muted ? 'Turn sound on' : 'Turn sound off')"
-        :title="t(muted ? 'Turn sound on' : 'Turn sound off')"
-        @click="toggleSound"
-      >
-        <VolumeX v-if="muted" :size="16" :stroke-width="1.5" />
-        <Volume2 v-else :size="16" :stroke-width="1.5" />
-      </button>
 
       <div class="w-full px-6 md:px-8 pt-8 pb-12 md:pt-0 md:pb-16 max-w-[1200px] mx-auto">
         <div class="rise text-white grid md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-x-16 md:items-end">

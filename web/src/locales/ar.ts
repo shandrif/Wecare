@@ -245,8 +245,6 @@ export const AR: Record<string, string> = {
   'Answered by Gemini.': 'أجاب Gemini.',
   'Answered by keyword rules. Add an AI key for fuller analysis.': 'أُجيب بقواعد الكلمات المفتاحية. أضف مفتاح ذكاء اصطناعي لتحليل أشمل.',
   'Falls under': 'تندرج تحت',
-  'Turn sound on': 'تشغيل الصوت',
-  'Turn sound off': 'إيقاف الصوت',
   'Gemini classification': 'التصنيف عبر Gemini',
   'Secret GEMINI_API_KEY. Suggests severity and the articles each complaint falls under. Used first when set': 'المفتاح السري GEMINI_API_KEY. يقترح درجة الخطورة والمواد النظامية التي تندرج تحتها كل شكوى، ويُستخدم أولًا عند ضبطه',
   'Classified by keyword rules': 'صُنّفت بقواعد الكلمات المفتاحية',
