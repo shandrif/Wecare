@@ -7,6 +7,7 @@ export interface Env {
   DB: D1Database
   KV: KVNamespace
   FILES: R2Bucket
+  ASSETS: Fetcher
   APP_URL: string
   EMAIL_FROM: string
   ANTHROPIC_API_KEY?: string

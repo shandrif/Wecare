@@ -6,8 +6,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/media/*"]
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "wecare-db", "database_id": "a9f31a4f-688c-4e0a-a861-397267981e7d", "migrations_dir": "migrations" }

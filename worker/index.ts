@@ -37,8 +37,41 @@ app.onError((err, c) => {
   return c.json({ error: 'Something went wrong' }, 500)
 })
 
+/**
+ * Static file serving ignores Range requests, and Safari will not play a video without them.
+ * Media files go through here so a byte range gets a 206 with just those bytes.
+ */
+async function serveMedia(req: Request, env: Env): Promise<Response> {
+  const res = await env.ASSETS.fetch(new Request(req.url, { method: 'GET' }))
+  if (!res.ok) return res
+  const headers = new Headers(res.headers)
+  headers.set('Accept-Ranges', 'bytes')
+  headers.set('Cache-Control', 'public, max-age=604800')
+  headers.set('X-Content-Type-Options', 'nosniff')
+  const body = await res.arrayBuffer()
+  const size = body.byteLength
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') ?? '')
+  if (!m || (!m[1] && !m[2])) {
+    headers.set('Content-Length', String(size))
+    return new Response(req.method === 'HEAD' ? null : body, { status: 200, headers })
+  }
+  // "bytes=100-" is from 100 to the end, "bytes=-500" is the last 500 bytes
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]))
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1
+  if (start >= size || start > end) {
+    headers.set('Content-Range', `bytes */${size}`)
+    return new Response(null, { status: 416, headers })
+  }
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`)
+  headers.set('Content-Length', String(end - start + 1))
+  return new Response(req.method === 'HEAD' ? null : body.slice(start, end + 1), { status: 206, headers })
+}
+
 export default {
-  fetch: app.fetch,
+  fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    if (new URL(req.url).pathname.startsWith('/media/')) return serveMedia(req, env)
+    return app.fetch(req, env, ctx)
+  },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(runEscalations(env).then((n) => console.log(`escalations: ${n}`)))
     ctx.waitUntil(retryAiAnalysis(env).then((n) => console.log(`AI re-analysis: ${n}`)))
