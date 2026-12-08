@@ -3,14 +3,13 @@ import { pick, t, ts, intlLocale } from '../i18n'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
-import { STATUS_LABEL, WAITING_LABEL, ageDays, api, session } from '../api'
+import { TEAM_LABEL, ageDays, api, session } from '../api'
 import RiskTick from '../components/RiskTick.vue'
-import StatusPill from '../components/StatusPill.vue'
 
 const route = useRoute()
 const router = useRouter()
 const filters = reactive({
-  view: (route.query.view as string) ?? '', status: (route.query.status as string) ?? '',
+  view: (route.query.view as string) ?? 'inbox', status: (route.query.status as string) ?? '',
   risk: (route.query.risk as string) ?? '', q: (route.query.q as string) ?? '',
   rom: (route.query.rom as string) ?? '', am: (route.query.am as string) ?? '', store: (route.query.store as string) ?? '',
 })
@@ -38,23 +37,21 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t(isInvestigator ? 'My cases' : 'Cases') }}</h1>
-  <p class="mt-1 text-ink-2">{{ t(isInvestigator ? 'Cases assigned to you' : 'Sorted by risk, then newest first') }}</p>
+  <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Cases') }}</h1>
 
-  <div class="mt-6 flex flex-wrap gap-2">
+  <div class="mt-6 inline-flex p-1 rounded-[10px] bg-raised" role="tablist">
+    <button v-for="[v, label] in [['inbox', 'My inbox'], ['open', 'All open'], ['', 'All cases']]" :key="v" type="button" role="tab"
+      :aria-selected="filters.view === v" class="h-9 px-4 rounded-[8px] text-[14px] transition-colors"
+      :class="filters.view === v ? 'bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)] font-medium text-ink' : 'text-ink-2 hover:text-ink'"
+      @click="filters.view = v">{{ t(label) }}</button>
+  </div>
+  <p v-if="filters.view === 'inbox'" class="mt-2 text-[13px] text-ink-3">{{ t('Cases sent to your team. Open one, do your part, send it on') }}</p>
+
+  <div class="mt-4 flex flex-wrap gap-2">
     <div class="relative w-full sm:w-[260px]">
       <Search :size="16" :stroke-width="1.5" class="absolute start-3 top-1/2 -translate-y-1/2 text-ink-3" />
       <input v-model="filters.q" class="input ps-9" :placeholder="t('Search')" :aria-label="t('Search by reference, title or store')" />
     </div>
-    <select v-model="filters.view" class="input w-auto" :aria-label="t('Open or all')">
-      <option value="">{{ t('All cases') }}</option>
-      <option value="mine">{{ t('Waiting on me') }}</option>
-      <option value="open">{{ t('Open only') }}</option>
-    </select>
-    <select v-model="filters.status" class="input w-auto" :aria-label="t('Status')">
-      <option value="">{{ t('Any status') }}</option>
-      <option v-for="(label, s) in STATUS_LABEL" :key="s" :value="s">{{ t(label) }}</option>
-    </select>
     <select v-if="!isInvestigator" v-model="filters.rom" class="input w-auto max-w-[220px]" :aria-label="t('Regional ops manager')">
       <option value="">{{ t('Any regional manager') }}</option>
       <option v-for="r in roms" :key="r" :value="r">{{ r }}</option>
@@ -76,20 +73,18 @@ onMounted(async () => {
   </div>
 
   <div class="card mt-4 overflow-x-auto">
-    <table class="w-full text-[14px] min-w-[960px]">
+    <table class="w-full text-[14px] min-w-[820px]">
       <thead>
         <tr class="text-start text-[12px] text-ink-3 border-b border-line">
           <th class="font-normal px-5 h-10">{{ t('Reference') }}</th>
           <th class="font-normal px-3">{{ t('Complaint') }}</th>
           <th class="font-normal px-3">{{ t('Store') }}</th>
-          <th class="font-normal px-3">{{ t('Status') }}</th>
-          <th class="font-normal px-3">{{ t('Waiting on') }}</th>
-          <th class="font-normal px-3">{{ t('Assignee') }}</th>
+          <th class="font-normal px-3">{{ t('With') }}</th>
           <th class="font-normal px-5 text-end">{{ t('Age') }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-if="rows && !rows.length"><td colspan="7" class="px-5 py-12 text-center text-ink-3">{{ t('No cases match these filters') }}</td></tr>
+        <tr v-if="rows && !rows.length"><td colspan="5" class="px-5 py-12 text-center text-ink-3">{{ t('No cases match these filters') }}</td></tr>
         <tr v-for="r in rows ?? []" :key="r.id" class="border-b border-line last:border-0 hover:bg-raised transition-colors cursor-pointer" @click="router.push(`/cases/${r.id}`)">
           <td class="px-5 h-[52px] whitespace-nowrap">
             <span class="inline-flex items-center gap-2.5">
@@ -108,9 +103,10 @@ onMounted(async () => {
             </template>
             <template v-else>{{ pick(r.department_name, r.department_name_ar) || '–' }}</template>
           </td>
-          <td class="px-3"><StatusPill :status="r.status" /></td>
-          <td class="px-3 whitespace-nowrap" :class="r.waiting_on === myRole ? 'text-accent-ink font-medium' : 'text-ink-2'">{{ r.waiting_on ? t(WAITING_LABEL[r.waiting_on]) : '–' }}</td>
-          <td class="px-3 text-ink-2 whitespace-nowrap">{{ r.assignee_name ?? t('Unassigned') }}</td>
+          <td class="px-3 whitespace-nowrap" :class="r.holder === myRole ? 'text-accent-ink font-medium' : 'text-ink-2'">
+            {{ r.holder ? t(TEAM_LABEL[r.holder]) : t(r.status === 'resolved' ? 'Solved' : 'Closed') }}
+            <div v-if="r.holder" class="text-[12px] text-ink-3 font-normal">{{ t('{n} days', { n: ageDays(r.holder_since) }) }}</div>
+          </td>
           <td class="px-5 text-end meta">{{ t('{n}d', { n: ageDays(r.created_at) }) }}</td>
         </tr>
       </tbody>

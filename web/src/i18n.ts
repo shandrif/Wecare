@@ -52,6 +52,8 @@ const SERVER_PATTERNS: [RegExp, string][] = [
   [/^New complaint (\S+)$/, 'New complaint {0}'],
   [/^Critical complaint (\S+)$/, 'Critical complaint {0}'],
   [/^New message on (\S+)$/, 'New message on {0}'],
+  [/^This case is with (.+)$/, 'This case is with {0}'],
+  [/^(\S+) sent to you by (.+)$/, '{0} sent to you by {1}'],
   [/^Complaint (\S+) reopened$/, 'Complaint {0} reopened'],
   [/^Update on (\S+)$/, 'Update on {0}'],
   [/^Case (\S+) assigned to you$/, 'Case {0} assigned to you'],

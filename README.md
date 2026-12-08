@@ -40,21 +40,19 @@ Employees never receive risk scores, analysis, legal references, internal notes 
 - Super admins add, edit and close stores under **Stores**. A closed store drops out of the complaint form but keeps its history.
 - The dashboard shows where complaints concentrate by regional ops manager, area manager or department, a compliance table per area manager grouped by regional ops manager, the stores with the most complaints, and repeated issues by store. Cases can be filtered by regional ops manager, area manager and store.
 
-## Who holds the case
+## How a case moves
 
-Every case shows **Waiting on** (HR, Investigator, Compliance or Employee), and the Cases list has a **Waiting on me** filter.
+Every open case is **with one team**: HR, Investigation or Compliance. New complaints start with HR.
 
-| Step | Status | Held by | What they do |
-|---|---|---|---|
-| 1 | Submitted, Under review | HR | Read it, check the AI severity, assign an investigator |
-| 2 | Assigned, Investigation | Investigator | Record findings, then **Send findings to HR** |
-| 3 | Investigation (findings received) | HR | Decide the outcome, or **Send back to investigator** |
-| 4 | Action required | HR | Get the fix done |
-| 5 | Sign-off (high and critical only) | Compliance | **Approve outcome** or **Return to HR** with a reason |
-| 6 | Resolved | Employee | 7 days to reopen. If they don't, the hourly job closes it |
-| – | Reopened | HR | Back to step 1, and a fresh Compliance sign-off is needed |
+1. Open **Cases → My inbox**. It lists the cases sent to your team.
+2. Open a case and read the complaint.
+3. In **Your action**, write what you did, choose who gets it next (another team, or **Close, problem solved**), and press Send.
 
-HR resolves or closes low and medium cases alone. For high and critical cases HR uses **Send to Compliance** with the outcome the employee will see; Compliance and admins can still change status directly. Hand-offs notify the next holder and appear on the timeline as staff-only events. Deadlines and escalations work as before.
+The next team is notified and the case moves to their inbox. **What happened so far** shows every hand-off with its note. Notes stay with staff, except the closing note, which the employee reads as the outcome.
+
+- Only Compliance can close a high or critical case. HR sends it to Compliance.
+- After a case is closed, the employee can confirm it (the case closes for good) or reopen it within 7 days (it goes back to HR). If they do nothing, it closes by itself after 7 days.
+- **Message the employee** asks the employee a question; they see those messages.
 
 ## Arabic and English
 

@@ -42,9 +42,8 @@ export const STATUS_LABEL: Record<string, string> = {
   action_required: 'Action required', resolved: 'Resolved', closed: 'Closed', reopened: 'Reopened',
 }
 
-export const WAITING_LABEL: Record<string, string> = {
-  hr: 'HR', investigator: 'Investigator', compliance: 'Compliance', employee: 'Employee',
-}
+// The teams a case moves between
+export const TEAM_LABEL: Record<string, string> = { hr: 'HR', investigator: 'Investigation', compliance: 'Compliance' }
 
 export const SENDER_LABEL: Record<string, string> = {
   reporter: 'Reporter', investigator: 'Investigator', hr: 'HR', compliance: 'Compliance', admin: 'Admin',
