@@ -94,6 +94,17 @@ Create or reset an admin on production. It prints a one-time password, and the a
 node scripts/create-admin.mjs you@company.com "Your Name" --remote
 ```
 
+## Custom domain on another Cloudflare account
+
+A Worker can only take a custom domain from its own account. For a domain on another account, deploy `proxy/worker.js` there and attach the subdomain to it:
+
+1. In the domain's account, create a Worker (for example `wecare-proxy`) and paste in `proxy/worker.js`.
+2. Under its Settings, Variables and Secrets, add `ORIGIN` (text) `https://wecare.magictales64.workers.dev` and `PROXY_KEY` (secret), the same value as the `PROXY_KEY` secret on this Worker.
+3. Under Settings, Domains and Routes, add the subdomain as a Custom domain. Cloudflare creates the DNS record and certificate.
+4. Set `APP_URL` in `wrangler.jsonc` to the subdomain and deploy, so links in emails and notifications use it.
+
+The proxy passes the visitor's IP with the shared key, so rate limits stay per person. Without the key the app ignores that header.
+
 ## Optional integrations
 
 AI classification and the compliance assistant. Set one key. Gemini is used first if both are set:

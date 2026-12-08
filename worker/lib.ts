@@ -13,6 +13,7 @@ export interface Env {
   ANTHROPIC_API_KEY?: string
   GEMINI_API_KEY?: string
   GEMINI_MODEL?: string
+  PROXY_KEY?: string
   RESEND_API_KEY?: string
 }
 
@@ -113,7 +114,10 @@ export async function rateLimit(env: Env, key: string, limit: number, windowSeco
 
 export async function clientKey(c: Ctx): Promise<string> {
   // The IP is only used, hashed, as a short-lived rate-limit key. It is never stored with a complaint.
-  const ip = c.req.header('cf-connecting-ip') ?? 'local'
+  // Behind the custom-domain proxy every request comes from the proxy, so it passes the visitor's IP along.
+  // Trust that header only when the proxy also sends the shared key.
+  const viaProxy = c.env.PROXY_KEY && c.req.header('x-wecare-proxy-key') === c.env.PROXY_KEY
+  const ip = (viaProxy ? c.req.header('x-wecare-client-ip') : null) || c.req.header('cf-connecting-ip') || 'local'
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip))
   return b64url(new Uint8Array(digest)).slice(0, 16)
 }
