@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import { Download, Paperclip } from 'lucide-vue-next'
 import { SENDER_LABEL, STATUS_LABEL, api, fmtDate, fmtDateTime, fmtSize } from '../api'
 import { uploadAll } from '../upload'
+import { pick, t, ts } from '../i18n'
 import StatusPill from './StatusPill.vue'
 
 const props = defineProps<{ base: string }>() // '/track' or '/my/WC-...'
@@ -57,77 +58,77 @@ defineExpose({ load })
   <div v-else-if="data" class="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-8 rise">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-3">
-        <span class="docket text-ink-2">{{ data.id }}</span>
+        <bdi class="docket text-ink-2">{{ data.id }}</bdi>
         <StatusPill :status="data.status" />
       </div>
-      <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ data.title }}</h1>
+      <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]" dir="auto">{{ data.title }}</h1>
       <div class="mt-2 text-[13px] text-ink-3">
-        {{ data.category_name }}<template v-if="data.department_name"> · {{ data.department_name }}</template> · Filed {{ fmtDate(data.created_at) }}
-        <template v-if="data.anonymous"> · Anonymous</template>
+        {{ pick(data.category_name, data.category_name_ar) }}<template v-if="data.department_name"> · {{ pick(data.department_name, data.department_name_ar) }}</template> · {{ t('Filed {date}', { date: fmtDate(data.created_at) }) }}
+        <template v-if="data.anonymous"> · {{ t('Anonymous') }}</template>
       </div>
-      <p class="mt-6 whitespace-pre-wrap leading-[22px] text-ink-2">{{ data.description }}</p>
+      <p class="mt-6 whitespace-pre-wrap leading-[22px] text-ink-2" dir="auto">{{ data.description }}</p>
 
       <section class="mt-10">
-        <h2 class="text-[15px] font-medium">Messages</h2>
+        <h2 class="text-[15px] font-medium">{{ t('Messages') }}</h2>
         <div class="mt-4 flex flex-col gap-3">
-          <p v-if="!data.messages.length" class="text-[13px] text-ink-3">No messages yet. HR will write here if they have questions.</p>
+          <p v-if="!data.messages.length" class="text-[13px] text-ink-3">{{ t('No messages yet. HR will write here if they have questions.') }}</p>
           <div v-for="m in data.messages" :key="m.id" class="max-w-[85%] rounded-[12px] px-4 py-3"
             :class="m.sender_role === 'reporter' ? 'self-end bg-accent-soft' : 'self-start bg-card border border-line'">
             <div class="flex items-center gap-2 text-[12px]">
-              <span class="font-medium">{{ m.sender_role === 'reporter' ? 'You' : SENDER_LABEL[m.sender_role] }}</span>
+              <span class="font-medium">{{ t(m.sender_role === 'reporter' ? 'You' : SENDER_LABEL[m.sender_role]) }}</span>
               <span class="meta">{{ fmtDateTime(m.created_at) }}</span>
             </div>
-            <p class="mt-1 whitespace-pre-wrap leading-[21px]">{{ m.body }}</p>
+            <p class="mt-1 whitespace-pre-wrap leading-[21px]" dir="auto">{{ m.body }}</p>
           </div>
         </div>
         <form v-if="data.status !== 'closed'" class="mt-4 flex flex-col gap-2" @submit.prevent="send">
-          <label class="sr-only" for="reply">Reply</label>
-          <textarea id="reply" v-model="reply" class="textarea min-h-[88px]" placeholder="Write to HR" required maxlength="4000" />
-          <button class="btn-primary self-end" :disabled="sending || !reply.trim()">Send</button>
+          <label class="sr-only" for="reply">{{ t('Reply') }}</label>
+          <textarea id="reply" v-model="reply" class="textarea min-h-[88px]" :placeholder="t('Write to HR')" required maxlength="4000" />
+          <button class="btn-primary self-end" :disabled="sending || !reply.trim()">{{ t('Send') }}</button>
         </form>
       </section>
     </div>
 
     <aside class="flex flex-col gap-4">
       <div class="card p-5">
-        <h2 class="text-[14px] font-medium">Timeline</h2>
-        <ol class="mt-4 relative border-l border-line ml-1">
-          <li v-for="(e, i) in data.events" :key="i" class="pl-4 pb-4 last:pb-0 relative">
-            <span class="absolute -left-[4px] top-[6px] size-[7px] rounded-full" :class="i === data.events.length - 1 ? 'bg-accent' : 'bg-ink-3'" />
-            <div class="text-[13px] font-medium">{{ e.status ? STATUS_LABEL[e.status] : e.note }}</div>
-            <div v-if="e.status && e.note && e.note !== STATUS_LABEL[e.status]" class="text-[13px] text-ink-2">{{ e.note }}</div>
+        <h2 class="text-[14px] font-medium">{{ t('Timeline') }}</h2>
+        <ol class="mt-4 relative border-s border-line ms-1">
+          <li v-for="(e, i) in data.events" :key="i" class="ps-4 pb-4 last:pb-0 relative">
+            <span class="absolute -start-[4px] top-[6px] size-[7px] rounded-full" :class="i === data.events.length - 1 ? 'bg-accent' : 'bg-ink-3'" />
+            <div class="text-[13px] font-medium">{{ e.status ? t(STATUS_LABEL[e.status]) : ts(e.note) }}</div>
+            <div v-if="e.status && e.note && e.note !== STATUS_LABEL[e.status]" class="text-[13px] text-ink-2">{{ ts(e.note) }}</div>
             <div class="meta mt-0.5">{{ fmtDateTime(e.created_at) }}</div>
           </li>
         </ol>
       </div>
 
       <div class="card p-5">
-        <h2 class="text-[14px] font-medium">Evidence</h2>
+        <h2 class="text-[14px] font-medium">{{ t('Evidence') }}</h2>
         <div class="mt-3 flex flex-col gap-1">
-          <p v-if="!data.attachments.length" class="text-[13px] text-ink-3">No files yet</p>
+          <p v-if="!data.attachments.length" class="text-[13px] text-ink-3">{{ t('No files yet') }}</p>
           <a v-for="f in data.attachments" :key="f.id" :href="`/api${base}/attachments/${f.id}`"
             class="h-9 px-2 -mx-2 rounded-[8px] flex items-center gap-2 text-[13px] hover:bg-raised transition-colors">
             <Paperclip :size="16" :stroke-width="1.5" class="text-ink-3 shrink-0" />
-            <span class="truncate">{{ f.filename }}</span>
-            <span class="meta ml-auto">{{ fmtSize(f.size) }}</span>
+            <bdi class="truncate">{{ f.filename }}</bdi>
+            <span class="meta ms-auto">{{ fmtSize(f.size) }}</span>
             <Download :size="16" :stroke-width="1.5" class="text-ink-3 shrink-0" />
           </a>
         </div>
         <label v-if="data.status !== 'closed'" class="btn-secondary mt-3 cursor-pointer">
-          Add files
+          {{ t('Add files') }}
           <input type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4" multiple @change="upload" />
         </label>
         <p v-if="uploadNote" class="error mt-2">{{ uploadNote }}</p>
       </div>
 
       <div v-if="data.status === 'resolved' || data.status === 'closed'" class="card p-5">
-        <h2 class="text-[14px] font-medium">Not resolved for you?</h2>
-        <p class="mt-1 text-[13px] text-ink-2">Reopen the complaint and tell HR what is still wrong.</p>
+        <h2 class="text-[14px] font-medium">{{ t('Not resolved for you?') }}</h2>
+        <p class="mt-1 text-[13px] text-ink-2">{{ t('Reopen the complaint and tell HR what is still wrong.') }}</p>
         <form v-if="showReopen" class="mt-3 flex flex-col gap-2" @submit.prevent="reopen">
-          <textarea v-model="reopenReason" class="textarea min-h-[72px]" placeholder="What is still wrong" required minlength="5" />
-          <button class="btn-primary self-start">Reopen</button>
+          <textarea v-model="reopenReason" class="textarea min-h-[72px]" :placeholder="t('What is still wrong')" required minlength="5" />
+          <button class="btn-primary self-start">{{ t('Reopen') }}</button>
         </form>
-        <button v-else class="btn-secondary mt-3" @click="showReopen = true">Reopen complaint</button>
+        <button v-else class="btn-secondary mt-3" @click="showReopen = true">{{ t('Reopen complaint') }}</button>
       </div>
     </aside>
   </div>

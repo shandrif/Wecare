@@ -163,7 +163,7 @@ async function reporterView(env: Env, id: string) {
     env.DB.prepare('SELECT type, status, note, created_at FROM complaint_events WHERE complaint_id = ? AND visible = 1 ORDER BY id').bind(id).all(),
     env.DB.prepare("SELECT id, sender_role, body, created_at FROM complaint_messages WHERE complaint_id = ? AND internal = 0 ORDER BY id").bind(id).all(),
     env.DB.prepare('SELECT id, filename, mime, size, uploaded_by_role, created_at FROM complaint_attachments WHERE complaint_id = ? AND internal = 0 ORDER BY id').bind(id).all(),
-    env.DB.prepare('SELECT t.topic_name AS category_name, d.name AS department_name FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id WHERE c.id = ?').bind(id).first(),
+    env.DB.prepare('SELECT t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id WHERE c.id = ?').bind(id).first(),
   ])
   // Deliberately leaves out risk, analysis, labor law mapping, assignee and internal notes.
   return {
@@ -220,8 +220,8 @@ export const publicRoutes = new Hono<AppEnv>()
 
 publicRoutes.get('/meta', async (c) => {
   const [categories, departments] = await Promise.all([
-    c.env.DB.prepare('SELECT slug, topic_name AS name FROM labor_topics ORDER BY topic_name').all(),
-    c.env.DB.prepare('SELECT id, name FROM departments ORDER BY name').all(),
+    c.env.DB.prepare('SELECT slug, topic_name AS name, topic_name_ar AS name_ar FROM labor_topics ORDER BY topic_name').all(),
+    c.env.DB.prepare('SELECT id, name, name_ar FROM departments ORDER BY name').all(),
   ])
   return c.json({ categories: categories.results, departments: departments.results })
 })
@@ -281,7 +281,7 @@ employeeRoutes.post('/', async (c) => {
 employeeRoutes.get('/', async (c) => {
   const user = requireUser(c)
   const { results } = await c.env.DB.prepare(
-    `SELECT c.id, c.title, c.status, c.created_at, c.updated_at, t.topic_name AS category_name
+    `SELECT c.id, c.title, c.status, c.created_at, c.updated_at, t.topic_name AS category_name, t.topic_name_ar AS category_name_ar
      FROM complaints c JOIN labor_topics t ON t.slug = c.category WHERE c.reporter_id = ? ORDER BY c.created_at DESC`,
   ).bind(user.id).all()
   return c.json({ complaints: results })
@@ -318,7 +318,7 @@ caseRoutes.get('/', async (c) => {
   if (q) { where.push('(c.id LIKE ? OR c.title LIKE ?)'); args.push(`%${q}%`, `%${q}%`) }
   const { results } = await c.env.DB.prepare(
     `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to,
-            t.topic_name AS category_name, d.name AS department_name, u.name AS assignee_name
+            t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, u.name AS assignee_name
      FROM complaints c JOIN labor_topics t ON t.slug = c.category
      LEFT JOIN departments d ON d.id = c.department_id LEFT JOIN users u ON u.id = c.assigned_to
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
@@ -339,7 +339,7 @@ caseRoutes.get('/:id', async (c) => {
     env.DB.prepare('SELECT i.id, i.kind, i.body, i.created_at, u.name AS author_name FROM investigations i JOIN users u ON u.id = i.author_id WHERE i.complaint_id = ? ORDER BY i.id').bind(id).all(),
     env.DB.prepare('SELECT * FROM compliance_analysis WHERE complaint_id = ?').bind(id).first<Record<string, string>>(),
     env.DB.prepare('SELECT r.score, r.level, r.rationale, r.created_at, u.name AS assessed_by_name FROM risk_assessments r LEFT JOIN users u ON u.id = r.assessed_by WHERE r.complaint_id = ? ORDER BY r.id DESC').bind(id).all(),
-    env.DB.prepare(`SELECT t.topic_name AS category_name, d.name AS department_name, a.name AS assignee_name, r.name AS reporter_name, r.email AS reporter_email
+    env.DB.prepare(`SELECT t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, a.name AS assignee_name, r.name AS reporter_name, r.email AS reporter_email
       FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id
       LEFT JOIN users a ON a.id = c.assigned_to LEFT JOIN users r ON r.id = c.reporter_id WHERE c.id = ?`).bind(id).first<Record<string, string | null>>(),
   ])
@@ -349,10 +349,10 @@ caseRoutes.get('/:id', async (c) => {
     const slugs = JSON.parse(analysis.topic_slugs) as string[]
     const seeLaw = user.role === 'compliance' || user.role === 'admin'
     const { results } = await env.DB.prepare(
-      `SELECT slug, topic_name, heatmap_group, summary, risk_level, legal_reference, employer_obligations, employee_rights
+      `SELECT slug, topic_name, topic_name_ar, heatmap_group, summary, risk_level, legal_reference, employer_obligations, employee_rights
        FROM labor_topics WHERE slug IN (${slugs.map(() => '?').join(',')})`,
     ).bind(...slugs).all<Record<string, string>>()
-    topics = results.map((t) => (seeLaw ? t : { slug: t.slug, topic_name: t.topic_name, heatmap_group: t.heatmap_group, summary: t.summary, risk_level: t.risk_level }))
+    topics = results.map((t) => (seeLaw ? t : { slug: t.slug, topic_name: t.topic_name, topic_name_ar: t.topic_name_ar, heatmap_group: t.heatmap_group, summary: t.summary, risk_level: t.risk_level }))
   }
 
   await audit(env, user, 'complaint_viewed', 'complaint', id)

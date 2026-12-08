@@ -11,7 +11,7 @@ export const adminRoutes = new Hono<AppEnv>()
 adminRoutes.get('/users', async (c) => {
   requireRole(c, ['admin'])
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.email, u.name, u.role, u.active, u.department_id, d.name AS department_name, u.created_at
+    `SELECT u.id, u.email, u.name, u.role, u.active, u.department_id, d.name AS department_name, d.name_ar AS department_name_ar, u.created_at
      FROM users u LEFT JOIN departments d ON d.id = u.department_id ORDER BY u.name`,
   ).all()
   return c.json({ users: results })
@@ -67,10 +67,12 @@ adminRoutes.patch('/users/:id', async (c) => {
 
 adminRoutes.post('/departments', async (c) => {
   const admin = requireRole(c, ['admin'])
-  const name = str((await c.req.json<{ name?: string }>()).name, 'Name', 2, 80)
+  const body = await c.req.json<{ name?: string; name_ar?: string }>()
+  const name = str(body.name, 'Name', 2, 80)
+  const nameAr = body.name_ar?.trim() ? str(body.name_ar, 'Arabic name', 2, 80) : null
   const exists = await c.env.DB.prepare('SELECT id FROM departments WHERE name = ?').bind(name).first()
   if (exists) throw new HttpError(409, 'This department already exists')
-  const res = await c.env.DB.prepare('INSERT INTO departments (name) VALUES (?)').bind(name).run()
+  const res = await c.env.DB.prepare('INSERT INTO departments (name, name_ar) VALUES (?, ?)').bind(name, nameAr).run()
   await audit(c.env, admin, 'department_created', 'department', res.meta.last_row_id, { name })
   return c.json({ id: res.meta.last_row_id }, 201)
 })
@@ -78,15 +80,17 @@ adminRoutes.post('/departments', async (c) => {
 adminRoutes.patch('/departments/:id', async (c) => {
   const admin = requireRole(c, ['admin'])
   const id = Number(c.req.param('id'))
-  const name = str((await c.req.json<{ name?: string }>()).name, 'Name', 2, 80)
-  await c.env.DB.prepare('UPDATE departments SET name = ? WHERE id = ?').bind(name, id).run()
+  const body = await c.req.json<{ name?: string; name_ar?: string }>()
+  const name = str(body.name, 'Name', 2, 80)
+  const nameAr = body.name_ar?.trim() ? str(body.name_ar, 'Arabic name', 2, 80) : null
+  await c.env.DB.prepare('UPDATE departments SET name = ?, name_ar = ? WHERE id = ?').bind(name, nameAr, id).run()
   await audit(c.env, admin, 'department_renamed', 'department', id, { name })
   return c.json({ ok: true })
 })
 
 // ---------- labor knowledge base ----------
 
-const TOPIC_FIELDS = ['topic_name', 'heatmap_group', 'summary', 'keywords', 'legal_reference', 'employer_obligations',
+const TOPIC_FIELDS = ['topic_name', 'topic_name_ar', 'heatmap_group', 'summary', 'keywords', 'legal_reference', 'employer_obligations',
   'employee_rights', 'required_documents', 'recommended_actions'] as const
 
 adminRoutes.get('/topics', async (c) => {
@@ -100,7 +104,7 @@ adminRoutes.put('/topics/:id', async (c) => {
   const id = Number(c.req.param('id'))
   const body = await c.req.json<Record<string, unknown>>()
   const values = TOPIC_FIELDS.map((f) =>
-    f === 'legal_reference' ? (typeof body[f] === 'string' && (body[f] as string).trim() ? str(body[f], 'Legal reference', 1, 500) : null)
+    f === 'legal_reference' || f === 'topic_name_ar' ? (typeof body[f] === 'string' && (body[f] as string).trim() ? str(body[f], f.replace(/_/g, ' '), 1, 500) : null)
       : str(body[f], f.replace(/_/g, ' '), 1, 4000))
   const score = Math.round(Number(body.risk_score))
   if (!(score >= 1 && score <= 10)) throw new HttpError(400, 'Risk score must be 1 to 10')

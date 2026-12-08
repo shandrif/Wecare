@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import { RouterLink } from 'vue-router'
 import { EyeOff, FileSearch, MessagesSquare } from 'lucide-vue-next'
 import PublicFrame from '../components/PublicFrame.vue'
@@ -16,27 +17,26 @@ const steps = [
     <section class="px-6 md:px-8 py-12 md:py-20 max-w-[1200px] mx-auto grid md:grid-cols-[1fr_minmax(0,480px)] gap-12 md:gap-16 items-center">
       <div class="rise">
         <h1 class="text-[36px] leading-[42px] md:text-[52px] md:leading-[56px] font-medium tracking-[-0.02em] max-w-[16ch]">
-          Report a problem at work without fear
+          {{ t('Report a problem at work without fear') }}
         </h1>
         <p class="mt-5 text-[18px] leading-[28px] text-ink-2 max-w-[36rem]">
-          Tell HR about unpaid wages, unfair treatment, harassment or unsafe conditions.
-          Report under your name, or anonymously with a reference and PIN you use to follow up.
+          {{ t('Tell HR about unpaid wages, unfair treatment, harassment or unsafe conditions. Report under your name, or anonymously with a reference and PIN you use to follow up.') }}
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <RouterLink to="/report" class="btn-primary h-11 px-5">Report anonymously</RouterLink>
-          <RouterLink to="/login?next=/my/new" class="btn-secondary h-11 px-5">Sign in to report</RouterLink>
+          <RouterLink to="/report" class="btn-primary h-11 px-5">{{ t('Report anonymously') }}</RouterLink>
+          <RouterLink to="/login?next=/my/new" class="btn-secondary h-11 px-5">{{ t('Sign in to report') }}</RouterLink>
         </div>
       </div>
 
       <div class="relative rise" style="animation-delay: 80ms">
         <ReceiptSlip id="WC-7K2M9QXA" pin="48210937" preview />
         <div class="card mt-3 px-6 py-4">
-          <div class="text-[12px] text-ink-3 mb-3">Progress you can follow</div>
+          <div class="text-[12px] text-ink-3 mb-3">{{ t('Progress you can follow') }}</div>
           <ol class="relative">
             <li v-for="(s, i) in steps" :key="s.label" class="flex items-center gap-3 h-8">
               <span class="size-2 rounded-full" :class="i === steps.length - 1 ? 'bg-accent ring-4 ring-accent-soft' : 'bg-ink-3'" />
-              <span class="text-[14px]" :class="i === steps.length - 1 ? 'text-ink font-medium' : 'text-ink-2'">{{ s.label }}</span>
-              <span class="meta ml-auto">{{ s.when }}</span>
+              <span class="text-[14px]" :class="i === steps.length - 1 ? 'text-ink font-medium' : 'text-ink-2'">{{ t(s.label) }}</span>
+              <span class="meta ms-auto">{{ t(s.when) }}</span>
             </li>
           </ol>
         </div>
@@ -47,18 +47,18 @@ const steps = [
       <div class="px-6 md:px-8 py-12 max-w-[1200px] mx-auto grid md:grid-cols-3 gap-8">
         <div>
           <EyeOff :size="18" :stroke-width="1.5" class="text-ink-3" />
-          <h2 class="mt-3 text-[15px] font-medium">Anonymous means anonymous</h2>
-          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">An anonymous report stores no name, email or device details. HR sees only what you write.</p>
+          <h2 class="mt-3 text-[15px] font-medium">{{ t('Anonymous means anonymous') }}</h2>
+          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('An anonymous report stores no name, email or device details. HR sees only what you write.') }}</p>
         </div>
         <div>
           <MessagesSquare :size="18" :stroke-width="1.5" class="text-ink-3" />
-          <h2 class="mt-3 text-[15px] font-medium">Talk to HR without meeting</h2>
-          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">Answer questions and send updates through the report, anonymously if you filed that way.</p>
+          <h2 class="mt-3 text-[15px] font-medium">{{ t('Talk to HR without meeting') }}</h2>
+          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Answer questions and send updates through the report, anonymously if you filed that way.') }}</p>
         </div>
         <div>
           <FileSearch :size="18" :stroke-width="1.5" class="text-ink-3" />
-          <h2 class="mt-3 text-[15px] font-medium">Add evidence</h2>
-          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">Attach payslips, messages, photos or short videos. Files are kept in private storage.</p>
+          <h2 class="mt-3 text-[15px] font-medium">{{ t('Add evidence') }}</h2>
+          <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Attach payslips, messages, photos or short videos. Files are kept in private storage.') }}</p>
         </div>
       </div>
     </section>

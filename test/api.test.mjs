@@ -183,6 +183,18 @@ test('grievance workflow', async (t) => {
     assert.equal(fired.data.category, 'termination', '"fired" is termination, not a fire safety incident')
   })
 
+  await t.test('Arabic complaints are classified, and Arabic names are served', async () => {
+    const wages = await hr.req('POST', '/api/compliance/assistant', { text: 'لم يصل راتبي منذ شهرين والشركة تؤخر المستحقات' })
+    assert.equal(wages.data.category, 'wages', 'راتبي and المستحقات are wage keywords')
+    assert.equal(wages.data.category_name_ar, 'الأجور والرواتب')
+    const harassment = await hr.req('POST', '/api/compliance/assistant', { text: 'مديري يتحرش بي ويهددني بالفصل إذا اشتكيت' })
+    assert.equal(harassment.data.category, 'harassment', 'harassment outranks management and termination')
+    assert.equal(harassment.data.risk_level, 'critical')
+    const meta = await new Client().req('GET', '/api/meta')
+    assert.ok(meta.data.categories.every((c) => c.name_ar), 'every category has an Arabic name')
+    assert.ok(meta.data.departments.some((d) => d.name_ar === 'الموارد البشرية'))
+  })
+
   await t.test('dashboard returns KPIs and a compliance score', async () => {
     const r = await compliance.req('GET', '/api/dashboard')
     assert.equal(r.status, 200)

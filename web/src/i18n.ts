@@ -1,0 +1,85 @@
+import { computed, ref } from 'vue'
+import { AR } from './locales/ar'
+
+export type Locale = 'en' | 'ar'
+
+const KEY = 'wecare.lang'
+
+function initial(): Locale {
+  const saved = localStorage.getItem(KEY)
+  if (saved === 'en' || saved === 'ar') return saved
+  return navigator.language?.toLowerCase().startsWith('ar') ? 'ar' : 'en'
+}
+
+export const locale = ref<Locale>(initial())
+export const isRtl = computed(() => locale.value === 'ar')
+
+function apply(l: Locale) {
+  document.documentElement.lang = l
+  document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'
+}
+apply(locale.value)
+
+export function setLocale(l: Locale) {
+  locale.value = l
+  localStorage.setItem(KEY, l)
+  apply(l)
+}
+
+/** Dates and numbers: Gregorian calendar and Western digits in both languages, so IDs, PINs and figures read the same */
+export const intlLocale = computed(() => (locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB'))
+
+/**
+ * Interface text. The English string is the key; the Arabic dictionary falls back to English.
+ * Placeholders like {n} are filled from params.
+ */
+export function t(text: string, params?: Record<string, string | number>): string {
+  let out = locale.value === 'ar' ? (AR[text] ?? text) : text
+  if (params) for (const [k, v] of Object.entries(params)) out = out.split(`{${k}}`).join(String(v))
+  return out
+}
+
+/** Pick the Arabic name of a record when it has one */
+export function pick(en: string | null | undefined, ar: string | null | undefined): string {
+  return (locale.value === 'ar' && ar) || en || ''
+}
+
+// Text that the server builds with values inside. Each pattern maps to a dictionary entry with placeholders.
+const SERVER_PATTERNS: [RegExp, string][] = [
+  [/^(.+) is required$/, '{0} is required'],
+  [/^(.+) must be at least (\d+) characters$/, '{0} must be at least {1} characters'],
+  [/^(.+) must be at most (\d+) characters$/, '{0} must be at most {1} characters'],
+  [/^New complaint (\S+)$/, 'New complaint {0}'],
+  [/^Critical complaint (\S+)$/, 'Critical complaint {0}'],
+  [/^New message on (\S+)$/, 'New message on {0}'],
+  [/^Complaint (\S+) reopened$/, 'Complaint {0} reopened'],
+  [/^Update on (\S+)$/, 'Update on {0}'],
+  [/^Case (\S+) assigned to you$/, 'Case {0} assigned to you'],
+  [/^Escalated: (\S+)$/, 'Escalated: {0}'],
+  [/^Status: (.+)$/, 'Status: {0}'],
+  [/^Assigned to (.+)$/, 'Assigned to {0}'],
+  [/^(low|medium|high|critical) risk: (.+)$/, '{0} risk: {1}'],
+  [/^(.+)\. Needs action now$/, '{0}. Needs action now'],
+  [/^(.+)\. Open more than (\d+) days$/, '{0}. Open more than {1} days'],
+  [/^Open more than (\d+) days at (\w+) risk: escalated to (.+)$/, 'Open more than {0} days at {1} risk: escalated to {2}'],
+  [/^(\d+) open past SLA, 5 points each$/, '{0} open past SLA, 5 points each'],
+  [/^(\d+) open, 8 points each$/, '{0} open, 8 points each'],
+  [/^(\d+) department and topic pairs, 5 points each$/, '{0} department and topic pairs, 5 points each'],
+  [/^(\d+) untriaged after 2 days, 2 points each$/, '{0} untriaged after 2 days, 2 points each'],
+  [/^Average ([\d.]+) days, 1 point per day over 14$/, 'Average {0} days, 1 point per day over 14'],
+]
+
+/** Translate a fixed string that came from the server (errors, event notes, notifications). Free text written by people passes through. */
+export function ts(text: string | null | undefined): string {
+  if (!text) return ''
+  if (locale.value !== 'ar') return text
+  if (AR[text]) return AR[text]
+  for (const [re, key] of SERVER_PATTERNS) {
+    const m = text.match(re)
+    if (m && AR[key]) {
+      // Captured values that are themselves fixed strings (field names, risk levels, status labels) are translated too
+      return m.slice(1).reduce((s, v, i) => s.split(`{${i}}`).join(AR[v] ?? AR[v.charAt(0).toUpperCase() + v.slice(1)] ?? `\u2068${v}\u2069`), AR[key])
+    }
+  }
+  return text
+}

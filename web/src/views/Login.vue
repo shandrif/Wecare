@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import { ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api, homeFor, loadSession, session } from '../api'
@@ -31,25 +32,25 @@ async function submit() {
   <PublicFrame>
     <div class="px-6 py-16 md:py-24 flex justify-center">
       <form class="w-full max-w-[380px] rise" @submit.prevent="submit">
-        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">Sign in</h1>
-        <p class="mt-2 text-ink-2">Use the work email your company registered</p>
+        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Sign in') }}</h1>
+        <p class="mt-2 text-ink-2">{{ t('Use the work email your company registered') }}</p>
         <div class="mt-8 flex flex-col gap-4">
           <div>
-            <label class="label" for="email">Email</label>
-            <input id="email" v-model="email" class="input h-10" type="email" autocomplete="username" required />
+            <label class="label" for="email">{{ t('Email') }}</label>
+            <input id="email" v-model="email" class="input h-10" type="email" dir="ltr" autocomplete="username" required />
           </div>
           <div>
             <div class="flex items-baseline justify-between">
-              <label class="label" for="password">Password</label>
-              <RouterLink to="/forgot" class="text-[13px] text-accent-ink hover:underline">Forgot password</RouterLink>
+              <label class="label" for="password">{{ t('Password') }}</label>
+              <RouterLink to="/forgot" class="text-[13px] text-accent-ink hover:underline">{{ t('Forgot password') }}</RouterLink>
             </div>
-            <input id="password" v-model="password" class="input h-10" type="password" autocomplete="current-password" required />
+            <input id="password" v-model="password" class="input h-10" type="password" dir="ltr" autocomplete="current-password" required />
           </div>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
-          <button class="btn-primary h-10 mt-2" :disabled="busy">{{ busy ? 'Signing in' : 'Sign in' }}</button>
+          <button class="btn-primary h-10 mt-2" :disabled="busy">{{ t(busy ? 'Signing in' : 'Sign in') }}</button>
         </div>
         <p class="mt-8 text-[13px] text-ink-3">
-          Prefer not to sign in? <RouterLink to="/report" class="text-accent-ink hover:underline">Report anonymously</RouterLink>
+          {{ t('Prefer not to sign in?') }} <RouterLink to="/report" class="text-accent-ink hover:underline">{{ t('Report anonymously') }}</RouterLink>
         </p>
       </form>
     </div>

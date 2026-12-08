@@ -37,6 +37,16 @@ Employees never receive risk scores, analysis, legal references, internal notes 
 - The reporter gets a reference (`WC-XXXXXXXX`) and an 8-digit PIN. The PIN is stored hashed (PBKDF2). After 5 wrong PINs, the reference locks for 15 minutes.
 - If an admin turns on **identity mapping**, an anonymous complaint filed by a signed-in employee stores who filed it. Only super admins can look that up, and every lookup is audited. Complaints from the public page never store an identity.
 
+## Arabic and English
+
+The interface switches between English and Arabic from the header. The choice is kept in the browser, and Arabic is the default when the browser language is Arabic.
+
+- Arabic pages set `dir="rtl"` and `lang="ar"`, use logical CSS properties so the layout mirrors, and use IBM Plex Sans Arabic.
+- Digits stay Western (0-9) in both languages, so complaint references, PINs and figures read the same.
+- Translations live in `web/src/locales/ar.ts`, keyed by the English text. `npm test` fails if a string has no Arabic entry.
+- Categories and departments have Arabic names (`topic_name_ar`, `name_ar`, migration 0003). Admins edit them in the knowledge base and under Users and departments.
+- The keyword rules understand Arabic complaints. Knowledge base content (summaries, documents, steps) is in English; Claude writes its analysis in the language of the complaint.
+
 ## Run locally
 
 ```bash

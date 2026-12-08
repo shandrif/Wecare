@@ -1,6 +1,7 @@
 <!-- Inspira UI Number Ticker (https://inspira-ui.com, MIT), written from its documented API -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { intlLocale } from '../../i18n'
 import { TransitionPresets, usePreferredReducedMotion, useTransition } from '@vueuse/core'
 
 const props = withDefaults(defineProps<{
@@ -23,7 +24,7 @@ const output = useTransition(source, {
 onMounted(() => { source.value = props.direction === 'down' ? 0 : props.value })
 watch(() => props.value, (v) => { source.value = v })
 
-const text = computed(() => output.value.toLocaleString('en-US', {
+const text = computed(() => output.value.toLocaleString(intlLocale.value, {
   minimumFractionDigits: props.decimalPlaces, maximumFractionDigits: props.decimalPlaces,
 }))
 </script>

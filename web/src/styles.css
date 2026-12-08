@@ -34,7 +34,7 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webki
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
 
 @utility card { @apply bg-card border border-line rounded-[14px] shadow-[0_1px_2px_rgba(0,0,0,0.04)]; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 h-9 px-4 rounded-[8px] text-[14px] font-medium transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none; }
+@utility btn { @apply whitespace-nowrap inline-flex items-center justify-center gap-2 h-9 px-4 rounded-[8px] text-[14px] font-medium transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none; }
 @utility btn-primary { @apply btn bg-accent text-white hover:bg-accent-ink; }
 @utility btn-secondary { @apply btn bg-card text-ink border border-line-strong hover:bg-raised; }
 @utility btn-quiet { @apply btn text-ink-2 hover:bg-raised hover:text-ink; }
@@ -48,6 +48,28 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webki
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+/* Arabic: Plex Sans Arabic leads, Plex Sans for Latin runs. Arabic glyphs inside mono meta fall back to Plex Sans Arabic. */
+html[lang="ar"] {
+  --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
+}
+/* Arabic script never takes letter spacing; mono references keep theirs */
+html[lang="ar"] body *:not(.font-mono, .docket, .meta) { letter-spacing: 0; }
+/* Arabic needs a step more size and more line height than Latin at the same px */
+html[lang="ar"] body { font-size: 15px; line-height: 26px; }
+html[lang="ar"] .text-\[12px\]:not(.font-mono, .meta, .docket) { font-size: 13px; line-height: 20px; }
+html[lang="ar"] .text-\[13px\]:not(.font-mono, .meta, .docket) { font-size: 14px; line-height: 22px; }
+html[lang="ar"] .text-\[14px\]:not(.font-mono, .meta, .docket) { font-size: 15px; line-height: 24px; }
+html[lang="ar"] .text-\[15px\] { font-size: 16px; line-height: 26px; }
+html[lang="ar"] .text-\[18px\] { line-height: 30px; }
+html[lang="ar"] .label { font-size: 14px; line-height: 22px; }
+html[lang="ar"] .leading-\[22px\], html[lang="ar"] .leading-\[21px\] { line-height: 26px; }
+html[lang="ar"] h1 { line-height: 1.35; }
+/* Mono suits Latin references; Arabic meta (dates, captions) reads better in the sans with tabular figures */
+html[lang="ar"] .meta { font-family: var(--font-sans); }
+/* English written by people keeps its own direction but lines up on the page's right edge */
+html[dir="rtl"] [dir="auto"] { text-align: right; }
 
 .rise { animation: rise 400ms var(--ease-out) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

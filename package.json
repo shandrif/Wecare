@@ -16,6 +16,7 @@
     "@anthropic-ai/sdk": "^1.18.0",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@vueuse/core": "^15.1.0",
     "hono": "^5.0.0",
     "lucide-vue-next": "^1.0.0",

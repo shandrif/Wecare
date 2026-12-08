@@ -24,18 +24,18 @@ export async function dashboard(env: Env) {
   const breaches = await env.DB.prepare(`SELECT COUNT(*) AS n FROM complaints c WHERE ${BREACH_SQL}`).first<{ n: number }>()
 
   // Repeated violations: the same topic group in the same department three or more times in 90 days
-  const { results: repeated } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, COALESCE(d.name, 'No department') AS department, COUNT(*) AS n
+  const { results: repeated } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, COALESCE(d.name, 'No department') AS department, MAX(d.name_ar) AS department_ar, COUNT(*) AS n
       FROM complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
       LEFT JOIN departments d ON d.id = c.department_id
       WHERE julianday('now') - julianday(c.created_at) <= 90
-      GROUP BY grp, department HAVING n >= 3 ORDER BY n DESC`).all<{ grp: string; department: string; n: number }>()
+      GROUP BY grp, department HAVING n >= 3 ORDER BY n DESC`).all<{ grp: string; department: string; department_ar: string | null; n: number }>()
 
-  const { results: cells } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, COALESCE(d.name, 'No department') AS department, COUNT(*) AS n,
+  const { results: cells } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, COALESCE(d.name, 'No department') AS department, MAX(d.name_ar) AS department_ar, COUNT(*) AS n,
         MAX(CASE c.risk_level WHEN 'critical' THEN 4 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END) AS worst
       FROM complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
       LEFT JOIN departments d ON d.id = c.department_id
       WHERE julianday('now') - julianday(c.created_at) <= 180
-      GROUP BY grp, department`).all<{ grp: string; department: string; n: number; worst: number }>()
+      GROUP BY grp, department`).all<{ grp: string; department: string; department_ar: string | null; n: number; worst: number }>()
 
   const { results: byStatus } = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM complaints GROUP BY status').all()
 
@@ -97,9 +97,9 @@ insightRoutes.post('/compliance/assistant', async (c) => {
   const user = requireRole(c, ['hr', 'compliance', 'admin'])
   const text = str((await c.req.json<{ text?: string }>()).text, 'Description', 10, 4000)
   const a = await analyze(c.env, text, null)
-  const topic = await c.env.DB.prepare('SELECT topic_name FROM labor_topics WHERE slug = ?').bind(a.category).first<{ topic_name: string }>()
+  const topic = await c.env.DB.prepare('SELECT topic_name, topic_name_ar FROM labor_topics WHERE slug = ?').bind(a.category).first<{ topic_name: string; topic_name_ar: string | null }>()
   await audit(c.env, user, 'assistant_used', 'assistant', null, { source: a.source })
-  return c.json({ ...a, category_name: topic?.topic_name })
+  return c.json({ ...a, category_name: topic?.topic_name, category_name_ar: topic?.topic_name_ar })
 })
 
 insightRoutes.get('/notifications', async (c) => {

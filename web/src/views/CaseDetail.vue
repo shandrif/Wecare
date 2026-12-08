@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pick, t, ts, intlLocale } from '../i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Download, Lock, Paperclip, RefreshCw } from 'lucide-vue-next'
@@ -60,14 +61,14 @@ const addFinding = () => act('finding', async () => {
 const saveStatus = () => act('status', async () => {
   await api('PATCH', `/complaints/${id}/status`, { status: statusForm.status, note: statusForm.note || undefined })
   statusForm.note = ''
-}, 'Status updated')
-const assign = (e: Event) => act('assign', () => api('PATCH', `/complaints/${id}/assign`, { investigator_id: Number((e.target as HTMLSelectElement).value) }), 'Investigator assigned')
+}, t('Status updated'))
+const assign = (e: Event) => act('assign', () => api('PATCH', `/complaints/${id}/assign`, { investigator_id: Number((e.target as HTMLSelectElement).value) }), t('Investigator assigned'))
 const saveRisk = () => act('risk', async () => {
   await api('POST', `/complaints/${id}/risk`, { score: riskForm.score, rationale: riskForm.rationale })
   riskForm.open = false
   riskForm.rationale = ''
-}, 'Risk updated')
-const reanalyze = () => act('reanalyze', () => api('POST', `/complaints/${id}/reanalyze`), 'Analysis refreshed')
+}, t('Risk updated'))
+const reanalyze = () => act('reanalyze', () => api('POST', `/complaints/${id}/reanalyze`), t('Analysis refreshed'))
 async function upload(e: Event) {
   const input = e.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
@@ -78,7 +79,7 @@ async function upload(e: Event) {
   })
 }
 async function revealIdentity() {
-  if (!confirm('Viewing who filed an anonymous complaint is recorded in the audit log. Continue?')) return
+  if (!confirm(t('Viewing who filed an anonymous complaint is recorded in the audit log. Continue?'))) return
   identity.value = (await api('GET', `/complaints/${id}/identity`)).identity
 }
 
@@ -93,102 +94,102 @@ onMounted(async () => {
 </script>
 
 <template>
-  <RouterLink to="/cases" class="btn-quiet h-8 px-2 -ml-2 mb-4"><ArrowLeft :size="16" :stroke-width="1.5" />Cases</RouterLink>
+  <RouterLink to="/cases" class="btn-quiet h-8 px-2 -ms-2 mb-4"><ArrowLeft :size="16" :stroke-width="1.5" class="rtl:-scale-x-100" />{{ t('Cases') }}</RouterLink>
   <p v-if="error" class="error">{{ error }}</p>
   <div v-else-if="c" class="rise">
     <div class="flex flex-wrap items-center gap-3">
       <RiskTick v-if="c.risk_level !== null || role !== 'investigator'" :level="c.risk_level" :score="c.risk_score" show-label />
-      <span class="docket text-ink-2">{{ c.id }}</span>
+      <bdi class="docket text-ink-2">{{ c.id }}</bdi>
       <StatusPill :status="c.status" />
       <span v-if="c.escalated_to" class="text-[12px] text-ink-2 px-2 h-6 inline-flex items-center rounded-[6px] border border-line-strong">
-        Escalated {{ fmtDate(c.escalated_at) }}
+        {{ t('Escalated {date}', { date: fmtDate(c.escalated_at) }) }}
       </span>
     </div>
-    <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ c.title }}</h1>
+    <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]" dir="auto">{{ c.title }}</h1>
     <div class="mt-2 text-[13px] text-ink-3">
-      {{ c.category_name }} · {{ c.department_name ?? 'No department' }} ·
-      {{ c.anonymous ? 'Anonymous reporter' : `${c.reporter?.name} (${c.reporter?.email})` }} ·
-      Filed {{ fmtDate(c.created_at) }}, {{ ageDays(c.created_at) }} days ago
+      {{ pick(c.category_name, c.category_name_ar) }} · {{ pick(c.department_name, c.department_name_ar) || t('No department') }} ·
+      <template v-if="c.anonymous">{{ t('Anonymous reporter') }}</template><template v-else><bdi>{{ c.reporter?.name }}</bdi> (<bdi>{{ c.reporter?.email }}</bdi>)</template> ·
+      {{ t('Filed {date}, {n} days ago', { date: fmtDate(c.created_at), n: ageDays(c.created_at) }) }}
     </div>
     <p v-if="notice" class="mt-3 text-[13px] text-ink-2" role="status">{{ notice }}</p>
 
     <div class="mt-8 grid xl:grid-cols-[minmax(0,1fr)_380px] gap-6">
       <div class="min-w-0 flex flex-col gap-6">
         <section class="card p-5 md:p-6">
-          <h2 class="text-[15px] font-medium">Complaint</h2>
-          <p class="mt-3 whitespace-pre-wrap leading-[22px] text-ink-2">{{ c.description }}</p>
+          <h2 class="text-[15px] font-medium">{{ t('Complaint') }}</h2>
+          <p class="mt-3 whitespace-pre-wrap leading-[22px] text-ink-2" dir="auto">{{ c.description }}</p>
         </section>
 
         <section class="card p-5 md:p-6">
-          <h2 class="text-[15px] font-medium">Conversation</h2>
-          <p class="mt-1 text-[13px] text-ink-3">The reporter sees messages. Internal notes stay with staff.</p>
+          <h2 class="text-[15px] font-medium">{{ t('Conversation') }}</h2>
+          <p class="mt-1 text-[13px] text-ink-3">{{ t('The reporter sees messages. Internal notes stay with staff.') }}</p>
           <div class="mt-4 flex flex-col gap-3">
-            <p v-if="!c.messages.length" class="text-[13px] text-ink-3">No messages yet</p>
+            <p v-if="!c.messages.length" class="text-[13px] text-ink-3">{{ t('No messages yet') }}</p>
             <div v-for="m in c.messages" :key="m.id" class="rounded-[10px] px-4 py-3"
               :class="m.internal ? 'bg-raised border border-dashed border-line-strong' : m.sender_role === 'reporter' ? 'bg-accent-soft' : 'border border-line'">
               <div class="flex flex-wrap items-center gap-2 text-[12px]">
                 <Lock v-if="m.internal" :size="12" :stroke-width="1.5" class="text-ink-3" />
-                <span class="font-medium">{{ m.sender_role === 'reporter' ? (c.anonymous ? 'Anonymous reporter' : c.reporter?.name) : m.sender_name }}</span>
-                <span class="text-ink-3">{{ m.internal ? 'Internal note' : SENDER_LABEL[m.sender_role] }}</span>
-                <span class="meta ml-auto">{{ fmtDateTime(m.created_at) }}</span>
+                <span class="font-medium">{{ m.sender_role === 'reporter' ? (c.anonymous ? t('Anonymous reporter') : c.reporter?.name) : m.sender_name }}</span>
+                <span class="text-ink-3">{{ t(m.internal ? 'Internal note' : SENDER_LABEL[m.sender_role]) }}</span>
+                <span class="meta ms-auto">{{ fmtDateTime(m.created_at) }}</span>
               </div>
-              <p class="mt-1 whitespace-pre-wrap leading-[21px]">{{ m.body }}</p>
+              <p class="mt-1 whitespace-pre-wrap leading-[21px]" dir="auto">{{ m.body }}</p>
             </div>
           </div>
           <form class="mt-4 flex flex-col gap-2" @submit.prevent="sendMessage">
             <textarea v-model="msg.body" class="textarea min-h-[88px]" maxlength="4000" required
-              :placeholder="msg.internal ? 'Internal note for staff' : 'Message to the reporter'" aria-label="Message" />
+              :placeholder="t(msg.internal ? 'Internal note for staff' : 'Message to the reporter')" :aria-label="t('Message')" />
             <div class="flex items-center justify-between gap-3">
-              <div class="inline-flex p-0.5 rounded-[8px] bg-raised text-[13px]" role="radiogroup" aria-label="Who sees this">
-                <button type="button" role="radio" :aria-checked="!msg.internal" class="h-7 px-3 rounded-[6px] transition-colors" :class="!msg.internal ? 'bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)] text-ink' : 'text-ink-2'" @click="msg.internal = false">To reporter</button>
-                <button type="button" role="radio" :aria-checked="msg.internal" class="h-7 px-3 rounded-[6px] transition-colors" :class="msg.internal ? 'bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)] text-ink' : 'text-ink-2'" @click="msg.internal = true">Internal note</button>
+              <div class="inline-flex p-0.5 rounded-[8px] bg-raised text-[13px]" role="radiogroup" :aria-label="t('Who sees this')">
+                <button type="button" role="radio" :aria-checked="!msg.internal" class="h-7 px-3 rounded-[6px] transition-colors" :class="!msg.internal ? 'bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)] text-ink' : 'text-ink-2'" @click="msg.internal = false">{{ t('To reporter') }}</button>
+                <button type="button" role="radio" :aria-checked="msg.internal" class="h-7 px-3 rounded-[6px] transition-colors" :class="msg.internal ? 'bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)] text-ink' : 'text-ink-2'" @click="msg.internal = true">{{ t('Internal note') }}</button>
               </div>
-              <button class="btn-primary" :disabled="busy === 'msg' || !msg.body.trim()">{{ msg.internal ? 'Add note' : 'Send' }}</button>
+              <button class="btn-primary" :disabled="busy === 'msg' || !msg.body.trim()">{{ t(msg.internal ? 'Add note' : 'Send') }}</button>
             </div>
           </form>
         </section>
 
         <section class="card p-5 md:p-6">
-          <h2 class="text-[15px] font-medium">Investigation</h2>
+          <h2 class="text-[15px] font-medium">{{ t('Investigation') }}</h2>
           <div class="mt-4 flex flex-col gap-3">
-            <p v-if="!c.investigations.length" class="text-[13px] text-ink-3">No findings recorded yet</p>
-            <div v-for="f in c.investigations" :key="f.id" class="border-l-2 pl-4 py-1" :class="f.kind === 'finding' ? 'border-accent' : 'border-line-strong'">
+            <p v-if="!c.investigations.length" class="text-[13px] text-ink-3">{{ t('No findings recorded yet') }}</p>
+            <div v-for="f in c.investigations" :key="f.id" class="border-s-2 ps-4 py-1" :class="f.kind === 'finding' ? 'border-accent' : 'border-line-strong'">
               <div class="flex flex-wrap gap-2 text-[12px]">
-                <span class="font-medium">{{ f.kind === 'finding' ? 'Finding' : 'Note' }}</span>
+                <span class="font-medium">{{ t(f.kind === 'finding' ? 'Finding' : 'Note') }}</span>
                 <span class="text-ink-3">{{ f.author_name }}</span>
-                <span class="meta ml-auto">{{ fmtDateTime(f.created_at) }}</span>
+                <span class="meta ms-auto">{{ fmtDateTime(f.created_at) }}</span>
               </div>
-              <p class="mt-1 whitespace-pre-wrap leading-[21px]">{{ f.body }}</p>
+              <p class="mt-1 whitespace-pre-wrap leading-[21px]" dir="auto">{{ f.body }}</p>
             </div>
           </div>
           <form class="mt-4 flex flex-col gap-2" @submit.prevent="addFinding">
-            <textarea v-model="finding.body" class="textarea min-h-[88px]" maxlength="8000" required placeholder="What did you find or do" aria-label="Finding or note" />
+            <textarea v-model="finding.body" class="textarea min-h-[88px]" maxlength="8000" required :placeholder="t('What did you find or do')" :aria-label="t('Finding or note')" />
             <div class="flex items-center justify-between gap-3">
-              <select v-model="finding.kind" class="input w-auto" aria-label="Type">
-                <option value="finding">Finding</option>
-                <option value="note">Investigation note</option>
+              <select v-model="finding.kind" class="input w-auto" :aria-label="t('Type')">
+                <option value="finding">{{ t('Finding') }}</option>
+                <option value="note">{{ t('Investigation note') }}</option>
               </select>
-              <button class="btn-primary" :disabled="busy === 'finding' || !finding.body.trim()">Record</button>
+              <button class="btn-primary" :disabled="busy === 'finding' || !finding.body.trim()">{{ t('Record') }}</button>
             </div>
           </form>
         </section>
 
         <section class="card p-5 md:p-6">
           <div class="flex items-center justify-between">
-            <h2 class="text-[15px] font-medium">Evidence and files</h2>
+            <h2 class="text-[15px] font-medium">{{ t('Evidence and files') }}</h2>
             <label class="btn-secondary h-8 cursor-pointer">
-              <Paperclip :size="16" :stroke-width="1.5" />Add investigation file
+              <Paperclip :size="16" :stroke-width="1.5" />{{ t('Add investigation file') }}
               <input type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4" multiple @change="upload" />
             </label>
           </div>
-          <p v-if="!c.attachments.length" class="mt-4 text-[13px] text-ink-3">No files</p>
+          <p v-if="!c.attachments.length" class="mt-4 text-[13px] text-ink-3">{{ t('No files') }}</p>
           <div class="mt-3 flex flex-col">
             <a v-for="f in c.attachments" :key="f.id" :href="`/api/complaints/${id}/attachments/${f.id}`"
               class="h-10 px-2 -mx-2 rounded-[8px] flex items-center gap-2.5 text-[13px] hover:bg-raised transition-colors">
               <Paperclip :size="16" :stroke-width="1.5" class="text-ink-3 shrink-0" />
-              <span class="truncate">{{ f.filename }}</span>
-              <span class="text-ink-3 whitespace-nowrap">{{ f.internal ? 'Staff only' : 'From reporter' }}</span>
-              <span class="meta ml-auto whitespace-nowrap">{{ fmtSize(f.size) }} · {{ fmtDate(f.created_at) }}</span>
+              <bdi class="truncate">{{ f.filename }}</bdi>
+              <span class="text-ink-3 whitespace-nowrap">{{ t(f.internal ? 'Staff only' : 'From reporter') }}</span>
+              <span class="meta ms-auto whitespace-nowrap">{{ fmtSize(f.size) }} · {{ fmtDate(f.created_at) }}</span>
               <Download :size="16" :stroke-width="1.5" class="text-ink-3 shrink-0" />
             </a>
           </div>
@@ -197,127 +198,127 @@ onMounted(async () => {
 
       <aside class="flex flex-col gap-4">
         <section v-if="canManage" class="card p-5">
-          <h2 class="text-[14px] font-medium">Case actions</h2>
+          <h2 class="text-[14px] font-medium">{{ t('Case actions') }}</h2>
           <form class="mt-3 flex flex-col gap-2" @submit.prevent="saveStatus">
-            <label class="label" for="status">Status</label>
+            <label class="label" for="status">{{ t('Status') }}</label>
             <select id="status" v-model="statusForm.status" class="input">
-              <option v-for="[s, label] in nextStatuses" :key="s" :value="s">{{ label }}</option>
+              <option v-for="[s, label] in nextStatuses" :key="s" :value="s">{{ t(label) }}</option>
             </select>
-            <input v-model="statusForm.note" class="input" maxlength="2000" placeholder="Note for the reporter, optional" aria-label="Status note" />
-            <button class="btn-secondary self-start" :disabled="busy === 'status' || statusForm.status === c.status">Update status</button>
+            <input v-model="statusForm.note" class="input" maxlength="2000" :placeholder="t('Note for the reporter, optional')" :aria-label="t('Status note')" />
+            <button class="btn-secondary self-start" :disabled="busy === 'status' || statusForm.status === c.status">{{ t('Update status') }}</button>
           </form>
           <div v-if="canAssign" class="mt-5 pt-4 border-t border-line">
-            <label class="label" for="assignee">Investigator</label>
+            <label class="label" for="assignee">{{ t('Investigator') }}</label>
             <select id="assignee" class="input" :value="c.assigned_to ?? ''" @change="assign">
-              <option value="" disabled>Choose an investigator</option>
+              <option value="" disabled>{{ t('Choose an investigator') }}</option>
               <option v-for="u in investigators" :key="u.id" :value="u.id">{{ u.name }}</option>
             </select>
-            <p v-if="!investigators.length" class="mt-1.5 text-[12px] text-ink-3">No investigators yet. An admin can add them under Users.</p>
+            <p v-if="!investigators.length" class="mt-1.5 text-[12px] text-ink-3">{{ t('No investigators yet. An admin can add them under Users.') }}</p>
           </div>
-          <div v-else class="mt-4 text-[13px] text-ink-2">Investigator: {{ c.assignee_name ?? 'Unassigned' }}</div>
+          <div v-else class="mt-4 text-[13px] text-ink-2">{{ t('Investigator: {name}', { name: c.assignee_name ?? t('Unassigned') }) }}</div>
         </section>
 
         <section v-if="role !== 'investigator'" class="card p-5">
           <div class="flex items-center justify-between">
-            <h2 class="text-[14px] font-medium">Risk assessment</h2>
-            <button v-if="canRisk && !riskForm.open" class="btn-quiet h-7 px-2 text-[13px]" @click="riskForm.open = true">Adjust</button>
+            <h2 class="text-[14px] font-medium">{{ t('Risk assessment') }}</h2>
+            <button v-if="canRisk && !riskForm.open" class="btn-quiet h-7 px-2 text-[13px]" @click="riskForm.open = true">{{ t('Adjust') }}</button>
           </div>
           <div v-if="c.risk_history.length" class="mt-3">
             <div class="flex items-baseline gap-2">
               <span class="text-[28px] leading-none font-medium tabular-nums">{{ c.risk_score }}</span>
-              <span class="text-ink-3">/ 10 · {{ c.risk_level }}</span>
+              <span class="text-ink-3"><span dir="ltr">/ 10</span> · {{ t(c.risk_level[0].toUpperCase() + c.risk_level.slice(1)) }}</span>
             </div>
-            <p class="mt-2 text-[13px] leading-[19px] text-ink-2">{{ c.risk_history[0].rationale }}</p>
-            <p class="meta mt-1">{{ c.risk_history[0].assessed_by_name ?? 'Compliance engine' }} · {{ fmtDateTime(c.risk_history[0].created_at) }}</p>
+            <p class="mt-2 text-[13px] leading-[19px] text-ink-2" dir="auto">{{ c.risk_history[0].rationale }}</p>
+            <p class="meta mt-1">{{ c.risk_history[0].assessed_by_name ?? t('Compliance engine') }} · {{ fmtDateTime(c.risk_history[0].created_at) }}</p>
             <details v-if="c.risk_history.length > 1" class="mt-3 text-[13px]">
-              <summary class="cursor-pointer text-ink-2">Earlier assessments</summary>
+              <summary class="cursor-pointer text-ink-2">{{ t('Earlier assessments') }}</summary>
               <div v-for="(r, i) in c.risk_history.slice(1)" :key="i" class="mt-2 text-ink-2">
-                <span class="font-mono tabular-nums">{{ r.score }}/10</span> · {{ r.assessed_by_name ?? 'Engine' }} · {{ fmtDate(r.created_at) }}
+                <span class="font-mono tabular-nums" dir="ltr">{{ r.score }}/10</span> · {{ r.assessed_by_name ?? t('Engine') }} · {{ fmtDate(r.created_at) }}
               </div>
             </details>
           </div>
-          <p v-else class="mt-3 text-[13px] text-ink-3">Scoring in progress</p>
+          <p v-else class="mt-3 text-[13px] text-ink-3">{{ t('Scoring in progress') }}</p>
           <form v-if="riskForm.open" class="mt-4 pt-4 border-t border-line flex flex-col gap-2" @submit.prevent="saveRisk">
-            <label class="label" for="score">Score: <span class="font-mono">{{ riskForm.score }}</span></label>
+            <label class="label" for="score">{{ t('Score:') }} <span class="font-mono">{{ riskForm.score }}</span></label>
             <input id="score" v-model.number="riskForm.score" type="range" min="1" max="10" class="accent-[#1f6b55]" />
-            <textarea v-model="riskForm.rationale" class="textarea min-h-[72px]" placeholder="Why this score" required minlength="5" aria-label="Rationale" />
+            <textarea v-model="riskForm.rationale" class="textarea min-h-[72px]" :placeholder="t('Why this score')" required minlength="5" :aria-label="t('Rationale')" />
             <div class="flex gap-2">
-              <button class="btn-primary" :disabled="busy === 'risk'">Save</button>
-              <button type="button" class="btn-quiet" @click="riskForm.open = false">Cancel</button>
+              <button class="btn-primary" :disabled="busy === 'risk'">{{ t('Save') }}</button>
+              <button type="button" class="btn-quiet" @click="riskForm.open = false">{{ t('Cancel') }}</button>
             </div>
           </form>
         </section>
 
         <section v-if="c.analysis" class="card p-5">
           <div class="flex items-center justify-between">
-            <h2 class="text-[14px] font-medium">{{ role === 'investigator' ? 'Investigation guidance' : 'Compliance analysis' }}</h2>
+            <h2 class="text-[14px] font-medium">{{ t(role === 'investigator' ? 'Investigation guidance' : 'Compliance analysis') }}</h2>
             <button v-if="canManage" class="btn-quiet h-7 px-2 text-[13px]" :disabled="busy === 'reanalyze'" @click="reanalyze">
-              <RefreshCw :size="14" :stroke-width="1.5" />Rerun
+              <RefreshCw :size="14" :stroke-width="1.5" />{{ t('Rerun') }}
             </button>
           </div>
-          <p class="meta mt-1">{{ c.analysis.source === 'claude' ? 'Classified by Claude' : 'Classified by keyword rules' }}</p>
+          <p class="meta mt-1">{{ t(c.analysis.source === 'claude' ? 'Classified by Claude' : 'Classified by keyword rules') }}</p>
           <template v-if="c.analysis.summary">
-            <p class="mt-3 text-[13px] leading-[19px]">{{ c.analysis.summary }}</p>
+            <p class="mt-3 text-[13px] leading-[19px]" dir="auto">{{ c.analysis.summary }}</p>
             <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[13px]">
-              <dt class="text-ink-3">Route to</dt><dd>{{ c.analysis.suggested_department }}</dd>
-              <dt class="text-ink-3">Escalation</dt><dd>{{ c.analysis.escalation }}</dd>
+              <dt class="text-ink-3">{{ t('Route to') }}</dt><dd>{{ ts(c.analysis.suggested_department) }}</dd>
+              <dt class="text-ink-3">{{ t('Escalation') }}</dt><dd>{{ ts(c.analysis.escalation) }}</dd>
             </dl>
             <div v-if="c.analysis.concerns.length" class="mt-3 flex flex-wrap gap-1.5">
-              <span v-for="x in c.analysis.concerns" :key="x" class="h-6 px-2 inline-flex items-center rounded-[6px] bg-raised text-[12px] text-ink-2">{{ x }}</span>
+              <span v-for="x in c.analysis.concerns" :key="x" class="h-6 px-2 inline-flex items-center rounded-[6px] bg-raised text-[12px] text-ink-2" dir="auto">{{ x }}</span>
             </div>
           </template>
-          <h3 class="mt-5 text-[13px] font-medium">Documents to collect</h3>
+          <h3 class="mt-5 text-[13px] font-medium">{{ t('Documents to collect') }}</h3>
           <ul class="mt-2 flex flex-col gap-1">
             <li v-for="d in c.analysis.required_documents" :key="d">
               <label class="flex items-start gap-2 text-[13px] cursor-pointer">
                 <input v-model="docs[d]" type="checkbox" class="mt-0.5 accent-[#1f6b55]" />
-                <span :class="docs[d] ? 'line-through text-ink-3' : ''">{{ d }}</span>
+                <span :class="docs[d] ? 'line-through text-ink-3' : ''" dir="auto">{{ d }}</span>
               </label>
             </li>
           </ul>
-          <h3 class="mt-5 text-[13px] font-medium">Suggested steps</h3>
+          <h3 class="mt-5 text-[13px] font-medium">{{ t('Suggested steps') }}</h3>
           <ol class="mt-2 flex flex-col gap-1">
             <li v-for="(s, i) in c.analysis.investigation_steps" :key="s">
               <label class="flex items-start gap-2 text-[13px] cursor-pointer">
                 <input v-model="stepsDone[s]" type="checkbox" class="mt-0.5 accent-[#1f6b55]" />
-                <span :class="stepsDone[s] ? 'line-through text-ink-3' : ''"><span class="meta mr-1">{{ Number(i) + 1 }}</span>{{ s }}</span>
+                <span :class="stepsDone[s] ? 'line-through text-ink-3' : ''" dir="auto"><span class="meta me-1">{{ Number(i) + 1 }}</span>{{ s }}</span>
               </label>
             </li>
           </ol>
-          <p class="mt-3 text-[12px] text-ink-3">Checklists are a working aid and are not saved. Record what you did under Investigation.</p>
+          <p class="mt-3 text-[12px] text-ink-3">{{ t('Checklists are a working aid and are not saved. Record what you did under Investigation.') }}</p>
         </section>
 
         <section v-if="c.topics.length" class="card p-5">
-          <h2 class="text-[14px] font-medium">Labor law mapping</h2>
-          <div v-for="t in c.topics" :key="t.slug" class="mt-3 pt-3 border-t border-line first-of-type:border-t-0 first-of-type:pt-0">
+          <h2 class="text-[14px] font-medium">{{ t('Labor law mapping') }}</h2>
+          <div v-for="tp in c.topics" :key="tp.slug" class="mt-3 pt-3 border-t border-line first-of-type:border-t-0 first-of-type:pt-0">
             <div class="flex items-center gap-2">
-              <RiskTick :level="t.risk_level" />
-              <span class="text-[13px] font-medium">{{ t.topic_name }}</span>
+              <RiskTick :level="tp.risk_level" />
+              <span class="text-[13px] font-medium">{{ pick(tp.topic_name, tp.topic_name_ar) }}</span>
             </div>
-            <p class="mt-1 text-[13px] text-ink-2">{{ t.summary }}</p>
-            <p v-if="t.legal_reference" class="mt-1.5 text-[12px] text-ink-3">{{ t.legal_reference }}</p>
+            <p class="mt-1 text-[13px] text-ink-2" dir="auto">{{ tp.summary }}</p>
+            <p v-if="tp.legal_reference" class="mt-1.5 text-[12px] text-ink-3" dir="auto">{{ tp.legal_reference }}</p>
           </div>
-          <p v-if="c.topics[0].legal_reference !== undefined" class="mt-4 text-[12px] text-ink-3">References are a starting point for review, not legal advice. Confirm them against the current official text.</p>
+          <p v-if="c.topics[0].legal_reference !== undefined" class="mt-4 text-[12px] text-ink-3">{{ t('References are a starting point for review, not legal advice. Confirm them against the current official text.') }}</p>
         </section>
 
         <section class="card p-5">
-          <h2 class="text-[14px] font-medium">Timeline</h2>
-          <ol class="mt-4 relative border-l border-line ml-1">
-            <li v-for="(e, i) in c.events" :key="i" class="pl-4 pb-3 last:pb-0 relative">
-              <span class="absolute -left-[4px] top-[6px] size-[7px] rounded-full" :class="e.visible ? 'bg-ink-3' : 'bg-card border border-ink-3'" />
-              <div class="text-[13px]">{{ e.status ? STATUS_LABEL[e.status] : e.note }}</div>
-              <div v-if="e.status && e.note && e.note !== STATUS_LABEL[e.status]" class="text-[12px] text-ink-2">{{ e.note }}</div>
-              <div class="meta">{{ fmtDateTime(e.created_at) }}<template v-if="!e.visible"> · staff only</template></div>
+          <h2 class="text-[14px] font-medium">{{ t('Timeline') }}</h2>
+          <ol class="mt-4 relative border-s border-line ms-1">
+            <li v-for="(e, i) in c.events" :key="i" class="ps-4 pb-3 last:pb-0 relative">
+              <span class="absolute -start-[4px] top-[6px] size-[7px] rounded-full" :class="e.visible ? 'bg-ink-3' : 'bg-card border border-ink-3'" />
+              <div class="text-[13px]">{{ e.status ? t(STATUS_LABEL[e.status]) : ts(e.note) }}</div>
+              <div v-if="e.status && e.note && e.note !== STATUS_LABEL[e.status]" class="text-[12px] text-ink-2">{{ ts(e.note) }}</div>
+              <div class="meta">{{ fmtDateTime(e.created_at) }}<template v-if="!e.visible"> · {{ t('staff only') }}</template></div>
             </li>
           </ol>
         </section>
 
         <section v-if="role === 'admin' && c.anonymous" class="card p-5">
-          <h2 class="text-[14px] font-medium">Reporter identity</h2>
-          <p v-if="identity === undefined" class="mt-1 text-[13px] text-ink-2">Only stored when identity mapping was on and the reporter was signed in.</p>
-          <p v-else-if="identity === null" class="mt-2 text-[13px] text-ink-2">No identity is stored for this complaint</p>
-          <p v-else class="mt-2 text-[13px]">{{ identity.name }} · {{ identity.email }}</p>
-          <button v-if="identity === undefined" class="btn-secondary mt-3" @click="revealIdentity">Check identity</button>
+          <h2 class="text-[14px] font-medium">{{ t('Reporter identity') }}</h2>
+          <p v-if="identity === undefined" class="mt-1 text-[13px] text-ink-2">{{ t('Only stored when identity mapping was on and the reporter was signed in.') }}</p>
+          <p v-else-if="identity === null" class="mt-2 text-[13px] text-ink-2">{{ t('No identity is stored for this complaint') }}</p>
+          <p v-else class="mt-2 text-[13px]"><bdi>{{ identity.name }}</bdi> · <bdi>{{ identity.email }}</bdi></p>
+          <button v-if="identity === undefined" class="btn-secondary mt-3" @click="revealIdentity">{{ t('Check identity') }}</button>
         </section>
       </aside>
     </div>

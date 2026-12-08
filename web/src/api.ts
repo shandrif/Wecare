@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { intlLocale, ts } from './i18n'
 
 export type Role = 'employee' | 'investigator' | 'hr' | 'compliance' | 'admin'
 export interface User { id: number; email: string; name: string; role: Role; department_id: number | null; must_change_password: number }
@@ -14,7 +15,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   else if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json' }
   const res = await fetch(`/api${path}`, { method, headers, body: payload, credentials: 'same-origin' })
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? 'Something went wrong. Try again')
+  if (!res.ok) throw new ApiError(res.status, ts(data?.error ?? 'Something went wrong. Try again'))
   return data as T
 }
 
@@ -50,12 +51,12 @@ export function parseUtc(s: string): Date { return new Date(s.replace(' ', 'T') 
 
 export function fmtDate(s: string | null | undefined): string {
   if (!s) return ''
-  return parseUtc(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return parseUtc(s).toLocaleDateString(intlLocale.value, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function fmtDateTime(s: string | null | undefined): string {
   if (!s) return ''
-  return parseUtc(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return parseUtc(s).toLocaleString(intlLocale.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export function ageDays(s: string): number {
