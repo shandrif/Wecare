@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { t } from '../i18n'
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { FileSearch, Lock, MessagesSquare } from 'lucide-vue-next'
+import { FileSearch, Lock, MessagesSquare, Pause, Play } from 'lucide-vue-next'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReceiptSlip from '../components/ReceiptSlip.vue'
 
@@ -12,13 +12,38 @@ const steps = [
   { label: 'Investigation', when: '4 Dec, 10:05' },
 ]
 
-// Silent loop. Left on its poster frame for people who ask for reduced motion.
+// Silent loop with a pause button. Battery and data savers can block autoplay,
+// so it tries again on the first tap and when the page comes back into view.
 const video = ref<HTMLVideoElement | null>(null)
-onMounted(() => {
+const playing = ref(false)
+const stopped = ref(false) // the visitor pressed pause
+const start = () => {
   const v = video.value
-  if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!v || stopped.value || !v.paused) return
   v.muted = true
   v.play().catch(() => {})
+}
+const onVisible = () => { if (!document.hidden) start() }
+const toggle = () => {
+  const v = video.value
+  if (!v) return
+  stopped.value = !v.paused
+  if (v.paused) start()
+  else v.pause()
+}
+onMounted(() => {
+  const v = video.value
+  if (!v) return
+  v.setAttribute('muted', '')
+  v.addEventListener('play', () => (playing.value = true))
+  v.addEventListener('pause', () => (playing.value = false))
+  start()
+  document.addEventListener('pointerdown', start, { once: true, passive: true })
+  document.addEventListener('visibilitychange', onVisible)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', start)
+  document.removeEventListener('visibilitychange', onVisible)
 })
 </script>
 
@@ -33,12 +58,19 @@ onMounted(() => {
         src="/media/hero-7e3a3238.mp4"
         poster="/media/hero-poster.jpg"
         muted
+        autoplay
         loop
         playsinline
+        disablepictureinpicture
+        disableremoteplayback
         preload="auto"
         aria-hidden="true"
         tabindex="-1"
       />
+      <button type="button" class="absolute top-3 end-3 z-10 size-9 rounded-full bg-[#1d1b17]/45 text-white grid place-items-center hover:bg-[#1d1b17]/65 transition-colors"
+        :aria-label="t(playing ? 'Pause video' : 'Play video')" @click="toggle">
+        <Pause v-if="playing" :size="16" :stroke-width="1.5" /><Play v-else :size="16" :stroke-width="1.5" />
+      </button>
       <div class="hidden md:block absolute inset-0 -z-10 bg-[#1d1b17]/15" />
       <div class="hidden md:block absolute inset-x-0 bottom-0 h-[60%] -z-10 bg-linear-to-t from-[#1d1b17]/95 via-[#1d1b17]/60 to-transparent" />
 

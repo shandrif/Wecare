@@ -713,4 +713,6 @@ export const AR: Record<string, string> = {
   'Not given': 'غير مذكور',
   'Sign out of this report': 'الخروج من هذا البلاغ',
   'Enter a valid mobile number': 'أدخل رقم جوال صحيحًا',
+  'Pause video': 'إيقاف الفيديو مؤقتًا',
+  'Play video': 'تشغيل الفيديو',
 }
