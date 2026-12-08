@@ -20,8 +20,8 @@ const pinGrouped = computed(() => `${props.pin.slice(0, 4)} ${props.pin.slice(4)
     </div>
     <!-- perforation -->
     <div class="relative h-0 border-t border-dashed border-line-strong mx-4">
-      <span class="absolute -start-[26px] -top-[10px] size-5 rounded-full bg-page border border-line" />
-      <span class="absolute -end-[26px] -top-[10px] size-5 rounded-full bg-page border border-line" />
+      <span v-if="!preview" class="absolute -start-[26px] -top-[10px] size-5 rounded-full bg-page border border-line" />
+      <span v-if="!preview" class="absolute -end-[26px] -top-[10px] size-5 rounded-full bg-page border border-line" />
     </div>
     <div class="px-6 pt-4 pb-5 grid grid-cols-2 gap-4">
       <div>
