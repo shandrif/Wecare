@@ -22,7 +22,7 @@
   "triggers": { "crons": ["15 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
-    "APP_URL": "https://wecare.magictales64.workers.dev",
+    "APP_URL": "https://wecare.hmreport.com",
     "EMAIL_FROM": "",
     "GEMINI_MODEL": "gemini-2.5-flash"
   }
