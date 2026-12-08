@@ -35,7 +35,7 @@ Employees never receive risk scores, analysis, legal references, internal notes 
 
 - Every complaint asks for the reporter's full name, employee ID and store. The form tells them these are confidential.
 - The case team (HR, compliance, super admins and the assigned investigator) sees the name, employee ID and store on the case, so they can contact the employee. Store staff, area managers and regional ops managers have no access to the app's cases.
-- Employees without an account report from the public page. They get a reference (`WC-XXXXXXXX`) and an 8-digit PIN to follow the case. The PIN is stored hashed (PBKDF2). After 5 wrong PINs, the reference locks for 15 minutes. The tracking view never shows the reporter's identity.
+- Employees without an account report from the public page. They get a reference (`WC-XXXXXXXX`) and follow the case on the Track page with that reference and their employee ID. After 5 wrong attempts, the reference locks for 15 minutes. Complaints filed while signed in do not open on the Track page. The tracking view never shows the reporter's identity.
 - `migrations/0004_stores.sql` loads the 106 stores from the operations structure, each with its city, region, area manager and regional ops manager. Stores run directly by a regional ops manager list that manager as the area manager.
 - Super admins add, edit and close stores under **Stores**. A closed store drops out of the complaint form but keeps its history.
 - The dashboard shows where complaints concentrate by regional ops manager, area manager or department, a compliance table per area manager grouped by regional ops manager, the stores with the most complaints, and repeated issues by store. Cases can be filtered by regional ops manager, area manager and store.

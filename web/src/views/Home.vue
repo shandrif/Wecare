@@ -81,7 +81,7 @@ onMounted(() => {
         </div>
 
         <div class="md:bg-page md:rounded-[20px] md:p-4 md:border md:border-line">
-          <ReceiptSlip id="WC-7K2M9QXA" pin="48210937" preview />
+          <ReceiptSlip id="WC-7K2M9QXA" preview />
           <div class="card mt-3 px-6 py-4">
             <div class="text-[12px] text-ink-3 mb-3">{{ t('Progress you can follow') }}</div>
             <ol class="relative">

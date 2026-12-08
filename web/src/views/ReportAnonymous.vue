@@ -11,16 +11,16 @@ import ReceiptSlip from '../components/ReceiptSlip.vue'
 
 const busy = ref(false)
 const error = ref('')
-const receipt = ref<{ id: string; pin: string } | null>(null)
+const receipt = ref<{ id: string } | null>(null)
 const failedUploads = ref<string[]>([])
 
 async function submit(payload: ComplaintPayload, files: File[]) {
   error.value = ''
   busy.value = true
   try {
-    const r = await api<{ id: string; pin: string }>('POST', '/complaints/anonymous', payload)
+    const r = await api<{ id: string }>('POST', '/complaints/anonymous', payload)
     if (files.length) {
-      await api('POST', '/track/login', { id: r.id, pin: r.pin })
+      await api('POST', '/track/login', { id: r.id, employee_no: payload.employee_no })
       failedUploads.value = await uploadAll('/track/attachments', files)
       await api('POST', '/track/logout')
     }
@@ -39,8 +39,8 @@ async function submit(payload: ComplaintPayload, files: File[]) {
     <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1100px] mx-auto">
       <div v-if="receipt" class="max-w-[520px] mx-auto rise">
         <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Your complaint was received') }}</h1>
-        <p class="mt-2 text-ink-2 leading-[22px]">{{ t('Write down the reference and PIN or take a screenshot. They are the only way back to this complaint, and we cannot recover the PIN.') }}</p>
-        <div class="mt-6"><ReceiptSlip :id="receipt.id" :pin="receipt.pin" /></div>
+        <p class="mt-2 text-ink-2 leading-[22px]">{{ t('Write down the reference or take a screenshot. You need it with your employee ID to follow this complaint.') }}</p>
+        <div class="mt-6"><ReceiptSlip :id="receipt.id" /></div>
         <div v-if="failedUploads.length" class="mt-4 p-3 rounded-[8px] bg-raised text-[13px]">
           <div class="font-medium">{{ t('Some files were not attached') }}</div>
           <div v-for="f in failedUploads" :key="f" class="text-ink-2">{{ f }}</div>
@@ -55,7 +55,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
       <div v-else class="grid md:grid-cols-[minmax(0,1fr)_300px] gap-10 md:gap-16">
         <div class="rise">
           <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Report without an account') }}</h1>
-          <p class="mt-2 text-ink-2">{{ t('No sign-in needed. You get a reference and PIN to follow your complaint.') }}</p>
+          <p class="mt-2 text-ink-2">{{ t('No sign-in needed. You get a reference number to follow your complaint.') }}</p>
           <div class="mt-8"><ComplaintForm :busy="busy" :error="error" @submit="submit" /></div>
         </div>
         <aside class="md:pt-14">
@@ -66,7 +66,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
               <li>{{ t('Only the team handling your complaint sees your name and employee ID') }}</li>
               <li>{{ t('Your store, area manager and regional manager never see who filed') }}</li>
               <li>{{ t('Your store is used to show HR where problems come from') }}</li>
-              <li>{{ t('Keep your PIN private. Anyone with it can read the replies') }}</li>
+              <li>{{ t('Keep your reference private. With your employee ID it opens the replies') }}</li>
             </ul>
           </div>
         </aside>

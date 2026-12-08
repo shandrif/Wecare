@@ -51,25 +51,15 @@ export class HttpError extends Error {
   }
 }
 
-// ---------- ids, PINs, tokens ----------
+// ---------- ids and tokens ----------
 
 const ID_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 function randomFrom(alphabet: string, length: number): string {
   const bytes = crypto.getRandomValues(new Uint8Array(length))
-  // alphabet lengths used here are small enough that modulo bias is negligible for ids;
-  // PINs use rejection sampling below
+  // alphabet lengths used here are small enough that modulo bias is negligible for ids
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')
 }
 export const newComplaintId = () => `WC-${randomFrom(ID_ALPHABET, 8)}`
-
-export function newPin(): string {
-  let pin = ''
-  while (pin.length < 8) {
-    const [b] = crypto.getRandomValues(new Uint8Array(1))
-    if (b < 250) pin += String(b % 10)
-  }
-  return pin
-}
 
 export function newToken(): string {
   return b64url(crypto.getRandomValues(new Uint8Array(32)))

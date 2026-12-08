@@ -4,8 +4,8 @@ import { analyze } from './engine'
 import { requireRole, requireUser } from './auth'
 import {
   type AppEnv, type Ctx, type Env, type Role, type Status, type User, HttpError, OPEN_STATUSES, STAFF_ROLES, STATUSES,
-  actorOf, addEvent, audit, clientKey, hashSecret, newComplaintId, newPin, newToken, notify, rateLimit,
-  riskLevel, str, usersWithRole, verifySecret,
+  actorOf, addEvent, audit, clientKey, newComplaintId, newToken, notify, rateLimit,
+  riskLevel, str, usersWithRole,
 } from './lib'
 
 // ---------- shared ----------
@@ -102,8 +102,8 @@ async function createComplaint(
   c: Ctx,
   body: Record<string, unknown>,
   reporter: User | null,
-): Promise<{ id: string; pin?: string }> {
-  // Filed from the public page: no account, followed with a reference and PIN
+): Promise<{ id: string }> {
+  // Filed from the public page: no account. Followed with the reference and the reporter's employee ID
   const anonymous = !reporter
   const env = c.env
   const title = str(body.title, 'Title', 4, 160)
@@ -117,16 +117,15 @@ async function createComplaint(
   if (!/^[A-Za-z0-9-]+$/.test(employeeNo)) throw new HttpError(400, 'Employee ID can use letters, numbers and dashes')
 
   const id = newComplaintId()
-  const pin = anonymous ? newPin() : undefined
   await env.DB.prepare(
     `INSERT INTO complaints (id, title, description, category, department_id, anonymous, reporter_id, pin_hash, store_id, reporter_name, reporter_employee_no)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, title, description, category, departmentId, anonymous ? 1 : 0, reporter?.id ?? null,
-    pin ? await hashSecret(pin) : null, storeId, reporterName, employeeNo).run()
+    null, storeId, reporterName, employeeNo).run()
   await addEvent(env, id, 'created', { status: 'submitted', note: 'Complaint received' })
   await audit(env, actorOf(reporter), 'complaint_created', 'complaint', id, { without_account: anonymous })
   c.executionCtx.waitUntil(runAnalysis(env, id).catch((e) => console.error('analysis failed', id, e)))
-  return { id, pin }
+  return { id }
 }
 
 // ---------- evidence files ----------
@@ -264,17 +263,19 @@ publicRoutes.post('/complaints/anonymous', async (c) => {
 const TRACK_COOKIE = 'wc_track'
 
 publicRoutes.post('/track/login', async (c) => {
-  const body = await c.req.json<{ id?: string; pin?: string }>()
+  const body = await c.req.json<{ id?: string; employee_no?: string }>()
   const id = str(body.id, 'Complaint ID', 4, 20).toUpperCase()
-  const pin = str(body.pin, 'PIN', 4, 20).replace(/\s/g, '')
+  const employeeNo = str(body.employee_no, 'Employee ID', 1, 40)
   await rateLimit(c.env, `track-ip:${await clientKey(c)}`, 20, 900)
   const failKey = `track-fail:${id}`
   if (Number((await c.env.KV.get(failKey)) ?? 0) >= 5) throw new HttpError(429, 'Too many attempts for this complaint. Try again in 15 minutes')
 
-  const row = await c.env.DB.prepare('SELECT pin_hash FROM complaints WHERE id = ?').bind(id).first<{ pin_hash: string | null }>()
-  if (!row?.pin_hash || !(await verifySecret(pin, row.pin_hash))) {
+  // Only complaints filed without an account open this way; signed-in employees use My complaints
+  const row = await c.env.DB.prepare('SELECT reporter_employee_no FROM complaints WHERE id = ? AND anonymous = 1')
+    .bind(id).first<{ reporter_employee_no: string | null }>()
+  if (!row?.reporter_employee_no || row.reporter_employee_no.toUpperCase() !== employeeNo.toUpperCase()) {
     await c.env.KV.put(failKey, String(Number((await c.env.KV.get(failKey)) ?? 0) + 1), { expirationTtl: 900 })
-    throw new HttpError(401, 'Complaint ID or PIN is incorrect')
+    throw new HttpError(401, 'Reference or employee ID is incorrect')
   }
   const token = newToken()
   await c.env.KV.put(`track:${token}`, id, { expirationTtl: 7200 })
@@ -293,7 +294,7 @@ publicRoutes.post('/track/logout', async (c) => {
 publicRoutes.route('/track', reporterRoutes(async (c) => {
   const token = getCookie(c, TRACK_COOKIE)
   const id = token ? await c.env.KV.get(`track:${token}`) : null
-  if (!id) throw new HttpError(401, 'Enter your complaint ID and PIN')
+  if (!id) throw new HttpError(401, 'Enter your complaint reference and employee ID')
   return { id, actor: { id: null, role: 'anonymous' } }
 }))
 

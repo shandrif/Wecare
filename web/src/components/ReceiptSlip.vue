@@ -1,10 +1,8 @@
-<!-- The anonymous receipt: complaint reference and PIN, set like a stamped claim slip -->
+<!-- The receipt for a complaint filed without an account: its reference, set like a stamped claim slip -->
 <script setup lang="ts">
-import { computed } from 'vue'
 import { t } from '../i18n'
 
-const props = defineProps<{ id: string; pin: string; preview?: boolean }>()
-const pinGrouped = computed(() => `${props.pin.slice(0, 4)} ${props.pin.slice(4)}`)
+defineProps<{ id: string; preview?: boolean }>()
 </script>
 
 <template>
@@ -23,14 +21,8 @@ const pinGrouped = computed(() => `${props.pin.slice(0, 4)} ${props.pin.slice(4)
       <span v-if="!preview" class="absolute -start-[26px] -top-[10px] size-5 rounded-full bg-page border border-line" />
       <span v-if="!preview" class="absolute -end-[26px] -top-[10px] size-5 rounded-full bg-page border border-line" />
     </div>
-    <div class="px-6 pt-4 pb-5 grid grid-cols-2 gap-4">
-      <div>
-        <div class="text-[12px] text-ink-3">{{ t('Tracking PIN') }}</div>
-        <div class="font-mono text-[22px] leading-[28px] tracking-[0.12em] mt-1 select-all whitespace-nowrap" dir="ltr">{{ pinGrouped }}</div>
-      </div>
-      <div class="text-[13px] leading-[18px] text-ink-2 self-end">
-        {{ t('Use both on the Track page to read replies and add evidence') }}
-      </div>
+    <div class="px-6 pt-4 pb-5 text-[13px] leading-[19px] text-ink-2">
+      {{ t('To follow it, enter this reference and your employee ID on the Track page') }}
     </div>
   </div>
 </template>

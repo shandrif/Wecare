@@ -7,7 +7,7 @@ import ReporterCase from '../components/ReporterCase.vue'
 
 const signedIn = ref<boolean | null>(null)
 const id = ref('')
-const pin = ref('')
+const employeeNo = ref('')
 const error = ref('')
 
 onMounted(async () => {
@@ -17,7 +17,7 @@ onMounted(async () => {
 async function submit() {
   error.value = ''
   try {
-    await api('POST', '/track/login', { id: id.value.trim(), pin: pin.value })
+    await api('POST', '/track/login', { id: id.value.trim(), employee_no: employeeNo.value.trim() })
     signedIn.value = true
   } catch (e) {
     error.value = (e as Error).message
@@ -27,7 +27,7 @@ async function submit() {
 async function leave() {
   await api('POST', '/track/logout')
   signedIn.value = false
-  pin.value = ''
+  employeeNo.value = ''
 }
 </script>
 
@@ -41,15 +41,15 @@ async function leave() {
       <div v-else-if="signedIn === false" class="flex justify-center py-6 md:py-10">
         <form class="w-full max-w-[380px] rise" @submit.prevent="submit">
           <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Track a report') }}</h1>
-          <p class="mt-2 text-ink-2">{{ t('Enter the reference and PIN from your receipt') }}</p>
+          <p class="mt-2 text-ink-2">{{ t('Enter the reference from your receipt and your employee ID') }}</p>
           <div class="mt-8 flex flex-col gap-4">
             <div>
               <label class="label" for="ref">{{ t('Complaint reference') }}</label>
               <input id="ref" v-model="id" class="input h-10 font-mono uppercase tracking-[0.04em]" placeholder="WC-XXXXXXXX" dir="ltr" autocomplete="off" required />
             </div>
             <div>
-              <label class="label" for="pin">{{ t('Tracking PIN') }}</label>
-              <input id="pin" v-model="pin" class="input h-10 font-mono tracking-[0.12em]" inputmode="numeric" dir="ltr" autocomplete="off" type="password" required />
+              <label class="label" for="emp">{{ t('Employee ID') }}</label>
+              <input id="emp" v-model="employeeNo" class="input h-10 font-mono" dir="ltr" autocomplete="off" required />
             </div>
             <p v-if="error" class="error" role="alert">{{ error }}</p>
             <button class="btn-primary h-10 mt-2">{{ t('Open report') }}</button>

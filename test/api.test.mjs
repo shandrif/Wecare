@@ -135,21 +135,21 @@ test('grievance workflow', async (t) => {
     assert.equal(dl.headers.get('content-type'), 'image/png')
   })
 
-  await t.test('complaints without an account track by PIN, and the case team sees who filed', async () => {
+  await t.test('complaints without an account track by reference and employee ID, and the case team sees who filed', async () => {
     const anon = new Client()
     const r = await anon.req('POST', '/api/complaints/anonymous', {
       ...who, store_id: meta.data.stores.find((x) => x.code === 'B47').id, title: 'Salary paid late again', category: 'wages', department_id: 2,
       description: 'Our salary has been delayed by three weeks for the last two months and nobody explains why.',
     })
     assert.equal(r.status, 201)
-    assert.match(r.data.pin, /^\d{8}$/)
+    assert.equal('pin' in r.data, false, 'no PIN is issued')
     const row = JSON.parse(d1(`SELECT reporter_id, anonymous FROM complaints WHERE id = '${r.data.id}'`))[0].results[0]
     assert.deepEqual(row, { reporter_id: null, anonymous: 1 })
     const auditRow = JSON.parse(d1(`SELECT actor_id FROM audit_logs WHERE entity_id = '${r.data.id}' AND action = 'complaint_created'`))[0].results[0]
     assert.equal(auditRow.actor_id, null)
 
     const tracker = new Client()
-    assert.equal((await tracker.req('POST', '/api/track/login', { id: r.data.id, pin: r.data.pin })).status, 200)
+    assert.equal((await tracker.req('POST', '/api/track/login', { id: r.data.id, employee_no: 'e-1042' })).status, 200, 'employee ID matches in any case')
     const view = await tracker.req('GET', '/api/track')
     assert.equal(view.data.title, 'Salary paid late again')
     assert.equal('risk_level' in view.data, false)
@@ -162,9 +162,10 @@ test('grievance workflow', async (t) => {
     assert.equal(hv.regional_manager, 'Mohamed Mehrez')
     assert.equal('reporter_name' in view.data || 'employee_no' in view.data, false, 'the tracking view does not echo identity')
 
+    assert.equal((await new Client().req('POST', '/api/track/login', { id: caseId, employee_no: 'E-1042' })).status, 401, 'signed-in complaints do not open on the Track page')
     const guesser = new Client()
-    for (let i = 0; i < 5; i++) assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, pin: '00000000' })).status, 401)
-    assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, pin: r.data.pin })).status, 429, 'locked after 5 wrong PINs')
+    for (let i = 0; i < 5; i++) assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, employee_no: 'E-9999' })).status, 401)
+    assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, employee_no: 'E-1042' })).status, 429, 'locked after 5 wrong employee IDs')
   })
 
   await t.test('name, employee ID and store are required', async () => {
