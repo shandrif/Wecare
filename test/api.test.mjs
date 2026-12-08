@@ -1,0 +1,190 @@
+// End-to-end API checks against a running local Worker:
+//   npx wrangler dev --port 8787   (in another terminal)
+//   npm test
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:8787'
+const run = Date.now().toString(36)
+
+function d1(sql) {
+  return execFileSync('npx', ['wrangler', 'd1', 'execute', 'wecare-db', '--local', '--json', '--command', sql], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+}
+
+class Client {
+  cookies = new Map()
+  async req(method, path, body, { raw = false, headers = {} } = {}) {
+    const h = { 'x-wecare': '1', ...headers }
+    if (this.cookies.size) h.cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ')
+    let payload
+    if (body instanceof FormData) payload = body
+    else if (body !== undefined) { payload = JSON.stringify(body); h['content-type'] = 'application/json' }
+    const res = await fetch(BASE + path, { method, headers: h, body: payload })
+    for (const c of res.headers.getSetCookie()) {
+      const [pair] = c.split(';')
+      const [k, v] = pair.split('=')
+      if (v) this.cookies.set(k, v); else this.cookies.delete(k)
+    }
+    if (raw) return res
+    const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text()
+    return { status: res.status, data }
+  }
+}
+
+async function login(email, password) {
+  const c = new Client()
+  const r = await c.req('POST', '/api/auth/login', { email, password })
+  assert.equal(r.status, 200, `login ${email}: ${JSON.stringify(r.data)}`)
+  return c
+}
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+test('grievance workflow', async (t) => {
+  const out = execFileSync('node', ['scripts/create-admin.mjs', `admin-${run}@example.com`, 'Test Admin'], { encoding: 'utf8' })
+  const adminPw = out.match(/password: (\S+)/)[1]
+  const admin = await login(`admin-${run}@example.com`, adminPw)
+  const pw = 'Passw0rd-long-enough'
+  const ids = {}
+  for (const role of ['employee', 'investigator', 'hr', 'compliance']) {
+    const r = await admin.req('POST', '/api/admin/users', { email: `${role}-${run}@example.com`, name: `Test ${role}`, role, password: pw, department_id: 3 })
+    assert.equal(r.status, 201)
+    ids[role] = r.data.id
+  }
+  const employee = await login(`employee-${run}@example.com`, pw)
+  const hr = await login(`hr-${run}@example.com`, pw)
+  const investigator = await login(`investigator-${run}@example.com`, pw)
+  const compliance = await login(`compliance-${run}@example.com`, pw)
+
+  await t.test('mutations without the X-WeCare header are refused', async () => {
+    const res = await fetch(`${BASE}/api/auth/login`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })
+    assert.equal(res.status, 403)
+  })
+
+  let caseId
+  await t.test('employee files a complaint and the engine scores it', async () => {
+    const r = await employee.req('POST', '/api/my', {
+      title: 'Manager comments in meetings', category: 'management-conduct', department_id: 3,
+      description: 'My supervisor keeps making comments about my body and touched my shoulder after I asked him to stop. It happens weekly.',
+    })
+    assert.equal(r.status, 201)
+    caseId = r.data.id
+    assert.match(caseId, /^WC-[2-9A-Z]{8}$/)
+    let view
+    for (let i = 0; i < 20; i++) {
+      view = (await hr.req('GET', `/api/complaints/${caseId}`)).data
+      if (view.analysis) break
+      await wait(250)
+    }
+    assert.equal(view.analysis.source, 'rules')
+    assert.equal(view.risk_level, 'critical', 'harassment wording outranks the chosen category')
+    assert.ok(view.topics.some((x) => x.slug === 'harassment'))
+    assert.equal(view.topics[0].legal_reference, undefined, 'HR does not see legal references')
+    const cv = (await compliance.req('GET', `/api/complaints/${caseId}`)).data
+    assert.ok(cv.topics.some((x) => x.legal_reference), 'compliance sees legal references')
+    assert.equal(cv.escalated_to, 'compliance_head', 'critical cases escalate immediately')
+  })
+
+  await t.test('employee view hides risk, analysis and internal notes', async () => {
+    await hr.req('POST', `/api/complaints/${caseId}/messages`, { body: 'Internal: check CCTV', internal: true })
+    await hr.req('POST', `/api/complaints/${caseId}/messages`, { body: 'Could you share the dates this happened?' })
+    const r = await employee.req('GET', `/api/my/${caseId}`)
+    assert.equal(r.status, 200)
+    for (const key of ['risk_level', 'risk_score', 'analysis', 'topics', 'assigned_to', 'investigations']) {
+      assert.equal(key in r.data, false, `employee must not see ${key}`)
+    }
+    assert.deepEqual(r.data.messages.map((m) => m.body), ['Could you share the dates this happened?'])
+    assert.equal((await employee.req('GET', `/api/complaints/${caseId}`)).status, 403)
+  })
+
+  await t.test('investigators only see assigned cases, without risk', async () => {
+    assert.equal((await investigator.req('GET', `/api/complaints/${caseId}`)).status, 404)
+    assert.equal((await hr.req('PATCH', `/api/complaints/${caseId}/assign`, { investigator_id: ids.investigator })).status, 200)
+    const r = await investigator.req('GET', `/api/complaints/${caseId}`)
+    assert.equal(r.status, 200)
+    assert.equal(r.data.status, 'assigned')
+    assert.equal(r.data.risk_level, null)
+    assert.ok(r.data.analysis.investigation_steps.length > 0)
+    assert.equal((await investigator.req('PATCH', `/api/complaints/${caseId}/status`, { status: 'closed' })).status, 403)
+    assert.equal((await investigator.req('POST', `/api/complaints/${caseId}/investigations`, { kind: 'finding', body: 'Two witnesses confirm' })).status, 200)
+    assert.equal((await hr.req('GET', `/api/complaints/${caseId}`)).data.status, 'investigation')
+  })
+
+  await t.test('evidence uploads are type checked', async () => {
+    const good = new FormData()
+    good.append('file', new Blob([PNG], { type: 'image/png' }), 'photo.png')
+    assert.equal((await employee.req('POST', `/api/my/${caseId}/attachments`, good)).status, 200)
+    const bad = new FormData()
+    bad.append('file', new Blob(['<script>alert(1)</script>'], { type: 'image/png' }), 'fake.png')
+    assert.equal((await employee.req('POST', `/api/my/${caseId}/attachments`, bad)).status, 415)
+    const files = (await employee.req('GET', `/api/my/${caseId}`)).data.attachments
+    const dl = await employee.req('GET', `/api/my/${caseId}/attachments/${files[0].id}`, undefined, { raw: true })
+    assert.equal(dl.status, 200)
+    assert.equal(dl.headers.get('content-type'), 'image/png')
+  })
+
+  await t.test('anonymous complaints keep no identity and track by PIN', async () => {
+    const anon = new Client()
+    const r = await anon.req('POST', '/api/complaints/anonymous', {
+      title: 'Salary paid late again', category: 'wages', department_id: 2,
+      description: 'Our salary has been delayed by three weeks for the last two months and nobody explains why.',
+    })
+    assert.equal(r.status, 201)
+    assert.match(r.data.pin, /^\d{8}$/)
+    const row = JSON.parse(d1(`SELECT reporter_id, anonymous FROM complaints WHERE id = '${r.data.id}'`))[0].results[0]
+    assert.deepEqual(row, { reporter_id: null, anonymous: 1 })
+    const auditRow = JSON.parse(d1(`SELECT actor_id FROM audit_logs WHERE entity_id = '${r.data.id}' AND action = 'complaint_created'`))[0].results[0]
+    assert.equal(auditRow.actor_id, null)
+
+    const tracker = new Client()
+    assert.equal((await tracker.req('POST', '/api/track/login', { id: r.data.id, pin: r.data.pin })).status, 200)
+    const view = await tracker.req('GET', '/api/track')
+    assert.equal(view.data.title, 'Salary paid late again')
+    assert.equal('risk_level' in view.data, false)
+    assert.equal((await tracker.req('POST', '/api/track/messages', { body: 'Payslips attached next' })).status, 200)
+    const hv = (await hr.req('GET', `/api/complaints/${r.data.id}`)).data
+    assert.equal(hv.reporter, null)
+    assert.equal(hv.messages[0].sender_name, null)
+
+    const guesser = new Client()
+    for (let i = 0; i < 5; i++) assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, pin: '00000000' })).status, 401)
+    assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, pin: r.data.pin })).status, 429, 'locked after 5 wrong PINs')
+  })
+
+  await t.test('high risk cases escalate to compliance after 3 days', async () => {
+    const r = await employee.req('POST', '/api/my', {
+      title: 'Overtime not paid', category: 'overtime', department_id: 3,
+      description: 'I worked 60 hours a week in October and the overtime hours were never paid in my salary.',
+    })
+    await wait(1500)
+    d1(`UPDATE complaints SET created_at = datetime('now', '-4 days') WHERE id = '${r.data.id}'`)
+    await fetch(`${BASE}/cdn-cgi/local/explorer/api/local/scheduled?worker=wecare`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cron: '15 * * * *' }),
+    })
+    await wait(1000)
+    const v = (await compliance.req('GET', `/api/complaints/${r.data.id}`)).data
+    assert.equal(v.risk_level, 'high')
+    assert.equal(v.escalated_to, 'compliance')
+  })
+
+  await t.test('dashboard returns KPIs and a compliance score', async () => {
+    const r = await compliance.req('GET', '/api/dashboard')
+    assert.equal(r.status, 200)
+    assert.ok(r.data.kpis.open >= 2)
+    assert.ok(r.data.compliance.score <= 100)
+    assert.equal((await employee.req('GET', '/api/dashboard')).status, 403)
+  })
+
+  await t.test('audit log is append-only', async () => {
+    const refused = (sql) => { try { d1(sql); return '' } catch (e) { return String(e.stdout) } }
+    assert.match(refused("UPDATE audit_logs SET action = 'x'"), /append-only/)
+    assert.match(refused('DELETE FROM audit_logs'), /append-only/)
+    const r = await admin.req('GET', `/api/admin/audit?entity_id=${caseId}`)
+    const actions = r.data.entries.map((e) => e.action)
+    for (const a of ['complaint_created', 'complaint_viewed', 'assignment_updated', 'evidence_uploaded', 'finding_added']) {
+      assert.ok(actions.includes(a), `audit has ${a}`)
+    }
+  })
+})

@@ -1,0 +1,45 @@
+import { Hono } from 'hono'
+import { adminRoutes } from './admin'
+import { authRoutes, sessionMiddleware } from './auth'
+import { caseRoutes, employeeRoutes, publicRoutes, staffDirectory } from './complaints'
+import { insightRoutes, runEscalations } from './insights'
+import { type AppEnv, type Env, HttpError } from './lib'
+
+const app = new Hono<AppEnv>().basePath('/api')
+
+app.use('*', async (c, next) => {
+  // Mutations must carry the X-WeCare header. Browsers cannot send it cross-site without
+  // a CORS preflight, which this API never approves, so it blocks cross-site request forgery.
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.req.header('x-wecare') !== '1') {
+    return c.json({ error: 'Missing request header' }, 403)
+  }
+  await next()
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Content-Type-Options', 'nosniff')
+  c.header('Referrer-Policy', 'same-origin')
+  c.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
+})
+app.use('*', sessionMiddleware)
+
+app.route('/auth', authRoutes)
+app.route('/', publicRoutes)
+app.route('/my', employeeRoutes)
+app.route('/complaints', caseRoutes)
+app.route('/staff', staffDirectory)
+app.route('/', insightRoutes)
+app.route('/admin', adminRoutes)
+
+app.notFound((c) => c.json({ error: 'Not found' }, 404))
+app.onError((err, c) => {
+  if (err instanceof HttpError) return c.json({ error: err.message }, err.status)
+  if (err instanceof SyntaxError) return c.json({ error: 'Invalid request body' }, 400)
+  console.error(err)
+  return c.json({ error: 'Something went wrong' }, 500)
+})
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(runEscalations(env).then((n) => console.log(`escalations: ${n}`)))
+  },
+} satisfies ExportedHandler<Env>

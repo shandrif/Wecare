@@ -1,0 +1,35 @@
+{
+  "name": "wecare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:web": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && vue-tsc -p tsconfig.web.json --noEmit",
+    "dev": "vite build && wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply wecare-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply wecare-db --remote",
+    "deploy": "vite build && wrangler deploy",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "hono": "^5.0.0",
+    "lucide-vue-next": "^1.0.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9",
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.4.1",
+    "wrangler": "^4.171.1"
+  }
+}
