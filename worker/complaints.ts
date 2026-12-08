@@ -381,6 +381,7 @@ caseRoutes.get('/', async (c) => {
     if (user.role === 'admin') where.push('c.holder IS NOT NULL')
     else { where.push('c.holder = ?'); args.push(user.role) }
   }
+  if (view === 'closed') where.push("c.status IN ('resolved','closed')")
   if (view === 'open') where.push(`c.status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})`)
   if (risk && ['low', 'medium', 'high', 'critical'].includes(risk)) { where.push('c.risk_level = ?'); args.push(risk) }
   if (q) { where.push('(c.id LIKE ? OR c.title LIKE ? OR s.code LIKE ? OR s.name LIKE ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`) }

@@ -20,11 +20,11 @@ const kpis = computed(() => {
   if (!k) return []
   return [
     { label: 'Open cases', value: k.open, to: '/cases?view=open' },
-    { label: 'Critical open', value: k.critical_open, to: '/cases?risk=critical', alert: k.critical_open > 0 },
-    { label: 'High risk open', value: k.high_open, to: '/cases?risk=high' },
-    { label: 'Closed cases', value: k.closed },
+    { label: 'Critical open', value: k.critical_open, to: '/cases?view=open&risk=critical', alert: k.critical_open > 0 },
+    { label: 'High risk open', value: k.high_open, to: '/cases?view=open&risk=high' },
+    { label: 'Closed cases', value: k.closed, to: '/cases?view=closed' },
     { label: 'Average resolution', value: k.avg_resolution_days, suffix: 'days', decimals: 1 },
-    { label: 'Reopened cases', value: k.reopened, to: '/cases?status=reopened' },
+    { label: 'Reopened cases', value: k.reopened, to: '/cases?view=all&status=reopened' },
   ]
 })
 

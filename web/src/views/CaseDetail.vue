@@ -10,6 +10,9 @@ import RiskTick from '../components/RiskTick.vue'
 const SOURCE_LABEL: Record<string, string> = { gemini: 'Classified by Gemini', claude: 'Classified by Claude', rules: 'Classified by keyword rules' }
 
 const route = useRoute()
+// Back to the list the user came from (inbox, closed, all), not always the inbox
+const prev = typeof history !== 'undefined' ? (history.state?.back as string | undefined) : undefined
+const backTo = prev?.startsWith('/cases') ? prev : '/cases'
 const id = route.params.id as string
 const c = ref<any>(null)
 const error = ref('')
@@ -84,7 +87,7 @@ onMounted(load)
 </script>
 
 <template>
-  <RouterLink to="/cases" class="btn-quiet h-8 px-2 -ms-2 mb-4"><ArrowLeft :size="16" :stroke-width="1.5" class="rtl:-scale-x-100" />{{ t('Cases') }}</RouterLink>
+  <RouterLink :to="backTo" class="btn-quiet h-8 px-2 -ms-2 mb-4"><ArrowLeft :size="16" :stroke-width="1.5" class="rtl:-scale-x-100" />{{ t('Cases') }}</RouterLink>
   <p v-if="error" class="error">{{ error }}</p>
   <div v-else-if="c" class="rise max-w-[1200px]">
     <div class="flex flex-wrap items-center gap-3">

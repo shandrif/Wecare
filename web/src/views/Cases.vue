@@ -6,6 +6,7 @@ import { Search } from 'lucide-vue-next'
 import { TEAM_LABEL, ageDays, api, session } from '../api'
 import RiskTick from '../components/RiskTick.vue'
 
+const VIEW_TITLE: Record<string, string> = { inbox: 'My inbox', open: 'All open', closed: 'Closed', all: 'All cases' }
 const route = useRoute()
 const router = useRouter()
 const filters = reactive({
@@ -37,10 +38,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t(filters.view === 'inbox' ? 'My inbox' : filters.view === 'open' ? 'All open' : 'All cases') }}</h1>
+  <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t(VIEW_TITLE[filters.view] ?? 'All cases') }}</h1>
 
   <div class="mt-6 inline-flex p-1 rounded-[10px] bg-raised" role="tablist">
-    <button v-for="[v, label] in [['inbox', 'My inbox'], ['open', 'All open'], ['', 'All cases']]" :key="v" type="button" role="tab"
+    <button v-for="[v, label] in [['inbox', 'My inbox'], ['open', 'All open'], ['closed', 'Closed'], ['all', 'All cases']]" :key="v" type="button" role="tab"
       :aria-selected="filters.view === v" class="h-9 px-4 rounded-[8px] text-[14px] transition-colors"
       :class="filters.view === v ? 'bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)] font-medium text-ink' : 'text-ink-2 hover:text-ink'"
       @click="filters.view = v">{{ t(label) }}</button>
