@@ -86,6 +86,29 @@ const scoreTone = computed(() => {
       </component>
     </div>
 
+    <!-- Admin only: a person named as involved in two or more complaints -->
+    <section v-if="data.repeat_people?.length" class="card mt-4 p-5 md:p-6 border-2 border-[#c2564a]/60">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-[15px] font-medium text-risk-high">{{ t('People named in more than one complaint') }}</h2>
+        <span class="meta">{{ t('Only you can see this') }}</span>
+      </div>
+      <p class="mt-1 text-[13px] text-ink-3">{{ t('Matched by name, so check each case before acting') }}</p>
+      <ul class="mt-4 flex flex-col">
+        <li v-for="p in data.repeat_people" :key="p.name_key" class="py-3 border-b border-line last:border-0 flex flex-wrap items-start gap-x-4 gap-y-1">
+          <div class="min-w-[12rem] flex-1">
+            <div class="text-[14px] font-medium" dir="auto">{{ p.name }}</div>
+            <div class="text-[12px] text-ink-3"><bdi v-if="p.roles">{{ p.roles.split(',').join(', ') }}</bdi><template v-if="p.roles && p.stores"> · </template><bdi v-if="p.stores">{{ p.stores.split(',').join(', ') }}</bdi></div>
+          </div>
+          <div class="text-[13px] text-ink-2">
+            <span class="font-mono tabular-nums text-risk-high font-medium">{{ p.n }}</span> {{ t('complaints') }} · {{ t('{n} open', { n: p.open }) }}<template v-if="p.serious"> · <span class="text-risk-high">{{ t('{n} high or critical', { n: p.serious }) }}</span></template>
+          </div>
+          <div class="basis-full flex flex-wrap gap-x-2 text-[12px]">
+            <RouterLink v-for="cid in p.ids.split(',')" :key="cid" :to="`/cases/${cid}`" class="font-mono text-accent-ink hover:underline">{{ cid }}</RouterLink>
+          </div>
+        </li>
+      </ul>
+    </section>
+
     <div class="mt-4 grid xl:grid-cols-[minmax(0,1fr)_340px] gap-4">
       <section class="card p-5 md:p-6 min-w-0">
         <div class="flex flex-wrap items-baseline justify-between gap-2">

@@ -112,6 +112,23 @@ onMounted(load)
           <p class="mt-2 whitespace-pre-wrap leading-[24px] text-[15px]" dir="auto">{{ c.description }}</p>
         </section>
 
+        <section v-if="c.people?.length" class="card p-5 md:p-6">
+          <h2 class="text-[13px] text-ink-3">{{ t('People involved in this complaint') }}</h2>
+          <ul class="mt-2 flex flex-col">
+            <li v-for="p in c.people" :key="p.id" class="py-2.5 border-b border-line last:border-0">
+              <div class="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+                <span class="font-medium" dir="auto">{{ p.name }}</span>
+                <span v-if="p.role" class="text-ink-2" dir="auto">{{ p.role }}</span>
+                <span class="meta">{{ t(p.relation === 'witness' ? 'Witness' : 'Involved') }}</span>
+              </div>
+              <div v-if="p.other_cases.length" class="mt-1.5 rounded-[8px] bg-[#c2564a]/10 px-2.5 py-1.5 text-[13px] text-risk-high">
+                <span class="font-medium">{{ t('Named in {n} other complaints', { n: p.other_cases.length }) }}</span>
+                <span v-for="oc in p.other_cases" :key="oc"> · <RouterLink :to="`/cases/${oc}`" class="font-mono hover:underline">{{ oc }}</RouterLink></span>
+              </div>
+            </li>
+          </ul>
+        </section>
+
         <!-- The one thing to do -->
         <section v-if="c.can_act" class="card p-5 md:p-6 border-2 border-accent">
           <h2 class="text-[17px] font-medium">{{ t('Your action') }}</h2>

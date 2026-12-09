@@ -213,3 +213,14 @@ export function str(v: unknown, field: string, min: number, max: number): string
 export function lines(text: string | null): string[] {
   return (text ?? '').split('\n').map((s) => s.trim()).filter(Boolean)
 }
+
+// A person's name reduced to a matching key: case, Arabic letter forms, titles, spacing and punctuation
+// are ignored, so "Mr. Saad Al-Harbi" and "saad alharbi" count as the same person.
+const NAME_TITLES = new Set(['mr', 'mrs', 'ms', 'miss', 'dr', 'eng', 'sir', 'madam', 'السيد', 'السيده', 'الاستاذ', 'الاستاذه', 'استاذ', 'استاذه', 'المهندس', 'الدكتور'])
+export function nameKey(name: string): string {
+  return name.normalize('NFKC').toLowerCase()
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    .split(' ').filter((w) => w && !NAME_TITLES.has(w)).join('')
+}

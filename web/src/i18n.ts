@@ -50,6 +50,7 @@ const SERVER_PATTERNS: [RegExp, string][] = [
   [/^(.+) must be at least (\d+) characters$/, '{0} must be at least {1} characters'],
   [/^(.+) must be at most (\d+) characters$/, '{0} must be at most {1} characters'],
   [/^New complaint (\S+)$/, 'New complaint {0}'],
+  [/^(.+) is named in (\d+) complaints$/, '{0} is named in {1} complaints'],
   [/^Critical complaint (\S+)$/, 'Critical complaint {0}'],
   [/^New message on (\S+)$/, 'New message on {0}'],
   [/^This case is with (.+)$/, 'This case is with {0}'],

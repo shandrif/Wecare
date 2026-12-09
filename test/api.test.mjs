@@ -191,6 +191,27 @@ test('grievance workflow', async (t) => {
     assert.equal((await investigator.req('GET', '/api/complaints/inbox-count')).data.count, before + 1)
   })
 
+  await t.test('people involved are saved, the reporter is left out, and the admin sees repeat names', async () => {
+    const boss = `Manager ${run}`
+    const file = (title, people) => new Client().req('POST', '/api/complaints/anonymous', {
+      ...who, title, category: 'wages', description: 'The supervisor keeps changing my shifts without notice every week.', people,
+    })
+    const a = await file('People check one', [{ name: boss, role: 'Store manager', relation: 'involved' }, { name: 'sara  TEST', relation: 'involved' }, { name: 'Omar Witness', relation: 'witness' }])
+    assert.equal(a.status, 201)
+    const hv = (await hr.req('GET', `/api/complaints/${a.data.id}`)).data
+    assert.deepEqual(hv.people.map((p) => [p.name, p.relation]), [[boss, 'involved'], ['Omar Witness', 'witness']], 'the reporter is not saved as a person involved')
+    assert.equal((await new Client().req('POST', '/api/complaints/anonymous', { ...who, title: 'x', category: 'wages', description: 'The supervisor keeps changing my shifts.', people: 'nope' })).status, 400)
+    const b = await file('People check two', [{ name: `mr ${boss.toUpperCase()}`, relation: 'involved' }])
+    assert.equal(b.status, 201)
+    const av = (await admin.req('GET', `/api/complaints/${b.data.id}`)).data
+    assert.deepEqual(av.people[0].other_cases, [a.data.id], 'the admin sees the other complaint naming the same person')
+    assert.deepEqual((await hr.req('GET', `/api/complaints/${b.data.id}`)).data.people[0].other_cases, [], 'only the admin sees repeats')
+    const dash = (await admin.req('GET', '/api/dashboard')).data
+    const row = dash.repeat_people.find((p) => p.name_key === `manager${run}`)
+    assert.equal(row.n, 2)
+    assert.deepEqual((await hr.req('GET', '/api/dashboard')).data.repeat_people, [])
+  })
+
   await t.test('complaints without an account track by reference and employee ID, and the case team sees who filed', async () => {
     const anon = new Client()
     const r = await anon.req('POST', '/api/complaints/anonymous', {

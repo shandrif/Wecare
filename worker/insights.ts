@@ -10,7 +10,7 @@ const BREACH_SQL = `c.status IN ${OPEN_SQL} AND julianday('now') - julianday(c.c
 
 export const HEATMAP_GROUPS = ['Payroll', 'Leave', 'Management', 'Harassment', 'Safety', 'Other']
 
-export async function dashboard(env: Env) {
+export async function dashboard(env: Env, role?: string) {
   const kpi = await env.DB.prepare(`SELECT
       SUM(CASE WHEN status IN ${OPEN_SQL} THEN 1 ELSE 0 END) AS open,
       SUM(CASE WHEN status IN ('resolved','closed') THEN 1 ELSE 0 END) AS closed,
@@ -67,6 +67,16 @@ export async function dashboard(env: Env) {
 
   const { results: byStatus } = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM complaints GROUP BY status').all()
 
+  // For the admin only: people the complaints are about who are named in two or more complaints
+  const repeatPeople = role !== 'admin' ? [] : (await env.DB.prepare(`WITH q AS (
+        SELECT complaint_id, name_key, MAX(name) AS name, MAX(role) AS role FROM complaint_people WHERE relation = 'involved' GROUP BY complaint_id, name_key)
+      SELECT q.name_key, MAX(q.name) AS name, COUNT(*) AS n,
+        SUM(CASE WHEN c.status IN ${OPEN_SQL} THEN 1 ELSE 0 END) AS open,
+        SUM(CASE WHEN c.risk_level IN ('high','critical') THEN 1 ELSE 0 END) AS serious,
+        GROUP_CONCAT(DISTINCT q.role) AS roles, GROUP_CONCAT(DISTINCT s.code) AS stores, GROUP_CONCAT(c.id) AS ids
+      FROM q JOIN complaints c ON c.id = q.complaint_id LEFT JOIN stores s ON s.id = c.store_id
+      GROUP BY q.name_key HAVING n >= 2 ORDER BY n DESC, serious DESC LIMIT 20`).all()).results
+
   // Compliance score: start at 100 and subtract capped penalties. Each penalty is shown in the UI.
   const avg = kpi?.avg_resolution_days ?? 0
   const penalties = [
@@ -90,6 +100,7 @@ export async function dashboard(env: Env) {
     top_stores: topStores,
     repeated,
     by_status: byStatus,
+    repeat_people: repeatPeople,
   }
 }
 
@@ -118,8 +129,8 @@ export async function runEscalations(env: Env): Promise<number> {
 export const insightRoutes = new Hono<AppEnv>()
 
 insightRoutes.get('/dashboard', async (c) => {
-  requireRole(c, ['hr', 'compliance', 'admin'])
-  return c.json(await dashboard(c.env))
+  const user = requireRole(c, ['hr', 'compliance', 'admin'])
+  return c.json(await dashboard(c.env, user.role))
 })
 
 // AI compliance assistant: classify a described situation without creating a case

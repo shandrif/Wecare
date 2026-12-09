@@ -5,7 +5,7 @@ import { requireRole, requireUser } from './auth'
 import {
   type AppEnv, type Ctx, type Env, type Role, type Status, type User, HttpError, OPEN_STATUSES, STAFF_ROLES, STATUSES,
   actorOf, addEvent, audit, clientKey, newComplaintId, newToken, notify, rateLimit,
-  riskLevel, str, usersWithRole,
+  nameKey, riskLevel, str, usersWithRole,
 } from './lib'
 
 // ---------- shared ----------
@@ -133,6 +133,7 @@ async function createComplaint(
   const phoneRaw = typeof body.phone === 'string' ? body.phone.trim() : ''
   if (phoneRaw && !/^\+?[0-9 ()-]{7,20}$/.test(phoneRaw)) throw new HttpError(400, 'Enter a valid mobile number')
   const phone = phoneRaw || null
+  const people = parsePeople(body.people, reporterName)
 
   const id = newComplaintId()
   await env.DB.prepare(
@@ -140,10 +141,47 @@ async function createComplaint(
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, title, description, category, departmentId, anonymous ? 1 : 0, reporter?.id ?? null,
     null, storeId, reporterName, employeeNo, phone).run()
+  if (people.length) {
+    await env.DB.batch(people.map((p) => env.DB.prepare('INSERT INTO complaint_people (complaint_id, name, name_key, role, relation) VALUES (?, ?, ?, ?, ?)')
+      .bind(id, p.name, p.key, p.role, p.relation)))
+  }
   await addEvent(env, id, 'created', { status: 'submitted', note: 'Complaint received' })
   await audit(env, actorOf(reporter), 'complaint_created', 'complaint', id, { without_account: anonymous })
+  await flagRepeatedPeople(env, id, title, people)
   c.executionCtx.waitUntil(runAnalysis(env, id).catch((e) => console.error('analysis failed', id, e)))
   return { id }
+}
+
+// ---------- people involved ----------
+
+type Person = { name: string; key: string; role: string | null; relation: 'involved' | 'witness' }
+
+/** The people the employee names. Up to 10; the employee themselves is left out. */
+function parsePeople(raw: unknown, reporterName: string): Person[] {
+  if (raw === undefined || raw === null) return []
+  if (!Array.isArray(raw)) throw new HttpError(400, 'People involved must be a list')
+  if (raw.length > 10) throw new HttpError(400, 'Add at most 10 people')
+  const self = nameKey(reporterName), seen = new Set<string>(), out: Person[] = []
+  for (const r of raw as Record<string, unknown>[]) {
+    if (!r || typeof r.name !== 'string' || !r.name.trim()) continue
+    const name = str(r.name, "Person's name", 2, 120)
+    const role = typeof r.role === 'string' && r.role.trim() ? str(r.role, 'Their job or role', 1, 80) : null
+    const relation = r.relation === 'witness' ? 'witness' : 'involved'
+    const key = nameKey(name)
+    if (!key || key === self || seen.has(key + relation)) continue
+    seen.add(key + relation)
+    out.push({ name, key, role, relation })
+  }
+  return out
+}
+
+/** Tell admins when someone this complaint is about has been named in other complaints too. */
+async function flagRepeatedPeople(env: Env, id: string, title: string, people: Person[]) {
+  for (const p of people.filter((x) => x.relation === 'involved')) {
+    const row = await env.DB.prepare("SELECT COUNT(DISTINCT complaint_id) AS n FROM complaint_people WHERE name_key = ? AND relation = 'involved'")
+      .bind(p.key).first<{ n: number }>()
+    if ((row?.n ?? 0) >= 2) await notify(env, await usersWithRole(env, ['admin']), `${p.name} is named in ${row!.n} complaints`, `${id}: ${title}`, `/cases/${id}`)
+  }
 }
 
 // ---------- evidence files ----------
@@ -415,7 +453,7 @@ caseRoutes.get('/:id', async (c) => {
   const { user, row } = await staffCase(c)
   const id = row.id
   const env = c.env
-  const [events, messages, files, findings, analysis, risks, meta, actions] = await Promise.all([
+  const [events, messages, files, findings, analysis, risks, meta, actions, people] = await Promise.all([
     env.DB.prepare('SELECT type, status, note, visible, created_at FROM complaint_events WHERE complaint_id = ? ORDER BY id').bind(id).all(),
     env.DB.prepare('SELECT m.id, m.sender_role, m.internal, m.body, m.created_at, COALESCE(u.name, c.reporter_name) AS sender_name FROM complaint_messages m JOIN complaints c ON c.id = m.complaint_id LEFT JOIN users u ON u.id = m.sender_id WHERE m.complaint_id = ? ORDER BY m.id').bind(id).all(),
     env.DB.prepare('SELECT id, filename, mime, size, uploaded_by_role, internal, created_at FROM complaint_attachments WHERE complaint_id = ? ORDER BY id').bind(id).all(),
@@ -427,6 +465,10 @@ caseRoutes.get('/:id', async (c) => {
       FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id
       LEFT JOIN users a ON a.id = c.assigned_to LEFT JOIN users r ON r.id = c.reporter_id LEFT JOIN stores s ON s.id = c.store_id WHERE c.id = ?`).bind(id).first<Record<string, string | null>>(),
     env.DB.prepare('SELECT a.id, a.from_team, a.to_team, a.note, a.created_at, u.name AS author_name FROM case_actions a LEFT JOIN users u ON u.id = a.author_id WHERE a.complaint_id = ? ORDER BY a.id DESC').bind(id).all(),
+    // For the admin: the other complaints each person is named in
+    env.DB.prepare(`SELECT p.id, p.name, p.role, p.relation, p.name_key,
+        (SELECT GROUP_CONCAT(DISTINCT o.complaint_id) FROM complaint_people o WHERE o.name_key = p.name_key AND o.relation = 'involved' AND o.complaint_id <> p.complaint_id) AS others
+      FROM complaint_people p WHERE p.complaint_id = ? ORDER BY p.relation, p.id`).bind(id).all<{ id: number; name: string; role: string | null; relation: string; name_key: string; others: string | null }>(),
   ])
 
   let topics: unknown[] = []
@@ -453,6 +495,8 @@ caseRoutes.get('/:id', async (c) => {
     escalated_to: row.escalated_to, escalated_at: row.escalated_at, reopen_count: row.reopen_count,
     holder: row.holder, can_act: row.holder !== null && (user.role === row.holder || user.role === 'admin'),
     can_close: canClose(row, user.role), actions: actions.results,
+    people: people.results.map((p) => ({ id: p.id, name: p.name, role: p.role, relation: p.relation,
+      other_cases: user.role === 'admin' && p.relation === 'involved' && p.others ? p.others.split(',') : [] })),
     dispute_until: row.status === 'resolved' && row.resolved_at ? addDays(row.resolved_at, DISPUTE_DAYS) : null,
     created_at: row.created_at, updated_at: row.updated_at, resolved_at: row.resolved_at,
     events: events.results, messages: messages.results, attachments: files.results, investigations: findings.results,

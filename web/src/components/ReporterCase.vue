@@ -145,7 +145,7 @@ defineExpose({ load })
       </div>
 
       <div class="card p-5">
-        <h2 class="text-[14px] font-medium">{{ t('Evidence') }}</h2>
+        <h2 class="text-[14px] font-medium">{{ t('Attachments') }}</h2>
         <div class="mt-3 flex flex-col gap-1">
           <p v-if="!data.attachments.length" class="text-[13px] text-ink-3">{{ t('No files yet') }}</p>
           <a v-for="f in data.attachments" :key="f.id" :href="`/api${base}/attachments/${f.id}`"

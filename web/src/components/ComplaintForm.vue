@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Lock, Paperclip, X } from 'lucide-vue-next'
+import { Lock, Paperclip, UserPlus, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
 import { pick, t } from '../i18n'
 import StorePicker from './StorePicker.vue'
@@ -9,6 +9,7 @@ defineProps<{ busy?: boolean; error?: string }>()
 export interface ComplaintPayload {
   reporter_name: string; employee_no: string; phone: string; store_id: number
   title: string; description: string; category: string
+  people: { name: string; role: string; relation: 'involved' | 'witness' }[]
 }
 const emit = defineEmits<{ submit: [payload: ComplaintPayload, files: File[]] }>()
 
@@ -18,6 +19,7 @@ const form = reactive({
   reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as number | '',
   title: '', description: '', category: '', phone: '',
 })
+const people = ref<{ name: string; role: string; relation: 'involved' | 'witness' }[]>([])
 const files = ref<File[]>([])
 const fileError = ref('')
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.mp4'
@@ -40,6 +42,7 @@ function submit() {
   emit('submit', {
     reporter_name: form.reporter_name, employee_no: form.employee_no, phone: form.phone.trim(), store_id: Number(form.store_id),
     title: form.title, description: form.description, category: form.category,
+    people: people.value.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim(), relation: p.relation })),
   }, files.value)
 }
 </script>
@@ -95,7 +98,26 @@ function submit() {
     </div>
 
     <div>
-      <div class="label">{{ t('Evidence') }}</div>
+      <div class="label">{{ t('People involved in this complaint') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></div>
+      <p class="mb-2.5 text-[12px] leading-[18px] text-ink-3">{{ t('Add the people this complaint is about, or who saw what happened, such as a manager, supervisor or colleague. Do not add yourself.') }}</p>
+      <div class="flex flex-col gap-2">
+        <div v-for="(p, i) in people" :key="i" class="grid grid-cols-[1fr_auto] sm:grid-cols-[1.4fr_1fr_auto_auto] gap-2 items-center max-sm:rounded-[12px] max-sm:border max-sm:border-line-strong max-sm:p-3">
+          <input v-model="p.name" class="input" maxlength="120" :placeholder="t('Name')" :aria-label="t('Name')" />
+          <input v-model="p.role" class="input max-sm:order-3" maxlength="80" :placeholder="t('Job or role, if known')" :aria-label="t('Job or role, if known')" />
+          <select v-model="p.relation" class="input max-sm:order-4" :aria-label="t('How they are involved')">
+            <option value="involved">{{ t('Involved') }}</option>
+            <option value="witness">{{ t('Witness') }}</option>
+          </select>
+          <button type="button" class="btn-quiet h-10 px-2 max-sm:order-2" :aria-label="t('Remove')" @click="people.splice(i, 1)"><X :size="16" :stroke-width="1.5" /></button>
+        </div>
+        <button v-if="people.length < 10" type="button" class="btn-secondary self-start" @click="people.push({ name: '', role: '', relation: 'involved' })">
+          <UserPlus :size="16" :stroke-width="1.5" />{{ t('Add a person') }}
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label">{{ t('Attachments (if needed)') }}</div>
       <div class="flex flex-col gap-2">
         <div v-for="(f, i) in files" :key="i" class="h-10 px-3 rounded-[8px] bg-raised flex items-center gap-2.5 text-[13px]">
           <Paperclip :size="16" :stroke-width="1.5" class="text-ink-3 shrink-0" />

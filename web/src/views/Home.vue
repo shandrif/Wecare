@@ -92,8 +92,8 @@ onUnmounted(() => {
           </div>
           <div>
             <FileSearch :size="18" :stroke-width="1.5" class="text-ink-3" />
-            <h2 class="mt-3 text-[15px] font-medium">{{ t('Add evidence') }}</h2>
-            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2 max-w-[32rem]">{{ t('Attach payslips, messages, photos or short videos. Files are kept in private storage.') }}</p>
+            <h2 class="mt-3 text-[15px] font-medium">{{ t('Attachments (if needed)') }}</h2>
+            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2 max-w-[32rem]">{{ t('You can add files to your complaint if they help explain it. They are kept in private storage.') }}</p>
           </div>
         </div>
 
