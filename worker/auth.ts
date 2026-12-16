@@ -69,7 +69,7 @@ authRoutes.post('/login', async (c) => {
   const ok = row && row.active === 1 && (await verifySecret(password, row.password_hash))
   if (!ok) {
     await audit(c.env, { id: row?.id ?? null, role: row?.role ?? 'unknown' }, 'login_failed', 'user', row?.id ?? null, { email })
-    throw new HttpError(401, 'Email or password is incorrect')
+    throw new HttpError(401, 'Sign-in ID or password is incorrect')
   }
   await startSession(c, row.id)
   await audit(c.env, { id: row.id, role: row.role }, 'login', 'user', row.id)

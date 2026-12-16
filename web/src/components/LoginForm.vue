@@ -41,9 +41,9 @@ async function submit() {
         <label class="label" for="password">{{ t('Password') }}</label>
         <RouterLink to="/forgot" class="text-[13px] text-accent-ink hover:underline">{{ t('Forgot password') }}</RouterLink>
       </div>
-      <div class="relative">
-        <input id="password" v-model="password" class="input h-11 pe-11" :type="show ? 'text' : 'password'" dir="ltr" autocomplete="current-password" required />
-        <button type="button" class="absolute inset-y-0 end-0 w-11 grid place-items-center text-ink-3 hover:text-ink rounded-e-[8px]" :aria-label="t(show ? 'Hide password' : 'Show password')" :aria-pressed="show" @click="show = !show">
+      <div class="relative" dir="ltr">
+        <input id="password" v-model="password" class="input h-11 pr-11" :type="show ? 'text' : 'password'" dir="ltr" autocomplete="current-password" required />
+        <button type="button" class="absolute inset-y-0 right-0 w-11 grid place-items-center text-ink-3 hover:text-ink rounded-r-[8px]" :aria-label="t(show ? 'Hide password' : 'Show password')" :aria-pressed="show" @click="show = !show">
           <component :is="show ? EyeOff : Eye" class="size-[18px]" :stroke-width="1.5" />
         </button>
       </div>
