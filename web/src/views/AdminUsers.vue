@@ -5,7 +5,8 @@ import { ROLE_LABEL, type Role, api, fmtDate, session } from '../api'
 
 const users = ref<any[]>([])
 const departments = ref<{ id: number; name: string; name_ar: string | null }[]>([])
-const form = reactive({ open: false, name: '', email: '', role: 'employee' as Role, department_id: '', password: '' })
+const form = reactive({ open: false, name: '', email: '', role: 'employee' as Role, title: '', department_id: '', password: '' })
+const TITLES = ['CEO', 'COO', 'CHRO', 'Operations Director']
 const resetFor = ref<number | null>(null)
 const resetPw = ref('')
 const deptName = ref('')
@@ -32,7 +33,7 @@ async function run(fn: () => Promise<unknown>, ok: string) {
 
 const create = () => run(async () => {
   await api('POST', '/admin/users', { ...form, department_id: form.department_id || null })
-  Object.assign(form, { open: false, name: '', email: '', role: 'employee', department_id: '', password: '' })
+  Object.assign(form, { open: false, name: '', email: '', role: 'employee', title: '', department_id: '', password: '' })
 }, t('User added. They must change the password at first sign-in'))
 const update = (id: number, patch: Record<string, unknown>) => run(() => api('PATCH', `/admin/users/${id}`, patch), t('Saved'))
 const resetPassword = (id: number) => run(async () => {
@@ -70,6 +71,9 @@ const renameDept = (d: { id: number; name: string; name_ar: string | null }) => 
     <div><label class="label" for="r">{{ t('Role') }}</label>
       <select id="r" v-model="form.role" class="input"><option v-for="(label, r) in ROLE_LABEL" :key="r" :value="r">{{ t(label) }}</option></select>
     </div>
+    <div v-if="form.role === 'executive'"><label class="label" for="jt">{{ t('Job title') }}</label>
+      <input id="jt" v-model="form.title" class="input" list="titles" dir="ltr" maxlength="60" required placeholder="COO" />
+    </div>
     <div><label class="label" for="d">{{ t('Department') }}</label>
       <select id="d" v-model="form.department_id" class="input"><option value="">{{ t('None') }}</option><option v-for="d in departments" :key="d.id" :value="d.id">{{ pick(d.name, d.name_ar) }}</option></select>
     </div>
@@ -77,7 +81,10 @@ const renameDept = (d: { id: number; name: string; name_ar: string | null }) => 
     <button class="btn-primary sm:col-span-2 lg:col-span-5 justify-self-start">{{ t('Create user') }}</button>
   </form>
 
-  <div class="card mt-6 overflow-x-auto">
+  <datalist id="titles"><option v-for="x in TITLES" :key="x" :value="x" /></datalist>
+  <p class="mt-6 text-[13px] text-ink-3 max-w-[48rem]">{{ t('Leadership accounts (CEO, COO, CHRO, Operations Director) appear on the complaint form. They see only complaints sent to them, and nobody else sees those until the leader sends one to a team.') }}</p>
+
+  <div class="card mt-3 overflow-x-auto">
     <table class="w-full text-[14px] min-w-[860px]">
       <thead>
         <tr class="text-start text-[12px] text-ink-3 border-b border-line">
@@ -93,6 +100,9 @@ const renameDept = (d: { id: number; name: string; name_ar: string | null }) => 
           <td class="px-5 py-2.5">
             <div class="font-medium">{{ u.name }}</div>
             <div class="text-[12px] text-ink-3" dir="ltr">{{ u.email }}</div>
+            <input v-if="u.role === 'executive'" class="input h-7 mt-1 w-[180px] text-[13px]" list="titles" dir="ltr" maxlength="60" :value="u.title ?? ''"
+              :placeholder="t('Job title')" :aria-label="t('Job title for {name}', { name: u.name })"
+              @change="update(u.id, { title: ($event.target as HTMLInputElement).value })" />
           </td>
           <td class="px-3">
             <select class="input h-8 w-auto" :value="u.role" :disabled="u.id === session.user?.id" :aria-label="t('Role for {name}', { name: u.name })"

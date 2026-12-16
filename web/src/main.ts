@@ -10,8 +10,9 @@ import '@fontsource/ibm-plex-sans-arabic/700.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import './styles.css'
-import './i18n'
+import { i18nReady } from './i18n'
 import App from './App.vue'
 import { router } from './router'
 
-createApp(App).use(router).mount('#app')
+// Mount once the chosen language is loaded, so the first paint is already in that language
+i18nReady.then(() => createApp(App).use(router).mount('#app'))

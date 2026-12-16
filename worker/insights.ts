@@ -19,14 +19,14 @@ export async function dashboard(env: Env, role?: string) {
       SUM(CASE WHEN status IN ${OPEN_SQL} AND risk_level = 'critical' THEN 1 ELSE 0 END) AS critical_open,
       SUM(CASE WHEN reopen_count > 0 THEN 1 ELSE 0 END) AS reopened,
       SUM(CASE WHEN status = 'submitted' AND julianday('now') - julianday(created_at) > 2 THEN 1 ELSE 0 END) AS pending_untriaged
-    FROM complaints`).first<Record<string, number | null>>()
+    FROM team_complaints`).first<Record<string, number | null>>()
 
-  const breaches = await env.DB.prepare(`SELECT COUNT(*) AS n FROM complaints c WHERE ${BREACH_SQL}`).first<{ n: number }>()
+  const breaches = await env.DB.prepare(`SELECT COUNT(*) AS n FROM team_complaints c WHERE ${BREACH_SQL}`).first<{ n: number }>()
 
   // Repeated violations: the same topic group at the same store three or more times in 90 days
   const { results: repeated } = await env.DB.prepare(`SELECT t.heatmap_group AS grp, s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar,
         s.area_manager, COUNT(*) AS n
-      FROM complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
+      FROM team_complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
       JOIN stores s ON s.id = c.store_id
       WHERE julianday('now') - julianday(c.created_at) <= 90
       GROUP BY grp, s.id HAVING n >= 3 ORDER BY n DESC`).all()
@@ -34,7 +34,7 @@ export async function dashboard(env: Env, role?: string) {
   // Heatmap: topic group against regional manager, area manager or department, last 180 days
   const heat = (key: string, keyAr: string, join: string) => env.DB.prepare(`SELECT t.heatmap_group AS grp, ${key} AS col, ${keyAr} AS col_ar, COUNT(*) AS n,
         MAX(CASE c.risk_level WHEN 'critical' THEN 4 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END) AS worst
-      FROM complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
+      FROM team_complaints c JOIN labor_topics t ON t.slug = COALESCE((SELECT a.category FROM compliance_analysis a WHERE a.complaint_id = c.id), c.category)
       ${join}
       WHERE julianday('now') - julianday(c.created_at) <= 180
       GROUP BY grp, col`).all()
@@ -52,7 +52,7 @@ export async function dashboard(env: Env, role?: string) {
         SUM(CASE WHEN c.status IN ${OPEN_SQL} AND c.risk_level IN ('high','critical') THEN 1 ELSE 0 END) AS serious_open,
         SUM(CASE WHEN ${BREACH_SQL} THEN 1 ELSE 0 END) AS breaches,
         AVG(CASE WHEN c.resolved_at IS NOT NULL THEN julianday(c.resolved_at) - julianday(c.created_at) END) AS avg_days
-      FROM stores s LEFT JOIN complaints c ON c.store_id = s.id AND julianday('now') - julianday(c.created_at) <= 180
+      FROM stores s LEFT JOIN team_complaints c ON c.store_id = s.id AND julianday('now') - julianday(c.created_at) <= 180
       WHERE s.active = 1
       GROUP BY s.regional_manager, s.area_manager
       ORDER BY s.regional_manager, serious_open DESC, total DESC`).all()
@@ -61,11 +61,11 @@ export async function dashboard(env: Env, role?: string) {
         COUNT(*) AS total,
         SUM(CASE WHEN c.status IN ${OPEN_SQL} THEN 1 ELSE 0 END) AS open,
         SUM(CASE WHEN c.status IN ${OPEN_SQL} AND c.risk_level IN ('high','critical') THEN 1 ELSE 0 END) AS serious_open
-      FROM complaints c JOIN stores s ON s.id = c.store_id
+      FROM team_complaints c JOIN stores s ON s.id = c.store_id
       WHERE julianday('now') - julianday(c.created_at) <= 180
       GROUP BY s.id ORDER BY total DESC, serious_open DESC LIMIT 8`).all()
 
-  const { results: byStatus } = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM complaints GROUP BY status').all()
+  const { results: byStatus } = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM team_complaints GROUP BY status').all()
 
   // For the admin only: people the complaints are about who are named in two or more complaints
   const repeatPeople = role !== 'admin' ? [] : (await env.DB.prepare(`WITH q AS (
@@ -74,7 +74,7 @@ export async function dashboard(env: Env, role?: string) {
         SUM(CASE WHEN c.status IN ${OPEN_SQL} THEN 1 ELSE 0 END) AS open,
         SUM(CASE WHEN c.risk_level IN ('high','critical') THEN 1 ELSE 0 END) AS serious,
         GROUP_CONCAT(DISTINCT q.role) AS roles, GROUP_CONCAT(DISTINCT s.code) AS stores, GROUP_CONCAT(c.id) AS ids
-      FROM q JOIN complaints c ON c.id = q.complaint_id LEFT JOIN stores s ON s.id = c.store_id
+      FROM q JOIN team_complaints c ON c.id = q.complaint_id LEFT JOIN stores s ON s.id = c.store_id
       GROUP BY q.name_key HAVING n >= 2 ORDER BY n DESC, serious DESC LIMIT 20`).all()).results
 
   // Compliance score: start at 100 and subtract capped penalties. Each penalty is shown in the UI.
@@ -112,7 +112,7 @@ export async function runEscalations(env: Env): Promise<number> {
   ]
   let count = 0
   for (const rule of rules) {
-    const { results } = await env.DB.prepare(`SELECT id, title FROM complaints
+    const { results } = await env.DB.prepare(`SELECT id, title FROM team_complaints
       WHERE risk_level = ? AND status IN ${OPEN_SQL} AND escalated_to IS NULL
       AND julianday('now') - julianday(created_at) > ?`).bind(rule.level, rule.days).all<{ id: string; title: string }>()
     for (const c of results) {
@@ -144,7 +144,7 @@ insightRoutes.post('/compliance/assistant', async (c) => {
 })
 
 insightRoutes.get('/notifications', async (c) => {
-  const user = requireRole(c, ['employee', 'investigator', 'hr', 'compliance', 'admin'])
+  const user = requireRole(c, ['employee', 'investigator', 'hr', 'compliance', 'admin', 'executive'])
   const { results } = await c.env.DB.prepare(
     'SELECT id, title, body, link, read, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 30',
   ).bind(user.id).all()
@@ -152,7 +152,7 @@ insightRoutes.get('/notifications', async (c) => {
 })
 
 insightRoutes.post('/notifications/read', async (c) => {
-  const user = requireRole(c, ['employee', 'investigator', 'hr', 'compliance', 'admin'])
+  const user = requireRole(c, ['employee', 'investigator', 'hr', 'compliance', 'admin', 'executive'])
   await c.env.DB.prepare('UPDATE notifications SET read = 1 WHERE user_id = ?').bind(user.id).run()
   return c.json({ ok: true })
 })

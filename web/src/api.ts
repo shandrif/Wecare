@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import { intlLocale, ts } from './i18n'
 
-export type Role = 'employee' | 'investigator' | 'hr' | 'compliance' | 'admin'
+export type Role = 'employee' | 'investigator' | 'hr' | 'compliance' | 'admin' | 'executive'
 export interface User { id: number; email: string; name: string; role: Role; department_id: number | null; must_change_password: number }
 
 export class ApiError extends Error {
@@ -29,7 +29,7 @@ export async function loadSession() {
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
-  employee: 'Employee', investigator: 'Investigator', hr: 'HR officer', compliance: 'Compliance officer', admin: 'Super admin',
+  employee: 'Employee', investigator: 'Investigator', hr: 'HR officer', compliance: 'Compliance officer', admin: 'Super admin', executive: 'Leadership',
 }
 
 export function homeFor(role: Role): string {
@@ -46,7 +46,7 @@ export const STATUS_LABEL: Record<string, string> = {
 export const TEAM_LABEL: Record<string, string> = { hr: 'HR', investigator: 'Investigation', compliance: 'Compliance' }
 
 export const SENDER_LABEL: Record<string, string> = {
-  reporter: 'Reporter', investigator: 'Investigator', hr: 'HR', compliance: 'Compliance', admin: 'Admin',
+  reporter: 'Reporter', investigator: 'Investigator', hr: 'HR', compliance: 'Compliance', admin: 'Admin', executive: 'Leadership',
 }
 
 // D1 stores UTC as "YYYY-MM-DD HH:MM:SS"

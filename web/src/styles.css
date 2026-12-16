@@ -54,6 +54,10 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webki
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
 
+/* Hindi and Bangla use the device's own Devanagari and Bengali fonts (Noto on Android, system fonts on iPhone) */
+html[lang="hi"] { --font-sans: "IBM Plex Sans", "Noto Sans Devanagari", "Kohinoor Devanagari", ui-sans-serif, system-ui, sans-serif; }
+html[lang="bn"] { --font-sans: "IBM Plex Sans", "Noto Sans Bengali", "Kohinoor Bangla", ui-sans-serif, system-ui, sans-serif; }
+
 /* Arabic: Plex Sans Arabic leads, Plex Sans for Latin runs. Arabic glyphs inside mono meta fall back to Plex Sans Arabic. */
 html[lang="ar"] {
   --font-sans: "Frutiger LT Arabic", "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;

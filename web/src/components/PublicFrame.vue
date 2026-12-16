@@ -14,7 +14,7 @@ import { t } from '../i18n'
         <LangSwitch />
         <RouterLink to="/track" class="btn-quiet h-8">{{ t('Track a report') }}</RouterLink>
         <RouterLink v-if="session.user" :to="homeFor(session.user.role)" class="btn-secondary h-8">{{ t('Open VoiceUp') }}</RouterLink>
-        <RouterLink v-else to="/login" class="btn-secondary h-8">{{ t('Sign in') }}</RouterLink>
+        <RouterLink v-else to="/login" class="btn-secondary h-8">{{ t('Admin') }}</RouterLink>
       </nav>
     </header>
     <main class="flex-1"><slot /></main>

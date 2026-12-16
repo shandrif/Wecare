@@ -55,7 +55,7 @@ onMounted(async () => {
       :class="filters.view === v ? 'bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)] font-medium text-ink' : 'text-ink-2 hover:text-ink'"
       @click="filters.view = v">{{ t(label) }}</button>
   </div>
-  <p v-if="filters.view === 'inbox'" class="mt-2 text-[13px] text-ink-3">{{ t('Cases sent to your team. Open one, do your part, send it on') }}</p>
+  <p v-if="filters.view === 'inbox'" class="mt-2 text-[13px] text-ink-3">{{ t(myRole === 'executive' ? 'Complaints employees sent directly to you. Only you can see them' : 'Cases sent to your team. Open one, do your part, send it on') }}</p>
 
   <div class="mt-4 flex flex-wrap gap-2">
     <div class="relative w-full sm:w-[260px]">
@@ -116,7 +116,7 @@ onMounted(async () => {
             <template v-else>{{ pick(r.department_name, r.department_name_ar) || '–' }}</template>
           </td>
           <td class="px-3 whitespace-nowrap" :class="r.holder === myRole ? 'text-accent-ink font-medium' : 'text-ink-2'">
-            {{ r.holder ? t(TEAM_LABEL[r.holder]) : t(r.status === 'resolved' ? 'Solved' : 'Closed') }}
+            {{ r.leader_only && !['resolved', 'closed'].includes(r.status) ? t('Leadership') : r.holder ? t(TEAM_LABEL[r.holder]) : t(r.status === 'resolved' ? 'Solved' : 'Closed') }}
             <div v-if="r.holder" class="text-[12px] text-ink-3 font-normal">{{ t('{n} days', { n: ageDays(r.holder_since) }) }}</div>
           </td>
           <td class="px-5 text-end meta">{{ t('{n}d', { n: ageDays(r.created_at) }) }}</td>

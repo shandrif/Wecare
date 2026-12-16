@@ -85,6 +85,9 @@ defineExpose({ load })
       <div class="mt-2 text-[13px] text-ink-3">
         {{ pick(data.category_name, data.category_name_ar) }}<template v-if="data.store_code"> · {{ pick(data.store_name, data.store_name_ar) }} <bdi>{{ data.store_code }}</bdi></template><template v-if="data.department_name"> · {{ pick(data.department_name, data.department_name_ar) }}</template> · {{ t('Filed {date}', { date: fmtDate(data.created_at) }) }}
       </div>
+      <p v-if="data.sent_to" class="mt-3 inline-flex items-center gap-2 rounded-[8px] bg-accent-soft px-3 py-1.5 text-[13px] text-accent-ink">
+        {{ t('Sent directly to {leader}', { leader: `${data.sent_to.title ?? ''} ${data.sent_to.name}`.trim() }) }}
+      </p>
       <ol class="mt-5 grid grid-cols-4 gap-2" :aria-label="t('Progress')">
         <li v-for="(label, i) in STEPS" :key="label" :aria-current="i === step ? 'step' : undefined">
           <div class="h-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-line-strong'" />

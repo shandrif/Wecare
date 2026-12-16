@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
-  Bell, BookOpen, FilePlus2, FolderOpen, Inbox, LayoutGrid, LogOut, Menu, ScrollText, Settings2, Sparkles, Store, Users, X,
+  Bell, BookOpen, FilePlus2, FolderOpen, Heart, Inbox, LayoutGrid, LogOut, Menu, ScrollText, Settings2, Sparkles, Store, Users, X,
 } from 'lucide-vue-next'
 import { ROLE_LABEL, api, clearCache, fmtDateTime, session } from '../api'
 import Logo from './Logo.vue'
@@ -24,6 +24,7 @@ const sections = computed(() => {
     { to: '/my', label: 'My complaints', icon: FolderOpen },
   ]
   const more = [
+    ...(managers || r === 'executive' ? [{ to: '/appreciation', label: 'Positive feedback', icon: Heart }] : []),
     ...(managers ? [
       { to: '/dashboard', label: 'Overview', icon: LayoutGrid },
       { to: '/assistant', label: 'Compliance assistant', icon: Sparkles },

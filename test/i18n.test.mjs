@@ -1,4 +1,4 @@
-// Every English string the interface translates has an Arabic entry
+// Every English string the interface translates has an Arabic entry, and every other language covers the same keys
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -25,6 +25,7 @@ test('every t() key has an Arabic translation', () => {
       // labels kept in arrays and maps, rendered through t()
       ...[...s.matchAll(/\blabel: '([^']+)'/g)].map((m) => m[1]),
       ...[...s.matchAll(/\btitle: '([^']+)'/g)].map((m) => m[1]),
+      ...[...s.matchAll(/\bbody: '([^']+)'/g)].map((m) => m[1]),
     ]
     for (const k of keys) if (!dict.has(k.replace(/\\'/g, "'"))) missing.add(`${path.relative(root, file)}: ${k}`)
   }
@@ -44,3 +45,16 @@ test('server error messages have Arabic translations', () => {
   }
   assert.deepEqual(missing, [])
 })
+
+// Hindi, Filipino and Bangla carry every Arabic key, with the same {placeholders}
+const keysOf = (src) => new Map([...src.matchAll(/^\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")\s*:\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/gm)]
+  .map((m) => [(m[1] ?? m[2]).replace(/\\'/g, "'"), (m[3] ?? m[4]).replace(/\\'/g, "'")]))
+const placeholders = (s) => (s.match(/\{\w+\}/g) ?? []).sort().join(',')
+for (const lang of ['hi', 'fil', 'bn']) {
+  test(`the ${lang} dictionary covers every key`, () => {
+    const other = keysOf(fs.readFileSync(path.join(root, `web/src/locales/${lang}.ts`), 'utf8'))
+    const missing = [...dict].filter((k) => !other.has(k))
+    const badPlaceholders = [...other].filter(([k, v]) => placeholders(k) !== placeholders(v)).map(([k]) => k)
+    assert.deepEqual({ missing, badPlaceholders }, { missing: [], badPlaceholders: [] })
+  })
+}

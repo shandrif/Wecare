@@ -2,9 +2,18 @@
 import { t } from '../i18n'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { FileSearch, Lock, MessagesSquare } from 'lucide-vue-next'
+import { EyeOff, FileSearch, Heart, History, Lock, MessagesSquare, ShieldCheck, UserRoundCheck, UsersRound } from 'lucide-vue-next'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReceiptSlip from '../components/ReceiptSlip.vue'
+
+const promises = [
+  { icon: EyeOff, title: 'Your store and managers never know', body: 'Your store, area manager and regional manager never see who filed or what you wrote.' },
+  { icon: UsersRound, title: 'Only a small team sees your name', body: 'Only the people handling your complaint see your name and number, and only so they can reach you.' },
+  { icon: UserRoundCheck, title: 'Go straight to leadership', body: 'Prefer HR not to see it? Send your complaint directly to the CEO, COO, CHRO or Operations Director.' },
+  { icon: History, title: 'Every view is recorded', body: 'Each time someone opens your complaint it is logged, so access can always be checked.' },
+  { icon: Lock, title: 'Kept in private storage', body: 'Your complaint and any files are stored privately and are never shared outside the case team.' },
+  { icon: ShieldCheck, title: 'No one should punish you for speaking up', body: 'If anyone treats you badly because you raised a concern, report that too. It will be taken seriously.' },
+]
 
 const steps = [
   { label: 'Submitted', when: '3 Dec, 09:14' },
@@ -66,25 +75,38 @@ onUnmounted(() => {
           </h1>
           <div>
           <p class="mt-4 md:mt-0 text-[16px] leading-[26px] text-white/80">
-            {{ t('Tell HR about unpaid wages, unfair treatment, harassment or unsafe conditions. Your name and employee ID stay with the team handling your complaint, never with your store or managers.') }}
+            {{ t('Raise unpaid wages, unfair treatment, harassment or unsafe conditions with HR, or straight with senior leadership. Your name stays with the people handling it, never with your store or managers.') }}
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
             <RouterLink to="/report" class="btn h-11 px-5 bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
-            <RouterLink to="/login?next=/my/new" class="btn h-11 px-5 text-white border border-white/35 hover:bg-white/10">{{ t('Sign in to report') }}</RouterLink>
+            <RouterLink to="/track" class="btn h-11 px-5 text-white border border-white/35 hover:bg-white/10">{{ t('Track my complaint') }}</RouterLink>
           </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- The promise employees need before they speak up -->
+    <section class="bg-page">
+      <div class="px-6 md:px-8 py-12 md:py-16 max-w-[1200px] mx-auto">
+        <div class="flex items-center gap-2.5 text-accent-ink"><ShieldCheck :size="20" :stroke-width="1.5" /><span class="text-[14px] font-medium">{{ t('Your safety comes first') }}</span></div>
+        <h2 class="mt-3 text-[26px] leading-[32px] md:text-[32px] md:leading-[40px] font-medium tracking-[-0.01em] rtl:tracking-normal max-w-[24ch]">{{ t('Speak up safely. Your identity is protected') }}</h2>
+        <p class="mt-3 text-[15px] leading-[24px] text-ink-2 max-w-[44rem]">{{ t('Raising a concern should never put your job at risk. This is how we keep what you share private.') }}</p>
+        <ul class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-7">
+          <li v-for="p in promises" :key="p.title" class="flex gap-3.5">
+            <component :is="p.icon" :size="18" :stroke-width="1.5" class="shrink-0 mt-0.5 text-accent-ink" />
+            <div>
+              <h3 class="text-[15px] font-medium">{{ t(p.title) }}</h3>
+              <p class="mt-1 text-[14px] leading-[22px] text-ink-2">{{ t(p.body) }}</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <section class="border-t border-line bg-card">
       <div class="px-6 md:px-8 py-12 md:py-16 max-w-[1200px] mx-auto grid md:grid-cols-[1fr_minmax(0,440px)] gap-12 md:gap-16 items-center">
         <div class="flex flex-col gap-8">
-          <div>
-            <Lock :size="18" :stroke-width="1.5" class="text-ink-3" />
-            <h2 class="mt-3 text-[15px] font-medium">{{ t('Confidential by design') }}</h2>
-            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2 max-w-[32rem]">{{ t('Your store, area manager and regional manager never see who filed. Only the case team does, so they can reach you.') }}</p>
-          </div>
           <div>
             <MessagesSquare :size="18" :stroke-width="1.5" class="text-ink-3" />
             <h2 class="mt-3 text-[15px] font-medium">{{ t('Talk to HR without meeting') }}</h2>
@@ -110,6 +132,19 @@ onUnmounted(() => {
             </ol>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="border-t border-line bg-page">
+      <div class="px-6 md:px-8 py-12 md:py-14 max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-6">
+        <div class="flex gap-3.5 max-w-[40rem]">
+          <Heart :size="20" :stroke-width="1.5" class="shrink-0 mt-1 text-accent-ink" />
+          <div>
+            <h2 class="text-[20px] leading-[28px] font-medium">{{ t('What do you like about ½M?') }}</h2>
+            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.') }}</p>
+          </div>
+        </div>
+        <RouterLink to="/feedback" class="btn-secondary h-11 px-5"><Heart :size="16" :stroke-width="1.5" />{{ t('Share something positive') }}</RouterLink>
       </div>
     </section>
   </PublicFrame>

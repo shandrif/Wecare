@@ -1,40 +1,71 @@
-import { computed, ref } from 'vue'
-import { AR } from './locales/ar'
+import { computed, ref, shallowRef } from 'vue'
 
-export type Locale = 'en' | 'ar'
+export type Locale = 'en' | 'ar' | 'hi' | 'fil' | 'bn'
+
+/** The languages offered, each named in its own language */
+export const LOCALES: { code: Locale; name: string; short: string }[] = [
+  { code: 'en', name: 'English', short: 'EN' },
+  { code: 'ar', name: 'العربية', short: 'ع' },
+  { code: 'hi', name: 'हिन्दी', short: 'हि' },
+  { code: 'fil', name: 'Filipino', short: 'FIL' },
+  { code: 'bn', name: 'বাংলা', short: 'বা' },
+]
+
+// Each dictionary is its own file, loaded only when that language is chosen
+const LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<Record<string, string>>> = {
+  ar: () => import('./locales/ar').then((m) => m.AR),
+  hi: () => import('./locales/hi').then((m) => m.HI),
+  fil: () => import('./locales/fil').then((m) => m.FIL),
+  bn: () => import('./locales/bn').then((m) => m.BN),
+}
 
 const KEY = 'wecare.lang'
+const isLocale = (v: unknown): v is Locale => LOCALES.some((l) => l.code === v)
 
 function initial(): Locale {
   const saved = localStorage.getItem(KEY)
-  if (saved === 'en' || saved === 'ar') return saved
-  return navigator.language?.toLowerCase().startsWith('ar') ? 'ar' : 'en'
+  if (isLocale(saved)) return saved
+  const nav = navigator.language?.toLowerCase() ?? ''
+  if (nav.startsWith('ar')) return 'ar'
+  if (nav.startsWith('hi')) return 'hi'
+  if (nav.startsWith('fil') || nav.startsWith('tl')) return 'fil'
+  if (nav.startsWith('bn')) return 'bn'
+  return 'en'
 }
 
-export const locale = ref<Locale>(initial())
+export const locale = ref<Locale>('en')
+const dict = shallowRef<Record<string, string>>({})
 export const isRtl = computed(() => locale.value === 'ar')
 
 function apply(l: Locale) {
   document.documentElement.lang = l
   document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'
 }
-apply(locale.value)
 
-export function setLocale(l: Locale) {
+/** Switch language. The dictionary loads first, so the page never shows a mix of two languages. */
+export async function setLocale(l: Locale) {
+  const d = l === 'en' ? {} : await LOADERS[l]()
+  dict.value = d
   locale.value = l
   localStorage.setItem(KEY, l)
   apply(l)
 }
 
-/** Dates and numbers: Gregorian calendar and Western digits in both languages, so IDs, PINs and figures read the same */
-export const intlLocale = computed(() => (locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB'))
+/** Resolves once the saved language is loaded; the app mounts after it */
+export const i18nReady = setLocale(initial()).catch(() => setLocale('en'))
+
+/** Dates and numbers: Gregorian calendar and Western digits in every language, so IDs, PINs and figures read the same */
+const INTL: Record<Locale, string> = {
+  en: 'en-GB', ar: 'ar-SA-u-ca-gregory-nu-latn', hi: 'hi-IN-u-nu-latn', fil: 'fil-PH', bn: 'bn-BD-u-nu-latn',
+}
+export const intlLocale = computed(() => INTL[locale.value])
 
 /**
- * Interface text. The English string is the key; the Arabic dictionary falls back to English.
+ * Interface text. The English string is the key; each dictionary falls back to English.
  * Placeholders like {n} are filled from params.
  */
 export function t(text: string, params?: Record<string, string | number>): string {
-  let out = locale.value === 'ar' ? (AR[text] ?? text) : text
+  let out = dict.value[text] ?? text
   if (params) for (const [k, v] of Object.entries(params)) out = out.split(`{${k}}`).join(String(v))
   return out
 }
@@ -75,13 +106,14 @@ const SERVER_PATTERNS: [RegExp, string][] = [
 /** Translate a fixed string that came from the server (errors, event notes, notifications). Free text written by people passes through. */
 export function ts(text: string | null | undefined): string {
   if (!text) return ''
-  if (locale.value !== 'ar') return text
-  if (AR[text]) return AR[text]
+  const d = dict.value
+  if (locale.value === 'en') return text
+  if (d[text]) return d[text]
   for (const [re, key] of SERVER_PATTERNS) {
     const m = text.match(re)
-    if (m && AR[key]) {
+    if (m && d[key]) {
       // Captured values that are themselves fixed strings (field names, risk levels, status labels) are translated too
-      return m.slice(1).reduce((s, v, i) => s.split(`{${i}}`).join(AR[v] ?? AR[v.charAt(0).toUpperCase() + v.slice(1)] ?? `\u2068${v}\u2069`), AR[key])
+      return m.slice(1).reduce((s, v, i) => s.split(`{${i}}`).join(d[v] ?? d[v.charAt(0).toUpperCase() + v.slice(1)] ?? `\u2068${v}\u2069`), d[key])
     }
   }
   return text

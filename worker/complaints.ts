@@ -18,6 +18,7 @@ interface ComplaintRow {
   created_at: string; updated_at: string; resolved_at: string | null
   store_id: number | null; reporter_name: string | null; reporter_employee_no: string | null; reporter_phone: string | null
   holder: Team | null
+  direct_to: number | null; leader_only: number
 }
 
 // Days the employee has to dispute a resolved complaint before it closes by itself.
@@ -26,7 +27,7 @@ export const DISPUTE_DAYS = 7
 // The teams a case moves between. Each open case is with exactly one of them.
 export const TEAMS = ['hr', 'investigator', 'compliance'] as const
 export type Team = (typeof TEAMS)[number]
-const TEAM_NAME: Record<Team, string> = { hr: 'HR', investigator: 'Investigation', compliance: 'Compliance' }
+const TEAM_NAME: Record<Team | 'leadership', string> = { hr: 'HR', investigator: 'Investigation', compliance: 'Compliance', leadership: 'Leadership' }
 // What the employee sees while their complaint is with each team
 const TEAM_STATUS: Record<Team, Status> = { hr: 'under_review', investigator: 'investigation', compliance: 'under_review' }
 
@@ -86,6 +87,11 @@ export async function runAnalysis(env: Env, id: string): Promise<void> {
     env.DB.prepare('UPDATE complaints SET risk_score = ?, risk_level = ? WHERE id = ?').bind(a.risk_score, a.risk_level, id),
   ])
   await audit(env, { id: null, role: 'system' }, 'analysis_completed', 'complaint', id, { source: a.source, risk: a.risk_score })
+  // A complaint sent straight to a leader goes to that leader only. HR, Compliance and admins are not told.
+  if (c.leader_only && c.direct_to) {
+    if (firstRun) await notify(env, [c.direct_to], `${a.risk_level === 'critical' ? 'Critical complaint' : 'New complaint'} ${id}`, `${a.risk_level} risk: ${c.title}`, `/cases/${id}`)
+    return
+  }
   if (firstRun) await notify(env, await usersWithRole(env, ['hr']), `New complaint ${id}`, `${a.risk_level} risk: ${c.title}`, `/cases/${id}`)
 
   if (a.risk_level === 'critical' && !c.escalated_to) {
@@ -134,22 +140,38 @@ async function createComplaint(
   if (phoneRaw && !/^\+?[0-9 ()-]{7,20}$/.test(phoneRaw)) throw new HttpError(400, 'Enter a valid mobile number')
   const phone = phoneRaw || null
   const people = parsePeople(body.people, reporterName)
+  const leader = await validLeader(env, body.direct_to)
 
   const id = newComplaintId()
   await env.DB.prepare(
-    `INSERT INTO complaints (id, title, description, category, department_id, anonymous, reporter_id, pin_hash, store_id, reporter_name, reporter_employee_no, reporter_phone)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO complaints (id, title, description, category, department_id, anonymous, reporter_id, pin_hash, store_id, reporter_name, reporter_employee_no, reporter_phone,
+       direct_to, leader_only, holder)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, title, description, category, departmentId, anonymous ? 1 : 0, reporter?.id ?? null,
-    null, storeId, reporterName, employeeNo, phone).run()
+    null, storeId, reporterName, employeeNo, phone, leader?.id ?? null, leader ? 1 : 0, leader ? null : 'hr').run()
   if (people.length) {
     await env.DB.batch(people.map((p) => env.DB.prepare('INSERT INTO complaint_people (complaint_id, name, name_key, role, relation) VALUES (?, ?, ?, ?, ?)')
       .bind(id, p.name, p.key, p.role, p.relation)))
   }
-  await addEvent(env, id, 'created', { status: 'submitted', note: 'Complaint received' })
-  await audit(env, actorOf(reporter), 'complaint_created', 'complaint', id, { without_account: anonymous })
-  await flagRepeatedPeople(env, id, title, people)
+  await addEvent(env, id, 'created', { status: 'submitted', note: leader ? 'Complaint received by senior leadership' : 'Complaint received' })
+  await audit(env, actorOf(reporter), 'complaint_created', 'complaint', id, { without_account: anonymous, direct_to: leader?.id ?? null })
+  if (!leader) await flagRepeatedPeople(env, id, title, people)
   c.executionCtx.waitUntil(runAnalysis(env, id).catch((e) => console.error('analysis failed', id, e)))
   return { id }
+}
+
+/** The senior leader the employee chose to send the complaint to, instead of HR. */
+async function validLeader(env: Env, id: unknown): Promise<{ id: number } | null> {
+  if (id === undefined || id === null || id === '') return null
+  const row = await env.DB.prepare("SELECT id FROM users WHERE id = ? AND role = 'executive' AND active = 1").bind(Number(id)).first<{ id: number }>()
+  if (!row) throw new HttpError(400, 'Choose who to send it to')
+  return row
+}
+
+/** Active leaders, shown on the complaint form */
+async function leaders(env: Env) {
+  const { results } = await env.DB.prepare("SELECT id, name, title FROM users WHERE role = 'executive' AND active = 1 ORDER BY id").all()
+  return results
 }
 
 // ---------- people involved ----------
@@ -178,7 +200,7 @@ function parsePeople(raw: unknown, reporterName: string): Person[] {
 /** Tell admins when someone this complaint is about has been named in other complaints too. */
 async function flagRepeatedPeople(env: Env, id: string, title: string, people: Person[]) {
   for (const p of people.filter((x) => x.relation === 'involved')) {
-    const row = await env.DB.prepare("SELECT COUNT(DISTINCT complaint_id) AS n FROM complaint_people WHERE name_key = ? AND relation = 'involved'")
+    const row = await env.DB.prepare("SELECT COUNT(DISTINCT p.complaint_id) AS n FROM complaint_people p JOIN team_complaints c ON c.id = p.complaint_id WHERE p.name_key = ? AND p.relation = 'involved'")
       .bind(p.key).first<{ n: number }>()
     if ((row?.n ?? 0) >= 2) await notify(env, await usersWithRole(env, ['admin']), `${p.name} is named in ${row!.n} complaints`, `${id}: ${title}`, `/cases/${id}`)
   }
@@ -246,7 +268,7 @@ function addDays(utc: string, days: number): string {
 
 async function reporterView(env: Env, id: string) {
   const c = await getComplaint(env, id)
-  const [events, messages, files, meta] = await Promise.all([
+  const [events, messages, files, meta, leader] = await Promise.all([
     env.DB.prepare('SELECT type, status, note, created_at FROM complaint_events WHERE complaint_id = ? AND visible = 1 ORDER BY id').bind(id).all(),
     env.DB.prepare("SELECT id, sender_role, body, created_at FROM complaint_messages WHERE complaint_id = ? AND internal = 0 ORDER BY id").bind(id).all(),
     env.DB.prepare('SELECT id, filename, mime, size, uploaded_by_role, created_at FROM complaint_attachments WHERE complaint_id = ? AND internal = 0 ORDER BY id').bind(id).all(),
@@ -254,11 +276,13 @@ async function reporterView(env: Env, id: string) {
         s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar, s.city AS store_city
       FROM complaints c JOIN labor_topics t ON t.slug = c.category LEFT JOIN departments d ON d.id = c.department_id LEFT JOIN stores s ON s.id = c.store_id
       WHERE c.id = ?`).bind(id).first(),
+    c.direct_to ? env.DB.prepare('SELECT name, title FROM users WHERE id = ?').bind(c.direct_to).first<{ name: string; title: string | null }>() : null,
   ])
   // Deliberately leaves out risk, analysis, labor law mapping, assignee and internal notes.
   return {
     id: c.id, title: c.title, description: c.description, status: c.status, anonymous: Boolean(c.anonymous),
     ...meta,
+    sent_to: leader ? { name: leader.name, title: leader.title } : null,
     created_at: c.created_at, updated_at: c.updated_at,
     dispute_until: c.status === 'resolved' && c.resolved_at ? addDays(c.resolved_at, DISPUTE_DAYS) : null,
     events: events.results, messages: messages.results, attachments: files.results,
@@ -279,7 +303,7 @@ function reporterRoutes(resolve: (c: Ctx) => Promise<{ id: string; actor: { id: 
     await audit(c.env, actor, 'message_sent', 'complaint', id)
     await touch(c.env, id)
     const row = await getComplaint(c.env, id)
-    const recipients = await usersWithRole(c.env, [row.holder ?? 'hr'])
+    const recipients = row.leader_only && row.direct_to ? [row.direct_to] : await usersWithRole(c.env, [row.holder ?? 'hr'])
     await notify(c.env, recipients, `New message on ${id}`, 'The reporter replied', `/cases/${id}`)
     return c.json({ ok: true })
   })
@@ -304,10 +328,12 @@ function reporterRoutes(resolve: (c: Ctx) => Promise<{ id: string; actor: { id: 
     const row = await getComplaint(c.env, id)
     if (row.status !== 'resolved') throw new HttpError(409, 'This complaint is closed and can no longer be reopened. File a new complaint if the problem continues')
     const reason = str((await c.req.json<{ reason?: string }>()).reason, 'Reason', 5, 2000)
-    await c.env.DB.prepare(`UPDATE complaints SET status = 'reopened', reopen_count = reopen_count + 1, resolved_at = NULL, holder = 'hr', updated_at = datetime('now') WHERE id = ?`).bind(id).run()
+    // A leader-only complaint goes back to that leader, not to HR
+    await c.env.DB.prepare(`UPDATE complaints SET status = 'reopened', reopen_count = reopen_count + 1, resolved_at = NULL,
+        holder = CASE WHEN leader_only = 1 THEN NULL ELSE 'hr' END, updated_at = datetime('now') WHERE id = ?`).bind(id).run()
     await addEvent(c.env, id, 'status', { status: 'reopened', note: reason })
     await audit(c.env, actor, 'complaint_reopened', 'complaint', id)
-    await notify(c.env, await usersWithRole(c.env, ['hr']), `Complaint ${id} reopened`, reason, `/cases/${id}`)
+    await notify(c.env, row.leader_only && row.direct_to ? [row.direct_to] : await usersWithRole(c.env, ['hr']), `Complaint ${id} reopened`, reason, `/cases/${id}`)
     return c.json({ ok: true })
   })
   return r
@@ -323,7 +349,7 @@ publicRoutes.get('/meta', async (c) => {
     c.env.DB.prepare('SELECT id, name, name_ar FROM departments ORDER BY name').all(),
     c.env.DB.prepare('SELECT id, code, name, name_ar, city FROM stores WHERE active = 1 ORDER BY city, name').all(),
   ])
-  return c.json({ categories: categories.results, departments: departments.results, stores: stores.results })
+  return c.json({ categories: categories.results, departments: departments.results, stores: stores.results, leaders: await leaders(c.env) })
 })
 
 publicRoutes.post('/complaints/anonymous', async (c) => {
@@ -404,6 +430,8 @@ async function staffCase(c: Ctx): Promise<{ user: User; row: ComplaintRow }> {
   const user = requireRole(c, STAFF_ROLES)
   const row = await getComplaint(c.env, c.req.param('id') ?? '')
   if (user.role === 'investigator' && row.holder !== 'investigator' && row.assigned_to !== user.id) throw new HttpError(404, 'Complaint not found')
+  // Leaders see only what was sent to them. While a complaint is leader-only, nobody else sees it, admins included.
+  if (user.role === 'executive' ? row.direct_to !== user.id : row.leader_only === 1) throw new HttpError(404, 'Complaint not found')
   return { user, row }
 }
 
@@ -414,9 +442,11 @@ caseRoutes.get('/', async (c) => {
   const args: unknown[] = []
   // Investigators see what is with their team, plus cases they worked on
   if (user.role === 'investigator') { where.push("(c.holder = 'investigator' OR c.assigned_to = ?)"); args.push(user.id) }
+  if (user.role === 'executive') { where.push('c.direct_to = ?'); args.push(user.id) } else where.push('c.leader_only = 0')
   if (status && (STATUSES as readonly string[]).includes(status)) { where.push('c.status = ?'); args.push(status) }
   if (view === 'inbox') {
-    if (user.role === 'admin') where.push('c.holder IS NOT NULL')
+    if (user.role === 'executive') where.push(`c.leader_only = 1 AND c.status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})`)
+    else if (user.role === 'admin') where.push('c.holder IS NOT NULL')
     else { where.push('c.holder = ?'); args.push(user.role) }
   }
   if (view === 'closed') where.push("c.status IN ('resolved','closed')")
@@ -427,7 +457,7 @@ caseRoutes.get('/', async (c) => {
   if (am) { where.push('s.area_manager = ?'); args.push(am) }
   if (store) { where.push('s.id = ?'); args.push(Number(store)) }
   const { results } = await c.env.DB.prepare(
-    `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to, c.holder,
+    `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to, c.holder, c.leader_only,
             COALESCE((SELECT MAX(a.created_at) FROM case_actions a WHERE a.complaint_id = c.id), c.created_at) AS holder_since,
             t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, u.name AS assignee_name,
             s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar, s.city AS store_city, s.area_manager, s.regional_manager
@@ -443,9 +473,11 @@ caseRoutes.get('/', async (c) => {
 // Number of cases waiting for the signed-in team, for the menu badge
 caseRoutes.get('/inbox-count', async (c) => {
   const user = requireRole(c, STAFF_ROLES)
-  const row = user.role === 'admin'
-    ? await c.env.DB.prepare('SELECT COUNT(*) AS n FROM complaints WHERE holder IS NOT NULL').first<{ n: number }>()
-    : await c.env.DB.prepare('SELECT COUNT(*) AS n FROM complaints WHERE holder = ?').bind(user.role).first<{ n: number }>()
+  const row = user.role === 'executive'
+    ? await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM complaints WHERE direct_to = ? AND leader_only = 1 AND status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})`).bind(user.id).first<{ n: number }>()
+    : user.role === 'admin'
+      ? await c.env.DB.prepare('SELECT COUNT(*) AS n FROM team_complaints WHERE holder IS NOT NULL').first<{ n: number }>()
+      : await c.env.DB.prepare('SELECT COUNT(*) AS n FROM team_complaints WHERE holder = ?').bind(user.role).first<{ n: number }>()
   return c.json({ count: row?.n ?? 0 })
 })
 
@@ -467,7 +499,8 @@ caseRoutes.get('/:id', async (c) => {
     env.DB.prepare('SELECT a.id, a.from_team, a.to_team, a.note, a.created_at, u.name AS author_name FROM case_actions a LEFT JOIN users u ON u.id = a.author_id WHERE a.complaint_id = ? ORDER BY a.id DESC').bind(id).all(),
     // For the admin: the other complaints each person is named in
     env.DB.prepare(`SELECT p.id, p.name, p.role, p.relation, p.name_key,
-        (SELECT GROUP_CONCAT(DISTINCT o.complaint_id) FROM complaint_people o WHERE o.name_key = p.name_key AND o.relation = 'involved' AND o.complaint_id <> p.complaint_id) AS others
+        (SELECT GROUP_CONCAT(DISTINCT o.complaint_id) FROM complaint_people o JOIN team_complaints oc ON oc.id = o.complaint_id
+          WHERE o.name_key = p.name_key AND o.relation = 'involved' AND o.complaint_id <> p.complaint_id) AS others
       FROM complaint_people p WHERE p.complaint_id = ? ORDER BY p.relation, p.id`).bind(id).all<{ id: number; name: string; role: string | null; relation: string; name_key: string; others: string | null }>(),
   ])
 
@@ -483,6 +516,8 @@ caseRoutes.get('/:id', async (c) => {
   }
 
   if (c.req.query('prefetch') !== '1') await audit(env, user, 'complaint_viewed', 'complaint', id)
+  const leader = row.direct_to ? await env.DB.prepare('SELECT name, title FROM users WHERE id = ?').bind(row.direct_to).first<{ name: string; title: string | null }>() : null
+  const leaderActs = user.role === 'executive' && row.leader_only === 1 && (OPEN_STATUSES as readonly string[]).includes(row.status)
   const isInvestigator = user.role === 'investigator'
   return c.json({
     id, title: row.title, description: row.description, status: row.status, category: row.category,
@@ -493,8 +528,10 @@ caseRoutes.get('/:id', async (c) => {
     assigned_to: row.assigned_to,
     risk_level: isInvestigator ? null : row.risk_level, risk_score: isInvestigator ? null : row.risk_score,
     escalated_to: row.escalated_to, escalated_at: row.escalated_at, reopen_count: row.reopen_count,
-    holder: row.holder, can_act: row.holder !== null && (user.role === row.holder || user.role === 'admin'),
-    can_close: canClose(row, user.role), actions: actions.results,
+    holder: row.leader_only ? 'leadership' : row.holder,
+    sent_to: leader, leader_only: row.leader_only === 1,
+    can_act: leaderActs || (row.holder !== null && (user.role === row.holder || user.role === 'admin')),
+    can_close: leaderActs || canClose(row, user.role), actions: actions.results,
     people: people.results.map((p) => ({ id: p.id, name: p.name, role: p.role, relation: p.relation,
       other_cases: user.role === 'admin' && p.relation === 'involved' && p.others ? p.others.split(',') : [] })),
     dispute_until: row.status === 'resolved' && row.resolved_at ? addDays(row.resolved_at, DISPUTE_DAYS) : null,
@@ -534,7 +571,7 @@ async function setStatus(env: Env, row: ComplaintRow, status: Status, note: stri
   await env.DB.prepare(
     `UPDATE complaints SET status = ?, updated_at = datetime('now'),
        resolved_at = CASE WHEN ? THEN COALESCE(resolved_at, datetime('now')) ELSE NULL END,
-       holder = CASE WHEN ? THEN NULL WHEN holder IS NULL THEN 'hr' ELSE holder END,
+       holder = CASE WHEN ? THEN NULL WHEN holder IS NULL AND leader_only = 0 THEN 'hr' ELSE holder END,
        reopen_count = reopen_count + ? WHERE id = ?`,
   ).bind(status, done ? 1 : 0, done ? 1 : 0, status === 'reopened' ? 1 : 0, row.id).run()
   await addEvent(env, row.id, 'status', { status, note: note ?? STATUS_LABEL[status] })
@@ -546,13 +583,19 @@ async function setStatus(env: Env, row: ComplaintRow, status: Status, note: stri
 caseRoutes.post('/:id/handoff', async (c) => {
   const { user, row } = await staffCase(c)
   const body = await c.req.json<{ to?: string; note?: string }>()
-  if (!row.holder) throw new HttpError(409, 'This case is already closed')
-  if (user.role !== row.holder && user.role !== 'admin') throw new HttpError(403, `This case is with ${TEAM_NAME[row.holder]}`)
+  const byLeader = user.role === 'executive'
+  if (byLeader) {
+    // A leader decides on a complaint sent to them: close it, or involve a team
+    if (!row.leader_only || !(OPEN_STATUSES as readonly string[]).includes(row.status)) throw new HttpError(409, 'This case is no longer with you')
+  } else {
+    if (!row.holder) throw new HttpError(409, 'This case is already closed')
+    if (user.role !== row.holder && user.role !== 'admin') throw new HttpError(403, `This case is with ${TEAM_NAME[row.holder]}`)
+  }
   const note = str(body.note, 'What you did', 3, 4000)
   const to = body.to
   if (to !== 'close' && !(TEAMS as readonly string[]).includes(to ?? '')) throw new HttpError(400, 'Choose who gets the case next')
-  if (to === 'close' && !canClose(row, user.role)) throw new HttpError(409, 'Only Compliance can close a high or critical case. Send it to Compliance')
-  const from = row.holder
+  if (to === 'close' && !byLeader && !canClose(row, user.role)) throw new HttpError(409, 'Only Compliance can close a high or critical case. Send it to Compliance')
+  const from: Team | 'leadership' = byLeader ? 'leadership' : row.holder!
 
   await c.env.DB.prepare('INSERT INTO case_actions (complaint_id, author_id, from_team, to_team, note) VALUES (?, ?, ?, ?, ?)')
     .bind(row.id, user.id, from, to, note).run()
@@ -565,7 +608,8 @@ caseRoutes.post('/:id/handoff', async (c) => {
   const team = to as Team
   const status = TEAM_STATUS[team]
   const keep = user.role === 'investigator' // investigators keep read access to cases they worked on
-  await c.env.DB.prepare(`UPDATE complaints SET holder = ?, status = ?, updated_at = datetime('now')
+  // Once a leader involves a team, the case joins the normal flow and that team can see it
+  await c.env.DB.prepare(`UPDATE complaints SET holder = ?, status = ?, leader_only = 0, updated_at = datetime('now')
       ${keep ? ', assigned_to = COALESCE(assigned_to, ?)' : ''} WHERE id = ?`)
     .bind(team, status, ...(keep ? [user.id] : []), row.id).run()
   if (status !== row.status) await addEvent(c.env, row.id, 'status', { status, note: STATUS_LABEL[status] })
@@ -635,7 +679,7 @@ caseRoutes.post('/:id/messages', async (c) => {
   if (!internal) await addEvent(c.env, row.id, 'message', { note: 'You have a new message' })
   await audit(c.env, user, internal ? 'internal_note_added' : 'message_sent', 'complaint', row.id)
   await touch(c.env, row.id)
-  if (!internal && row.reporter_id) await notify(c.env, [row.reporter_id], `New message on ${row.id}`, 'HR sent you a message', `/my/${row.id}`)
+  if (!internal && row.reporter_id) await notify(c.env, [row.reporter_id], `New message on ${row.id}`, user.role === 'executive' ? 'Leadership sent you a message' : 'HR sent you a message', `/my/${row.id}`)
   return c.json({ ok: true })
 })
 

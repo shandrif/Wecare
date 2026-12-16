@@ -2,7 +2,10 @@ import { Hono } from 'hono'
 import { requireRole, validatePassword } from './auth'
 import { type AppEnv, type Role, HttpError, audit, hashSecret, str } from './lib'
 
-const ROLES: Role[] = ['employee', 'investigator', 'hr', 'compliance', 'admin']
+const ROLES: Role[] = ['employee', 'investigator', 'hr', 'compliance', 'admin', 'executive']
+
+/** A leader's job title (CEO, COO, CHRO, Operations Director), shown to employees choosing who to send a complaint to */
+const leaderTitle = (v: unknown) => str(v, 'Job title', 2, 60)
 
 export const adminRoutes = new Hono<AppEnv>()
 
@@ -11,7 +14,7 @@ export const adminRoutes = new Hono<AppEnv>()
 adminRoutes.get('/users', async (c) => {
   requireRole(c, ['admin'])
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.email, u.name, u.role, u.active, u.department_id, d.name AS department_name, d.name_ar AS department_name_ar, u.created_at
+    `SELECT u.id, u.email, u.name, u.role, u.title, u.active, u.department_id, d.name AS department_name, d.name_ar AS department_name_ar, u.created_at
      FROM users u LEFT JOIN departments d ON d.id = u.department_id ORDER BY u.name`,
   ).all()
   return c.json({ users: results })
@@ -25,12 +28,13 @@ adminRoutes.post('/users', async (c) => {
   const name = str(body.name, 'Name', 2, 120)
   const role = body.role as Role
   if (!ROLES.includes(role)) throw new HttpError(400, 'Choose a role')
+  const title = role === 'executive' ? leaderTitle(body.title) : null
   const password = validatePassword(body.password)
   const exists = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first()
   if (exists) throw new HttpError(409, 'A user with this email already exists')
   const res = await c.env.DB.prepare(
-    'INSERT INTO users (email, name, role, department_id, password_hash, must_change_password) VALUES (?, ?, ?, ?, ?, 1)',
-  ).bind(email, name, role, body.department_id ? Number(body.department_id) : null, await hashSecret(password)).run()
+    'INSERT INTO users (email, name, role, title, department_id, password_hash, must_change_password) VALUES (?, ?, ?, ?, ?, ?, 1)',
+  ).bind(email, name, role, title, body.department_id ? Number(body.department_id) : null, await hashSecret(password)).run()
   await audit(c.env, admin, 'user_created', 'user', res.meta.last_row_id, { email, role })
   return c.json({ id: res.meta.last_row_id }, 201)
 })
@@ -50,6 +54,10 @@ adminRoutes.patch('/users/:id', async (c) => {
   if (body.role !== undefined) {
     if (!ROLES.includes(body.role as Role)) throw new HttpError(400, 'Choose a role')
     sets.push('role = ?'); args.push(body.role)
+  }
+  if (body.title !== undefined) { sets.push('title = ?'); args.push(body.title ? leaderTitle(body.title) : null) }
+  if (body.role === 'executive' && body.title === undefined && !(await c.env.DB.prepare('SELECT title FROM users WHERE id = ?').bind(id).first<{ title: string | null }>())?.title) {
+    throw new HttpError(400, 'Add a job title for this leader first')
   }
   if (body.department_id !== undefined) { sets.push('department_id = ?'); args.push(body.department_id ? Number(body.department_id) : null) }
   if (body.active !== undefined) { sets.push('active = ?'); args.push(body.active ? 1 : 0) }
@@ -103,7 +111,7 @@ function storeValues(body: Record<string, unknown>) {
 adminRoutes.get('/stores', async (c) => {
   requireRole(c, ['hr', 'compliance', 'admin'])
   const { results } = await c.env.DB.prepare(
-    `SELECT s.*, (SELECT COUNT(*) FROM complaints c WHERE c.store_id = s.id) AS complaints
+    `SELECT s.*, (SELECT COUNT(*) FROM team_complaints c WHERE c.store_id = s.id) AS complaints
      FROM stores s ORDER BY s.regional_manager, s.area_manager, s.city, s.name`,
   ).all()
   return c.json({ stores: results })

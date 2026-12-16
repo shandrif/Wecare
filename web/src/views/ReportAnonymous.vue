@@ -65,6 +65,8 @@ async function submit(payload: ComplaintPayload, files: File[]) {
             <ul class="mt-3 flex flex-col gap-2.5 text-[13px] leading-[19px] text-ink-2">
               <li>{{ t('Only the team handling your complaint sees your name and employee ID') }}</li>
               <li>{{ t('Your store, area manager and regional manager never see who filed') }}</li>
+              <li>{{ t('Each time someone opens your complaint it is recorded') }}</li>
+              <li>{{ t('You can send it straight to a senior leader instead of HR') }}</li>
               <li>{{ t('Your store is used to show HR where problems come from') }}</li>
               <li>{{ t('Keep your reference private. With your employee ID it opens the replies') }}</li>
             </ul>

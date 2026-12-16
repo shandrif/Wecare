@@ -191,6 +191,44 @@ test('grievance workflow', async (t) => {
     assert.equal((await investigator.req('GET', '/api/complaints/inbox-count')).data.count, before + 1)
   })
 
+  await t.test('a complaint sent straight to a leader is hidden from everyone else until the leader involves a team', async () => {
+    assert.equal((await admin.req('POST', '/api/admin/users', { email: `coo-${run}@example.com`, name: 'Test COO', role: 'executive', password: pw })).status, 400, 'a leader needs a job title')
+    const made = await admin.req('POST', '/api/admin/users', { email: `coo-${run}@example.com`, name: 'Test COO', role: 'executive', title: 'COO', password: pw })
+    assert.equal(made.status, 201)
+    const coo = await login(`coo-${run}@example.com`, pw)
+    const meta = (await new Client().req('GET', '/api/meta')).data
+    assert.ok(meta.leaders.some((l) => l.id === made.data.id && l.title === 'COO'))
+
+    const r = await new Client().req('POST', '/api/complaints/anonymous', {
+      ...who, title: 'Straight to the COO', category: 'wages', description: 'My area manager threatens us when we ask about overtime pay.', direct_to: made.data.id,
+    })
+    assert.equal(r.status, 201)
+    for (const [who_, cl] of [['HR', hr], ['admin', admin], ['compliance', compliance]]) {
+      assert.equal((await cl.req('GET', `/api/complaints/${r.data.id}`)).status, 404, `${who_} cannot open it`)
+      assert.ok(!(await cl.req('GET', '/api/complaints?view=all')).data.complaints.some((x) => x.id === r.data.id), `${who_} does not see it in the list`)
+    }
+    const inbox = (await coo.req('GET', '/api/complaints?view=inbox')).data.complaints
+    assert.deepEqual(inbox.map((x) => x.id), [r.data.id], 'the leader sees only what was sent to them')
+    const cv = (await coo.req('GET', `/api/complaints/${r.data.id}`)).data
+    assert.equal(cv.can_act, true)
+    assert.equal(cv.leader_only, true)
+
+    const tracker = new Client()
+    await tracker.req('POST', '/api/track/login', { id: r.data.id, employee_no: who.employee_no })
+    assert.equal((await tracker.req('GET', '/api/track')).data.sent_to.title, 'COO', 'the employee sees who it went to')
+
+    assert.equal((await coo.req('POST', `/api/complaints/${r.data.id}/handoff`, { to: 'hr', note: 'Please look into overtime at this store' })).status, 200)
+    assert.equal((await hr.req('GET', `/api/complaints/${r.data.id}`)).status, 200, 'HR sees it once the leader sends it')
+    assert.equal((await coo.req('GET', `/api/complaints/${r.data.id}`)).data.can_act, false)
+  })
+
+  await t.test('employees can share what they like, and HR reads it', async () => {
+    assert.equal((await new Client().req('POST', '/api/feedback', { topic: 'manager', message: `My supervisor trains everyone ${run}` })).status, 201)
+    const list = await hr.req('GET', '/api/feedback')
+    assert.ok(list.data.feedback.some((f) => f.message.endsWith(run) && f.topic === 'manager' && f.name === null))
+    assert.equal((await employee.req('GET', '/api/feedback')).status, 403)
+  })
+
   await t.test('people involved are saved, the reporter is left out, and the admin sees repeat names', async () => {
     const boss = `Manager ${run}`
     const file = (title, people) => new Client().req('POST', '/api/complaints/anonymous', {

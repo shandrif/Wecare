@@ -3,7 +3,7 @@
 import { pick, t } from '../i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowLeft, ArrowRight, Download, Paperclip } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, Download, Lock, Paperclip } from 'lucide-vue-next'
 import { TEAM_LABEL, ageDays, api, cached, fetchCached, fmtDate, fmtDateTime, fmtSize, session } from '../api'
 import { uploadAll } from '../upload'
 import RiskTick from '../components/RiskTick.vue'
@@ -81,7 +81,7 @@ async function upload(e: Event) {
   })
 }
 
-const teamName = (k: string) => (k === 'close' ? t('Closed') : t(TEAM_LABEL[k] ?? k))
+const teamName = (k: string) => (k === 'close' ? t('Closed') : k === 'leadership' ? t('Leadership') : t(TEAM_LABEL[k] ?? k))
 const employeeMessages = computed(() => c.value?.messages.filter((m: any) => !m.internal) ?? [])
 
 onMounted(load)
@@ -96,7 +96,7 @@ onMounted(load)
       <bdi class="docket text-ink-2">{{ c.id }}</bdi>
       <span class="text-[12px] px-2 h-6 inline-flex items-center rounded-[6px] font-medium"
         :class="c.can_act ? 'bg-accent text-white' : 'bg-raised text-ink-2'">
-        {{ c.holder ? t('With {team}', { team: teamName(c.holder) }) : t(c.status === 'resolved' ? 'Solved' : 'Closed') }}
+        {{ c.holder && !['resolved', 'closed'].includes(c.status) ? t('With {team}', { team: teamName(c.holder) }) : t(c.status === 'resolved' ? 'Solved' : 'Closed') }}
       </span>
     </div>
     <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]" dir="auto">{{ c.title }}</h1>
@@ -107,6 +107,12 @@ onMounted(load)
 
     <div class="mt-6 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-6">
       <div class="min-w-0 flex flex-col gap-6">
+        <div v-if="c.sent_to" class="flex items-start gap-2.5 rounded-[10px] bg-accent-soft px-4 py-3 text-[13px] leading-[19px] text-accent-ink">
+          <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
+          <p v-if="c.leader_only">{{ t('The employee sent this directly to you. Only you can see it. HR and the other teams see it only if you send it to them.') }}</p>
+          <p v-else>{{ t('The employee first sent this directly to {leader}', { leader: `${c.sent_to.title ?? ''} ${c.sent_to.name}`.trim() }) }}</p>
+        </div>
+
         <section class="card p-5 md:p-6">
           <h2 class="text-[13px] text-ink-3">{{ t('The complaint') }}</h2>
           <p class="mt-2 whitespace-pre-wrap leading-[24px] text-[15px]" dir="auto">{{ c.description }}</p>

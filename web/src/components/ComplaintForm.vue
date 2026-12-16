@@ -10,11 +10,16 @@ export interface ComplaintPayload {
   reporter_name: string; employee_no: string; phone: string; store_id: number
   title: string; description: string; category: string
   people: { name: string; role: string; relation: 'involved' | 'witness' }[]
+  direct_to: number | null
 }
 const emit = defineEmits<{ submit: [payload: ComplaintPayload, files: File[]] }>()
 
 const meta = ref<{ categories: { slug: string; name: string; name_ar: string | null }[]; departments: { id: number; name: string; name_ar: string | null }[]
-  stores: { id: number; code: string; name: string; name_ar: string | null; city: string }[] }>({ categories: [], departments: [], stores: [] })
+  stores: { id: number; code: string; name: string; name_ar: string | null; city: string }[]
+  leaders: { id: number; name: string; title: string | null }[] }>({ categories: [], departments: [], stores: [], leaders: [] })
+// Who receives it: HR (the usual route) or one senior leader directly
+const route = ref<'hr' | 'leader'>('hr')
+const leaderId = ref<number | ''>('')
 const form = reactive({
   reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as number | '',
   title: '', description: '', category: '', phone: '',
@@ -43,6 +48,7 @@ function submit() {
     reporter_name: form.reporter_name, employee_no: form.employee_no, phone: form.phone.trim(), store_id: Number(form.store_id),
     title: form.title, description: form.description, category: form.category,
     people: people.value.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim(), relation: p.relation })),
+    direct_to: route.value === 'leader' && leaderId.value ? Number(leaderId.value) : null,
   }, files.value)
 }
 </script>
@@ -74,6 +80,27 @@ function submit() {
       <div class="mt-4 flex items-start gap-2.5 rounded-[8px] bg-accent-soft px-3 py-2.5 text-[13px] leading-[19px] text-accent-ink">
         <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
         <p>{{ t('Your name, employee ID, mobile number and store are kept confidential. Only the team handling your complaint can see them, so they can contact you and resolve it. They are never shared with your store, your area manager or your regional manager.') }}</p>
+      </div>
+    </fieldset>
+
+    <fieldset v-if="meta.leaders.length" class="rounded-[12px] border border-line-strong p-4 sm:p-5">
+      <legend class="px-1 text-[14px] font-medium">{{ t('Who should receive your complaint?') }}</legend>
+      <div class="grid sm:grid-cols-2 gap-2.5">
+        <label v-for="o in [{ v: 'hr', title: 'HR team', body: 'The usual route. HR reviews it and involves Investigation or Compliance if needed.' },
+          { v: 'leader', title: 'A senior leader directly', body: 'Skip HR. Only the leader you choose sees it, unless they decide to involve a team.' }]" :key="o.v"
+          class="rounded-[10px] border px-4 py-3 cursor-pointer transition-colors"
+          :class="route === o.v ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'">
+          <input v-model="route" type="radio" name="route" :value="o.v" class="sr-only" />
+          <div class="text-[14px] font-medium" :class="route === o.v ? 'text-accent-ink' : ''">{{ t(o.title) }}</div>
+          <div class="mt-0.5 text-[12px] leading-[18px] text-ink-2">{{ t(o.body) }}</div>
+        </label>
+      </div>
+      <div v-if="route === 'leader'" class="mt-3">
+        <label class="label" for="leader">{{ t('Send it to') }}</label>
+        <select id="leader" v-model="leaderId" class="input" required>
+          <option value="" disabled>{{ t('Choose a leader') }}</option>
+          <option v-for="l in meta.leaders" :key="l.id" :value="l.id">{{ l.title ? `${t(l.title)} · ${l.name}` : l.name }}</option>
+        </select>
       </div>
     </fieldset>
 

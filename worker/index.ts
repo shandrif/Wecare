@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { adminRoutes } from './admin'
 import { authRoutes, sessionMiddleware } from './auth'
 import { autoCloseResolved, caseRoutes, employeeRoutes, publicRoutes, retryAiAnalysis, staffDirectory } from './complaints'
+import { feedbackRoutes } from './feedback'
 import { insightRoutes, runEscalations } from './insights'
 import { type AppEnv, type Env, HttpError } from './lib'
 
@@ -28,6 +29,7 @@ app.route('/complaints', caseRoutes)
 app.route('/staff', staffDirectory)
 app.route('/', insightRoutes)
 app.route('/admin', adminRoutes)
+app.route('/feedback', feedbackRoutes)
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 app.onError((err, c) => {

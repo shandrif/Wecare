@@ -1,7 +1,8 @@
 import type { Context } from 'hono'
 
-export type Role = 'employee' | 'investigator' | 'hr' | 'compliance' | 'admin'
-export const STAFF_ROLES: Role[] = ['investigator', 'hr', 'compliance', 'admin']
+export type Role = 'employee' | 'investigator' | 'hr' | 'compliance' | 'admin' | 'executive'
+// executive: a senior leader (CEO, COO, CHRO, Operations Director). Sees only complaints sent to them.
+export const STAFF_ROLES: Role[] = ['investigator', 'hr', 'compliance', 'admin', 'executive']
 
 export interface Env {
   DB: D1Database
