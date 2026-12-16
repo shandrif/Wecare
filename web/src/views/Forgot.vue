@@ -25,7 +25,7 @@ async function submit() {
         <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Reset your password') }}</h1>
         <template v-if="sent">
           <p v-if="sent.emailEnabled" class="mt-4 text-ink-2 leading-[22px]">{{ t('If an account uses {email}, a reset link is on its way. It works for one hour.', { email: '\u2068' + email + '\u2069' }) }}</p>
-          <p v-else class="mt-4 text-ink-2 leading-[22px]">{{ t('Email is not set up for this workspace yet. Ask your WeCare administrator to reset your password.') }}</p>
+          <p v-else class="mt-4 text-ink-2 leading-[22px]">{{ t('Email is not set up for this workspace yet. Ask your VoiceUp administrator to reset your password.') }}</p>
         </template>
         <form v-else class="mt-8 flex flex-col gap-4" @submit.prevent="submit">
           <div>

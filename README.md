@@ -1,4 +1,4 @@
-# WeCare
+# VoiceUp
 
 Employee grievance and compliance platform for companies in Saudi Arabia. Employees report problems confidentially, with their name, employee ID and store, so the company can see which stores, area managers and regional ops managers the problems come from. HR, investigators and compliance officers work the cases with labor-topic mapping, risk scoring, escalation and an audit trail.
 
@@ -155,4 +155,4 @@ Settings → Integrations in the app shows whether each one is connected.
 
 ## Labor knowledge base
 
-`migrations/0002_labor_topics.sql` seeds 14 topics with references to the Saudi Labor Law (Royal Decree M/51). The law was amended in 2025, so have someone qualified check each reference against the official text. Super admins can then edit topics in the app. WeCare is not a legal advisory tool.
+`migrations/0002_labor_topics.sql` seeds 14 topics with references to the Saudi Labor Law (Royal Decree M/51). The law was amended in 2025, so have someone qualified check each reference against the official text. Super admins can then edit topics in the app. VoiceUp is not a legal advisory tool.

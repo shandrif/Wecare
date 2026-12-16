@@ -23,9 +23,9 @@ export const AR: Record<string, string> = {
   'Notifications': 'الإشعارات',
   'Nothing new': 'لا جديد',
   'Track a report': 'متابعة بلاغ',
-  'Open WeCare': 'فتح WeCare',
+  'Open VoiceUp': 'فتح VoiceUp',
   'Sign in': 'تسجيل الدخول',
-  'WeCare is a reporting and case management tool. It does not give legal advice.': 'WeCare أداة للإبلاغ وإدارة القضايا، ولا تقدم استشارات قانونية.',
+  'VoiceUp is a reporting and case management tool. It does not give legal advice.': 'VoiceUp أداة للإبلاغ وإدارة القضايا، ولا تقدم استشارات قانونية.',
 
   // ---------- roles, statuses, senders, risk ----------
   'Employee': 'موظف',
@@ -84,7 +84,7 @@ export const AR: Record<string, string> = {
   'Prefer not to sign in?': 'تفضّل عدم تسجيل الدخول؟',
   'Reset your password': 'إعادة تعيين كلمة المرور',
   'If an account uses {email}, a reset link is on its way. It works for one hour.': 'إذا كان هناك حساب يستخدم {email} فسيصله رابط إعادة التعيين، وهو صالح لمدة ساعة.',
-  'Email is not set up for this workspace yet. Ask your WeCare administrator to reset your password.': 'لم يُفعَّل البريد الإلكتروني في مساحة العمل هذه بعد. اطلب من مسؤول WeCare إعادة تعيين كلمة المرور.',
+  'Email is not set up for this workspace yet. Ask your VoiceUp administrator to reset your password.': 'لم يُفعَّل البريد الإلكتروني في مساحة العمل هذه بعد. اطلب من مسؤول VoiceUp إعادة تعيين كلمة المرور.',
   'Work email': 'بريد العمل',
   'Send reset link': 'إرسال رابط إعادة التعيين',
   'Choose a new password': 'اختر كلمة مرور جديدة',

@@ -110,7 +110,7 @@ authRoutes.post('/forgot', async (c) => {
     const token = newToken()
     await c.env.KV.put(`reset:${token}`, String(row.id), { expirationTtl: 3600 })
     await sendEmail(
-      c.env, email, 'Reset your WeCare password',
+      c.env, email, 'Reset your VoiceUp password',
       `Use this link within one hour to set a new password:\n\n${c.env.APP_URL}/reset?token=${token}\n\nIf you did not ask for this, ignore this email.`,
     )
     await audit(c.env, { id: row.id, role: row.role }, 'password_reset_requested', 'user', row.id)

@@ -13,13 +13,13 @@ import { t } from '../i18n'
       <nav class="flex items-center gap-1">
         <LangSwitch />
         <RouterLink to="/track" class="btn-quiet h-8">{{ t('Track a report') }}</RouterLink>
-        <RouterLink v-if="session.user" :to="homeFor(session.user.role)" class="btn-secondary h-8">{{ t('Open WeCare') }}</RouterLink>
+        <RouterLink v-if="session.user" :to="homeFor(session.user.role)" class="btn-secondary h-8">{{ t('Open VoiceUp') }}</RouterLink>
         <RouterLink v-else to="/login" class="btn-secondary h-8">{{ t('Sign in') }}</RouterLink>
       </nav>
     </header>
     <main class="flex-1"><slot /></main>
     <footer class="px-6 md:px-8 py-6 border-t border-line text-[12px] text-ink-3 flex flex-wrap gap-x-6 gap-y-1">
-      <span>{{ t('WeCare is a reporting and case management tool. It does not give legal advice.') }}</span>
+      <span>{{ t('VoiceUp is a reporting and case management tool. It does not give legal advice.') }}</span>
     </footer>
   </div>
 </template>
