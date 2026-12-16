@@ -24,7 +24,7 @@ adminRoutes.post('/users', async (c) => {
   const admin = requireRole(c, ['admin'])
   const body = await c.req.json<Record<string, unknown>>()
   const email = str(body.email, 'Email', 3, 200).toLowerCase()
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email')
+  if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email')
   const name = str(body.name, 'Name', 2, 120)
   const role = body.role as Role
   if (!ROLES.includes(role)) throw new HttpError(400, 'Choose a role')
