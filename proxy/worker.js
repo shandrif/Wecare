@@ -1,8 +1,8 @@
-// WeCare custom-domain proxy. Deploy this in the Cloudflare account that owns the domain,
+// VoiceUp custom-domain proxy (serves voiceup.hmreport.com, and wecare.hmreport.com while it redirects). Deploy this in the Cloudflare account that owns the domain,
 // attach the subdomain to it, and set two settings on it:
 //   ORIGIN     (text)   https://wecare.magictales64.workers.dev
-//   PROXY_KEY  (secret) the same value as the PROXY_KEY secret on the wecare Worker
-// Every request is passed to WeCare unchanged, with the visitor's IP so rate limits stay per person.
+//   PROXY_KEY  (secret) the same value as the PROXY_KEY secret on the wecare Worker (the VoiceUp app)
+// Every request is passed to VoiceUp unchanged, with the visitor's IP so rate limits stay per person.
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
@@ -16,7 +16,7 @@ export default {
 
     const response = await fetch(upstream, { redirect: 'manual' })
 
-    // Keep visitors on the subdomain if WeCare ever answers with a redirect to its own address
+    // Keep visitors on the subdomain if VoiceUp ever answers with a redirect to its own address
     const location = response.headers.get('location')
     if (location && location.startsWith(origin.origin)) {
       const headers = new Headers(response.headers)
