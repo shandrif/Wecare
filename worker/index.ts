@@ -78,6 +78,11 @@ export default {
     if (url.hostname.endsWith('.workers.dev') && !viaProxy && env.APP_URL && (req.method === 'GET' || req.method === 'HEAD')) {
       return Response.redirect(env.APP_URL + url.pathname + url.search, 301)
     }
+    // The old wecare.hmreport.com address still reaches us through the proxy: send it to the new one.
+    const forwardedHost = viaProxy ? req.headers.get('x-forwarded-host') : null
+    if (forwardedHost && env.APP_URL && forwardedHost !== new URL(env.APP_URL).host && (req.method === 'GET' || req.method === 'HEAD')) {
+      return Response.redirect(env.APP_URL + url.pathname + url.search, 301)
+    }
     if (url.pathname.startsWith('/media/')) return serveMedia(req, env)
     if (url.pathname.startsWith('/api/') || url.pathname === '/api') return app.fetch(req, env, ctx)
     return env.ASSETS.fetch(req)
