@@ -125,7 +125,7 @@ onMounted(load)
               <div class="flex flex-wrap items-baseline gap-x-2 text-[14px]">
                 <span class="font-medium" dir="auto">{{ p.name }}</span>
                 <span v-if="p.role" class="text-ink-2" dir="auto">{{ p.role }}</span>
-                <span class="meta">{{ t(p.relation === 'witness' ? 'Witness' : 'Involved') }}</span>
+                <span v-if="p.relation === 'witness'" class="meta">{{ t('Witness') }}</span>
               </div>
               <div v-if="p.other_cases.length" class="mt-1.5 rounded-[8px] bg-[#c2564a]/10 px-2.5 py-1.5 text-[13px] text-risk-high">
                 <span class="font-medium">{{ t('Named in {n} other complaints', { n: p.other_cases.length }) }}</span>
