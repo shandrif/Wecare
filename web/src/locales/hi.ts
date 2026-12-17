@@ -806,4 +806,7 @@ export const HI: Record<string, string> = {
   'No messages yet. The team handling your complaint will write here if they have questions.': 'अभी कोई संदेश नहीं। अगर आपकी शिकायत संभालने वाली टीम के कोई सवाल होंगे तो वे यहाँ लिखेंगे।',
   'Write a message': 'संदेश लिखें',
   'Have some positive feedback?': 'कोई सकारात्मक फ़ीडबैक है?',
+  'Speak up. Your identity stays confidential.': 'खुलकर बोलें। आपकी पहचान गोपनीय रहती है।',
+  'Your store, your managers and your coworkers will never know you reported.': 'आपकी ब्रांच, आपके मैनेजर और आपके साथी कभी नहीं जानेंगे कि आपने शिकायत की।',
+  'Your name is optional. If you give it, only the small team handling your complaint can see it.': 'अपना नाम देना वैकल्पिक है। अगर आप देते हैं, तो इसे केवल आपकी शिकायत संभालने वाली छोटी टीम देख सकती है।',
 }

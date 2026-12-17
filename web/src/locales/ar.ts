@@ -849,4 +849,7 @@ export const AR: Record<string, string> = {
   'No messages yet. The team handling your complaint will write here if they have questions.': 'لا توجد رسائل بعد. سيكتب هنا الفريق المسؤول عن شكواك إذا كانت لديه أسئلة.',
   'Write a message': 'اكتب رسالة',
   'Have some positive feedback?': 'هل لديك ملاحظات إيجابية؟',
+  'Speak up. Your identity stays confidential.': 'تحدّث بثقة. هويتك تبقى سرية.',
+  'Your store, your managers and your coworkers will never know you reported.': 'لن يعرف فرعك ولا مديروك ولا زملاؤك أنك قدّمت بلاغًا.',
+  'Your name is optional. If you give it, only the small team handling your complaint can see it.': 'ذكر اسمك اختياري. وإن ذكرته، فلن يراه إلا الفريق الصغير المسؤول عن شكواك.',
 }

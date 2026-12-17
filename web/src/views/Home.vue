@@ -72,12 +72,13 @@ onUnmounted(() => {
 
       <div class="w-full px-6 md:px-8 pt-8 pb-12 md:pt-0 md:pb-16 max-w-[1200px] mx-auto">
         <div class="rise text-white grid md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-x-16 md:items-end">
-          <h1 class="text-[32px] leading-[38px] md:text-[48px] md:leading-[54px] font-medium tracking-[-0.02em] rtl:tracking-normal max-w-[16ch]">
-            {{ t('Report a problem at work without fear') }}
+          <h1 class="text-[32px] leading-[38px] md:text-[50px] md:leading-[56px] font-bold tracking-[-0.02em] rtl:tracking-normal max-w-[18ch]">
+            {{ t('Speak up. Your identity stays confidential.') }}
           </h1>
           <div>
-          <p class="mt-4 md:mt-0 text-[16px] leading-[26px] text-white/80">
-            {{ t('Raise unpaid wages, unfair treatment, harassment or unsafe conditions with HR, or straight with senior leadership. Your name stays with the people handling it, never with your store or managers.') }}
+          <p class="mt-4 md:mt-0 text-[17px] leading-[27px] text-white">
+            <strong class="font-semibold">{{ t('Your store, your managers and your coworkers will never know you reported.') }}</strong>
+            {{ t('Your name is optional. If you give it, only the small team handling your complaint can see it.') }}
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
             <RouterLink to="/report" class="btn h-11 px-5 bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
