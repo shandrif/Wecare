@@ -806,7 +806,7 @@ export const BN: Record<string, string> = {
   'No messages yet. The team handling your complaint will write here if they have questions.': 'এখনও কোনো বার্তা নেই। আপনার অভিযোগ দেখাশোনাকারী টিমের কোনো প্রশ্ন থাকলে তারা এখানে লিখবে।',
   'Write a message': 'একটি বার্তা লিখুন',
   'Have some positive feedback?': 'কোনো ইতিবাচক মতামত আছে?',
-  'Speak up. Your identity stays confidential.': 'মুখ খুলুন। আপনার পরিচয় গোপন থাকবে।',
-  'Your store, your managers and your coworkers will never know you reported.': 'আপনার ব্রাঞ্চ, ম্যানেজার বা সহকর্মীরা কখনও জানবেন না যে আপনি অভিযোগ করেছেন।',
-  'Your name is optional. If you give it, only the small team handling your complaint can see it.': 'নাম দেওয়া ঐচ্ছিক। দিলে শুধু আপনার অভিযোগ দেখাশোনাকারী ছোট টিমটি তা দেখতে পারবে।',
+  'Your identity is kept confidential. Raise any concern without fear.': 'আপনার পরিচয় গোপন রাখা হয়। নির্ভয়ে যেকোনো অভিযোগ জানান।',
+  'Your identity is never shared with your store, your managers or your coworkers.': 'আপনার পরিচয় কখনও আপনার ব্রাঞ্চ, ম্যানেজার বা সহকর্মীদের সাথে শেয়ার করা হয় না।',
+  'Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.': 'নাম দেওয়া ঐচ্ছিক। দিলে শুধু আপনার অভিযোগ দেখাশোনাকারী টিম তা দেখতে পায়।',
 }

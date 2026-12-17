@@ -806,7 +806,7 @@ export const FIL: Record<string, string> = {
   'No messages yet. The team handling your complaint will write here if they have questions.': 'Wala pang mensahe. Dito susulat ang team na humahawak ng iyong reklamo kung may tanong sila.',
   'Write a message': 'Sumulat ng mensahe',
   'Have some positive feedback?': 'May positibong feedback ka ba?',
-  'Speak up. Your identity stays confidential.': 'Magsalita. Mananatiling kumpidensyal ang iyong pagkakakilanlan.',
-  'Your store, your managers and your coworkers will never know you reported.': 'Hindi kailanman malalaman ng iyong branch, mga manager at katrabaho na nag-ulat ka.',
-  'Your name is optional. If you give it, only the small team handling your complaint can see it.': 'Opsyonal ang iyong pangalan. Kung ibibigay mo ito, ang maliit na team lang na humahawak ng iyong reklamo ang makakakita nito.',
+  'Your identity is kept confidential. Raise any concern without fear.': 'Kumpidensyal ang iyong pagkakakilanlan. Iparating ang anumang alalahanin nang walang takot.',
+  'Your identity is never shared with your store, your managers or your coworkers.': 'Hindi kailanman ibinabahagi ang iyong pagkakakilanlan sa iyong branch, mga manager o mga katrabaho.',
+  'Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.': 'Opsyonal ang pagbibigay ng iyong pangalan. Kung pipiliin mo, ang team lang na humahawak ng iyong reklamo ang makakakita nito.',
 }
