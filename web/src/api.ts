@@ -94,3 +94,8 @@ export function prefetch(path: string) {
 }
 // Signed-out or another user: forget everything the last person loaded
 export function clearCache() { cache.clear() }
+
+/** Leaders a complaint went straight to, e.g. "CEO, COO" */
+export function leaderList(list: { name: string; title: string | null }[] | null | undefined, tr: (s: string) => string): string {
+  return (list ?? []).map((l) => (l.title ? tr(l.title) : l.name)).join(', ')
+}

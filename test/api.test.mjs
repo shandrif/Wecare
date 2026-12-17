@@ -199,10 +199,20 @@ test('grievance workflow', async (t) => {
     const meta = (await new Client().req('GET', '/api/meta')).data
     assert.ok(meta.leaders.some((l) => l.id === made.data.id && l.title === 'COO'))
 
+    const made2 = await admin.req('POST', '/api/admin/users', { email: `chro-${run}@example.com`, name: 'Test CHRO', role: 'executive', title: 'CHRO', password: pw })
+    const made3 = await admin.req('POST', '/api/admin/users', { email: `ceo-${run}@example.com`, name: 'Test CEO', role: 'executive', title: 'CEO', password: pw })
+    const chro = await login(`chro-${run}@example.com`, pw)
+    const ceo = await login(`ceo-${run}@example.com`, pw)
+    const bad = await new Client().req('POST', '/api/complaints/anonymous', { ...who, title: 'Bad leader', category: 'wages', description: 'My area manager threatens us when we ask about overtime pay.', leaders: [made.data.id, 999999] })
+    assert.equal(bad.status, 400, 'every chosen leader must be a real leader')
+
     const r = await new Client().req('POST', '/api/complaints/anonymous', {
-      ...who, title: 'Straight to the COO', category: 'wages', description: 'My area manager threatens us when we ask about overtime pay.', direct_to: made.data.id,
+      ...who, title: 'Straight to the COO', category: 'wages', description: 'My area manager threatens us when we ask about overtime pay.', leaders: [made.data.id, made2.data.id],
     })
     assert.equal(r.status, 201)
+    assert.equal((await chro.req('GET', `/api/complaints/${r.data.id}`)).status, 200, 'every leader ticked can open it')
+    assert.equal((await ceo.req('GET', `/api/complaints/${r.data.id}`)).status, 404, 'a leader who was not ticked cannot')
+    assert.equal((await chro.req('GET', '/api/complaints/inbox-count')).data.count, 1)
     for (const [who_, cl] of [['HR', hr], ['admin', admin], ['compliance', compliance]]) {
       assert.equal((await cl.req('GET', `/api/complaints/${r.data.id}`)).status, 404, `${who_} cannot open it`)
       assert.ok(!(await cl.req('GET', '/api/complaints?view=all')).data.complaints.some((x) => x.id === r.data.id), `${who_} does not see it in the list`)
@@ -214,12 +224,19 @@ test('grievance workflow', async (t) => {
     assert.equal(cv.leader_only, true)
 
     const tracker = new Client()
-    await tracker.req('POST', '/api/track/login', { id: r.data.id, employee_no: who.employee_no })
-    assert.equal((await tracker.req('GET', '/api/track')).data.sent_to.title, 'COO', 'the employee sees who it went to')
+    await tracker.req('POST', '/api/track/login', { id: r.data.id, store_id: who.store_id })
+    assert.deepEqual((await tracker.req('GET', '/api/track')).data.sent_to.map((l) => l.title), ['COO', 'CHRO'], 'the employee sees who it went to')
 
     assert.equal((await coo.req('POST', `/api/complaints/${r.data.id}/handoff`, { to: 'hr', note: 'Please look into overtime at this store' })).status, 200)
     assert.equal((await hr.req('GET', `/api/complaints/${r.data.id}`)).status, 200, 'HR sees it once the leader sends it')
     assert.equal((await coo.req('GET', `/api/complaints/${r.data.id}`)).data.can_act, false)
+    assert.equal((await chro.req('GET', `/api/complaints/${r.data.id}`)).data.can_act, false, 'once one leader sends it on, it has left leadership')
+    assert.ok((await chro.req('GET', '/api/notifications')).data.notifications.some((n) => n.title.startsWith(r.data.id)), 'the other leaders are told')
+
+    const old = await new Client().req('POST', '/api/complaints/anonymous', {
+      ...who, title: 'Old form, one leader', category: 'wages', description: 'My area manager threatens us when we ask about overtime pay.', direct_to: made3.data.id,
+    })
+    assert.equal((await ceo.req('GET', `/api/complaints/${old.data.id}`)).status, 200, 'a single leader still works')
   })
 
   await t.test('employees can share what they like, and HR reads it', async () => {
@@ -250,7 +267,7 @@ test('grievance workflow', async (t) => {
     assert.deepEqual((await hr.req('GET', '/api/dashboard')).data.repeat_people, [])
   })
 
-  await t.test('complaints without an account track by reference and employee ID, and the case team sees who filed', async () => {
+  await t.test('complaints without an account track by complaint number and branch, and the case team sees who filed', async () => {
     const anon = new Client()
     const r = await anon.req('POST', '/api/complaints/anonymous', {
       ...who, store_id: meta.data.stores.find((x) => x.code === 'B47').id, title: 'Salary paid late again', category: 'wages', department_id: 2,
@@ -264,7 +281,8 @@ test('grievance workflow', async (t) => {
     assert.equal(auditRow.actor_id, null)
 
     const tracker = new Client()
-    assert.equal((await tracker.req('POST', '/api/track/login', { id: r.data.id, employee_no: 'e-1042' })).status, 200, 'employee ID matches in any case')
+    const b47 = meta.data.stores.find((x) => x.code === 'B47').id
+    assert.equal((await tracker.req('POST', '/api/track/login', { id: r.data.id.toLowerCase(), store_id: b47 })).status, 200, 'complaint number in any case, with its branch')
     const view = await tracker.req('GET', '/api/track')
     assert.equal(view.data.title, 'Salary paid late again')
     assert.equal('risk_level' in view.data, false)
@@ -277,18 +295,24 @@ test('grievance workflow', async (t) => {
     assert.equal(hv.regional_manager, 'Mohamed Mehrez')
     assert.equal('reporter_name' in view.data || 'employee_no' in view.data, false, 'the tracking view does not echo identity')
 
-    assert.equal((await new Client().req('POST', '/api/track/login', { id: caseId, employee_no: 'E-1042' })).status, 401, 'signed-in complaints do not open on the Track page')
+    assert.equal((await new Client().req('POST', '/api/track/login', { id: caseId, store_id: store.id })).status, 401, 'signed-in complaints do not open on the Track page')
+    assert.equal((await new Client().req('POST', '/api/track/login', { id: r.data.id })).status, 400, 'the branch is needed')
+    const other = meta.data.stores.find((x) => x.id !== b47).id
     const guesser = new Client()
-    for (let i = 0; i < 5; i++) assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, employee_no: 'E-9999' })).status, 401)
-    assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, employee_no: 'E-1042' })).status, 429, 'locked after 5 wrong employee IDs')
+    for (let i = 0; i < 5; i++) assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, store_id: other })).status, 401)
+    assert.equal((await guesser.req('POST', '/api/track/login', { id: r.data.id, store_id: b47 })).status, 429, 'locked after 5 wrong tries')
   })
 
-  await t.test('name, employee ID and store are required', async () => {
+  await t.test('only the branch is required; name, employee ID and mobile are optional', async () => {
     const base = { title: 'Missing details test', category: 'general', description: 'A suggestion to improve the staff room for everyone.' }
-    assert.equal((await employee.req('POST', '/api/my', { ...base, reporter_name: 'Sara Test', employee_no: 'E-1042' })).status, 400)
-    assert.equal((await employee.req('POST', '/api/my', { ...base, store_id: store.id, employee_no: 'E-1042' })).status, 400)
-    assert.equal((await employee.req('POST', '/api/my', { ...base, store_id: store.id, reporter_name: 'Sara Test' })).status, 400)
-    assert.equal((await employee.req('POST', '/api/my', { ...base, ...who, employee_no: 'E 10; drop' })).status, 400)
+    assert.equal((await employee.req('POST', '/api/my', { ...base, reporter_name: 'Sara Test', employee_no: 'E-1042' })).status, 400, 'no branch')
+    assert.equal((await employee.req('POST', '/api/my', { ...base, ...who, employee_no: 'E 10; drop' })).status, 400, 'a given employee ID is still checked')
+    const bare = await new Client().req('POST', '/api/complaints/anonymous', { ...base, store_id: store.id, reporter_name: '', employee_no: '  ' })
+    assert.equal(bare.status, 201, 'branch alone is enough')
+    const hv = (await hr.req('GET', `/api/complaints/${bare.data.id}`)).data
+    assert.deepEqual(hv.reporter, { name: null, employee_no: null, phone: null, email: null })
+    const tracker = new Client()
+    assert.equal((await tracker.req('POST', '/api/track/login', { id: bare.data.id, store_id: store.id })).status, 200, 'and it can still be tracked')
   })
 
   await t.test('stores: admin adds them, staff filter by area and regional manager', async () => {

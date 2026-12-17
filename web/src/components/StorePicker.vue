@@ -63,7 +63,7 @@ function onKey(e: KeyboardEvent) {
 }
 
 // The form can't be sent until a store from the list is picked
-watch([model, query], () => input.value?.setCustomValidity(model.value ? '' : t('Choose your store from the list')), { flush: 'post' })
+watch([model, query], () => input.value?.setCustomValidity(model.value ? '' : t('Choose your branch from the list')), { flush: 'post' })
 </script>
 
 <template>
@@ -79,7 +79,7 @@ watch([model, query], () => input.value?.setCustomValidity(model.value ? '' : t(
       :aria-activedescendant="open && matches[active] ? `${id}-opt-${matches[active].id}` : undefined"
       aria-autocomplete="list"
       autocomplete="off"
-      :placeholder="t('Type your store name or ID')"
+      :placeholder="t('Type your branch name or code')"
       required
       @input="onInput"
       @focus="open = true"
@@ -107,7 +107,7 @@ watch([model, query], () => input.value?.setCustomValidity(model.value ? '' : t(
         <span class="meta" dir="ltr">{{ s.code }}</span>
         <span class="ms-auto text-[12px] text-ink-3 shrink-0">{{ t(s.city) }}</span>
       </li>
-      <li v-if="!matches.length" class="h-9 px-3 flex items-center text-[13px] text-ink-3">{{ t('No store matches') }}</li>
+      <li v-if="!matches.length" class="h-9 px-3 flex items-center text-[13px] text-ink-3">{{ t('No branch matches') }}</li>
     </ul>
   </div>
 </template>

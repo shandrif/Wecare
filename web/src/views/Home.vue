@@ -53,8 +53,8 @@ onUnmounted(() => {
       <video
         ref="video"
         class="w-full aspect-video object-cover md:absolute md:inset-0 md:-z-20 md:h-full md:aspect-auto"
-        src="/media/hero-7e3a3238.mp4"
-        poster="/media/hero-poster.jpg"
+        src="/media/hero-8cae377a.mp4"
+        poster="/media/hero-poster-8cae377a.jpg"
         muted
         autoplay
         loop
@@ -83,6 +83,20 @@ onUnmounted(() => {
           </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Positive feedback, right under the video so everyone sees it -->
+    <section class="bg-accent-soft border-b border-line">
+      <div class="px-6 md:px-8 py-8 md:py-10 max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-6">
+        <div class="flex gap-3.5 max-w-[40rem]">
+          <Heart :size="20" :stroke-width="1.5" class="shrink-0 mt-1 text-accent-ink" />
+          <div>
+            <h2 class="text-[20px] leading-[28px] font-medium">{{ t('What do you like about ½M?') }}</h2>
+            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.') }}</p>
+          </div>
+        </div>
+        <RouterLink to="/feedback" class="btn-secondary h-11 px-5"><Heart :size="16" :stroke-width="1.5" />{{ t('Share something positive') }}</RouterLink>
       </div>
     </section>
 
@@ -135,17 +149,5 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section class="border-t border-line bg-page">
-      <div class="px-6 md:px-8 py-12 md:py-14 max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-6">
-        <div class="flex gap-3.5 max-w-[40rem]">
-          <Heart :size="20" :stroke-width="1.5" class="shrink-0 mt-1 text-accent-ink" />
-          <div>
-            <h2 class="text-[20px] leading-[28px] font-medium">{{ t('What do you like about ½M?') }}</h2>
-            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.') }}</p>
-          </div>
-        </div>
-        <RouterLink to="/feedback" class="btn-secondary h-11 px-5"><Heart :size="16" :stroke-width="1.5" />{{ t('Share something positive') }}</RouterLink>
-      </div>
-    </section>
   </PublicFrame>
 </template>

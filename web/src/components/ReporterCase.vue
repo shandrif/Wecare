@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Download, Paperclip } from 'lucide-vue-next'
-import { SENDER_LABEL, STATUS_LABEL, api, fmtDate, fmtDateTime, fmtSize } from '../api'
+import { SENDER_LABEL, STATUS_LABEL, api, fmtDate, fmtDateTime, fmtSize, leaderList } from '../api'
 import { uploadAll } from '../upload'
 import { pick, t, ts } from '../i18n'
 import StatusPill from './StatusPill.vue'
@@ -85,8 +85,8 @@ defineExpose({ load })
       <div class="mt-2 text-[13px] text-ink-3">
         {{ pick(data.category_name, data.category_name_ar) }}<template v-if="data.store_code"> · {{ pick(data.store_name, data.store_name_ar) }} <bdi>{{ data.store_code }}</bdi></template><template v-if="data.department_name"> · {{ pick(data.department_name, data.department_name_ar) }}</template> · {{ t('Filed {date}', { date: fmtDate(data.created_at) }) }}
       </div>
-      <p v-if="data.sent_to" class="mt-3 inline-flex items-center gap-2 rounded-[8px] bg-accent-soft px-3 py-1.5 text-[13px] text-accent-ink">
-        {{ t('Sent directly to {leader}', { leader: `${data.sent_to.title ?? ''} ${data.sent_to.name}`.trim() }) }}
+      <p v-if="data.sent_to?.length" class="mt-3 inline-flex items-center gap-2 rounded-[8px] bg-accent-soft px-3 py-1.5 text-[13px] text-accent-ink">
+        {{ t('Sent directly to {leader}', { leader: leaderList(data.sent_to, t) }) }}
       </p>
       <ol class="mt-5 grid grid-cols-4 gap-2" :aria-label="t('Progress')">
         <li v-for="(label, i) in STEPS" :key="label" :aria-current="i === step ? 'step' : undefined">
@@ -116,7 +116,7 @@ defineExpose({ load })
       <section class="mt-10">
         <h2 class="text-[15px] font-medium">{{ t('Messages') }}</h2>
         <div class="mt-4 flex flex-col gap-3">
-          <p v-if="!data.messages.length" class="text-[13px] text-ink-3">{{ t('No messages yet. HR will write here if they have questions.') }}</p>
+          <p v-if="!data.messages.length" class="text-[13px] text-ink-3">{{ t(data.sent_to?.length ? 'No messages yet. The team handling your complaint will write here if they have questions.' : 'No messages yet. HR will write here if they have questions.') }}</p>
           <div v-for="m in data.messages" :key="m.id" class="max-w-[85%] rounded-[12px] px-4 py-3"
             :class="m.sender_role === 'reporter' ? 'self-end bg-accent-soft' : 'self-start bg-card border border-line'">
             <div class="flex items-center gap-2 text-[12px]">
@@ -128,7 +128,7 @@ defineExpose({ load })
         </div>
         <form v-if="data.status !== 'closed'" class="mt-4 flex flex-col gap-2" @submit.prevent="send">
           <label class="sr-only" for="reply">{{ t('Reply') }}</label>
-          <textarea id="reply" v-model="reply" class="textarea min-h-[88px]" :placeholder="t('Write to HR')" required maxlength="4000" />
+          <textarea id="reply" v-model="reply" class="textarea min-h-[88px]" :placeholder="t(data.sent_to?.length ? 'Write a message' : 'Write to HR')" required maxlength="4000" />
           <button class="btn-primary self-end" :disabled="sending || !reply.trim()">{{ t('Send') }}</button>
         </form>
       </section>

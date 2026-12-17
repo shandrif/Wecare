@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Lock, Paperclip, UserPlus, X } from 'lucide-vue-next'
+import { ArrowRight, Check, Lock, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
 import { pick, t } from '../i18n'
 import StorePicker from './StorePicker.vue'
@@ -10,16 +10,24 @@ export interface ComplaintPayload {
   reporter_name: string; employee_no: string; phone: string; store_id: number
   title: string; description: string; category: string
   people: { name: string; role: string }[]
-  direct_to: number | null
+  leaders: number[]
 }
 const emit = defineEmits<{ submit: [payload: ComplaintPayload, files: File[]] }>()
 
 const meta = ref<{ categories: { slug: string; name: string; name_ar: string | null }[]; departments: { id: number; name: string; name_ar: string | null }[]
   stores: { id: number; code: string; name: string; name_ar: string | null; city: string }[]
   leaders: { id: number; name: string; title: string | null }[] }>({ categories: [], departments: [], stores: [], leaders: [] })
-// Who receives it: HR (the usual route) or one senior leader directly
+// Step 1: who receives it. HR (the usual route), or one, several or all senior leaders directly.
+const step = ref<'route' | 'form'>('route')
 const route = ref<'hr' | 'leader'>('hr')
-const leaderId = ref<number | ''>('')
+const chosen = ref<number[]>([])
+const allChosen = computed(() => meta.value.leaders.length > 0 && chosen.value.length === meta.value.leaders.length)
+function toggleAll() { chosen.value = allChosen.value ? [] : meta.value.leaders.map((l) => l.id) }
+const canContinue = computed(() => route.value === 'hr' || chosen.value.length > 0)
+const leaderLabel = (l: { name: string; title: string | null }) => (l.title ? `${t(l.title)} · ${l.name}` : l.name)
+const sendingTo = computed(() => route.value === 'hr' ? t('HR team')
+  : meta.value.leaders.filter((l) => chosen.value.includes(l.id)).map((l) => (l.title ? t(l.title) : l.name)).join(', '))
+function next() { if (canContinue.value) { step.value = 'form'; window.scrollTo({ top: 0 }) } }
 const form = reactive({
   reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as number | '',
   title: '', description: '', category: '', phone: '',
@@ -29,7 +37,11 @@ const files = ref<File[]>([])
 const fileError = ref('')
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.mp4'
 
-onMounted(async () => { meta.value = await api('GET', '/meta') })
+onMounted(async () => {
+  meta.value = await api('GET', '/meta')
+  // Nobody to choose between: go straight to the form
+  if (!meta.value.leaders.length) step.value = 'form'
+})
 
 function addFiles(e: Event) {
   fileError.value = ''
@@ -45,26 +57,77 @@ const descriptionCount = computed(() => form.description.trim().length)
 
 function submit() {
   emit('submit', {
-    reporter_name: form.reporter_name, employee_no: form.employee_no, phone: form.phone.trim(), store_id: Number(form.store_id),
+    reporter_name: form.reporter_name.trim(), employee_no: form.employee_no.trim(), phone: form.phone.trim(), store_id: Number(form.store_id),
     title: form.title, description: form.description, category: form.category,
     people: people.value.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim() })),
-    direct_to: route.value === 'leader' && leaderId.value ? Number(leaderId.value) : null,
+    leaders: route.value === 'leader' ? [...chosen.value] : [],
   }, files.value)
 }
 </script>
 
 <template>
-  <form class="flex flex-col gap-5" @submit.prevent="submit">
+  <!-- Step 1: who should receive it -->
+  <div v-if="step === 'route'" class="flex flex-col gap-5">
+    <div>
+      <h2 class="text-[18px] leading-[26px] font-medium">{{ t('Who should receive your complaint?') }}</h2>
+      <p class="mt-1 text-[14px] text-ink-2">{{ t('Choose HR, or send it straight to senior leadership.') }}</p>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-3" role="radiogroup" :aria-label="t('Who should receive your complaint?')">
+      <label v-for="o in [{ v: 'hr', title: 'HR team', body: 'The usual route. HR reviews it and involves Investigation or Compliance if needed.' },
+        { v: 'leader', title: 'Senior leadership', body: 'Skip HR. Only the leaders you tick see it, unless one of them decides to involve a team.' }]" :key="o.v"
+        class="rounded-[12px] border px-4 py-4 cursor-pointer transition-colors flex gap-3"
+        :class="route === o.v ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'">
+        <input v-model="route" type="radio" name="route" :value="o.v" class="mt-1 accent-[#267c68] size-4 shrink-0" />
+        <div>
+          <div class="text-[15px] font-medium" :class="route === o.v ? 'text-accent-ink' : ''">{{ t(o.title) }}</div>
+          <div class="mt-0.5 text-[13px] leading-[19px] text-ink-2">{{ t(o.body) }}</div>
+        </div>
+      </label>
+    </div>
+
+    <fieldset v-if="route === 'leader'" class="rounded-[12px] border border-line-strong p-4 sm:p-5">
+      <legend class="px-1 text-[14px] font-medium">{{ t('Send it to') }}</legend>
+      <p class="text-[13px] text-ink-2">{{ t('Tick one, several or all leaders. Each one you tick can see your complaint.') }}</p>
+      <div class="mt-3 flex flex-col gap-2">
+        <label class="h-11 px-3 rounded-[10px] border border-line-strong flex items-center gap-3 cursor-pointer hover:bg-raised">
+          <input type="checkbox" class="size-4 accent-[#267c68]" :checked="allChosen" @change="toggleAll" />
+          <UsersRound :size="16" :stroke-width="1.5" class="text-ink-3" />
+          <span class="text-[14px] font-medium">{{ t('All leaders') }}</span>
+        </label>
+        <label v-for="l in meta.leaders" :key="l.id" class="h-11 px-3 rounded-[10px] border flex items-center gap-3 cursor-pointer transition-colors"
+          :class="chosen.includes(l.id) ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'">
+          <input v-model="chosen" type="checkbox" :value="l.id" class="size-4 accent-[#267c68]" />
+          <span class="text-[14px]">{{ leaderLabel(l) }}</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <button type="button" class="btn-primary h-11 self-start px-5" :disabled="!canContinue" @click="next">
+      {{ t('Continue') }}<ArrowRight :size="16" :stroke-width="1.5" class="rtl:rotate-180" />
+    </button>
+  </div>
+
+  <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
+    <div v-if="meta.leaders.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-accent-soft px-4 py-3 text-[14px] text-accent-ink">
+      <Check :size="16" :stroke-width="1.5" class="shrink-0" />
+      <span>{{ t('Sending to') }}: <strong class="font-medium">{{ sendingTo }}</strong></span>
+      <button type="button" class="ms-auto text-[13px] underline underline-offset-2 hover:no-underline" @click="step = 'route'">{{ t('Change') }}</button>
+    </div>
     <fieldset class="rounded-[12px] border border-line-strong p-4 sm:p-5">
       <legend class="px-1 text-[14px] font-medium">{{ t('About you') }}</legend>
       <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="label" for="reporter_name">{{ t('Full name') }}</label>
-          <input id="reporter_name" v-model="form.reporter_name" class="input" maxlength="120" autocomplete="name" required />
+        <div class="sm:col-span-2">
+          <label class="label" for="store">{{ t('Your branch') }}</label>
+          <StorePicker id="store" v-model="form.store_id" :stores="meta.stores" />
+          <p class="mt-1 text-[12px] text-ink-3">{{ t('Required. You need it with your complaint number to follow your complaint.') }}</p>
         </div>
         <div>
-          <label class="label" for="employee_no">{{ t('Employee ID') }}</label>
-          <input id="employee_no" v-model="form.employee_no" class="input font-mono" dir="ltr" maxlength="40" autocomplete="off" pattern="[A-Za-z0-9\-]+" required />
+          <label class="label" for="reporter_name">{{ t('Full name') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
+          <input id="reporter_name" v-model="form.reporter_name" class="input" maxlength="120" autocomplete="name" />
+        </div>
+        <div>
+          <label class="label" for="employee_no">{{ t('Employee ID') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
+          <input id="employee_no" v-model="form.employee_no" class="input font-mono" dir="ltr" maxlength="40" autocomplete="off" pattern="[A-Za-z0-9\-]+" />
         </div>
         <div>
           <label class="label" for="phone">{{ t('Mobile number') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
@@ -72,37 +135,14 @@ function submit() {
             pattern="\+?[0-9 ()\-]{7,20}" placeholder="05X XXX XXXX" />
           <p class="mt-1 text-[12px] text-ink-3">{{ t('So HR can call you about it') }}</p>
         </div>
-        <div>
-          <label class="label" for="store">{{ t('Your store') }}</label>
-          <StorePicker id="store" v-model="form.store_id" :stores="meta.stores" />
-        </div>
       </div>
+      <p class="mt-3 text-[12px] leading-[18px] text-ink-3">{{ t('Your name, employee ID and mobile number are optional. Without them we can only reply inside the complaint, so check it with your complaint number and branch.') }}</p>
       <div class="mt-4 flex items-start gap-2.5 rounded-[8px] bg-accent-soft px-3 py-2.5 text-[13px] leading-[19px] text-accent-ink">
         <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
         <p>{{ t('Your name, employee ID, mobile number and store are kept confidential. Only the team handling your complaint can see them, so they can contact you and resolve it. They are never shared with your store, your area manager or your regional manager.') }}</p>
       </div>
     </fieldset>
 
-    <fieldset v-if="meta.leaders.length" class="rounded-[12px] border border-line-strong p-4 sm:p-5">
-      <legend class="px-1 text-[14px] font-medium">{{ t('Who should receive your complaint?') }}</legend>
-      <div class="grid sm:grid-cols-2 gap-2.5">
-        <label v-for="o in [{ v: 'hr', title: 'HR team', body: 'The usual route. HR reviews it and involves Investigation or Compliance if needed.' },
-          { v: 'leader', title: 'A senior leader directly', body: 'Skip HR. Only the leader you choose sees it, unless they decide to involve a team.' }]" :key="o.v"
-          class="rounded-[10px] border px-4 py-3 cursor-pointer transition-colors"
-          :class="route === o.v ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'">
-          <input v-model="route" type="radio" name="route" :value="o.v" class="sr-only" />
-          <div class="text-[14px] font-medium" :class="route === o.v ? 'text-accent-ink' : ''">{{ t(o.title) }}</div>
-          <div class="mt-0.5 text-[12px] leading-[18px] text-ink-2">{{ t(o.body) }}</div>
-        </label>
-      </div>
-      <div v-if="route === 'leader'" class="mt-3">
-        <label class="label" for="leader">{{ t('Send it to') }}</label>
-        <select id="leader" v-model="leaderId" class="input" required>
-          <option value="" disabled>{{ t('Choose a leader') }}</option>
-          <option v-for="l in meta.leaders" :key="l.id" :value="l.id">{{ l.title ? `${t(l.title)} · ${l.name}` : l.name }}</option>
-        </select>
-      </div>
-    </fieldset>
 
     <div>
       <label class="label" for="title">{{ t('Short title') }}</label>

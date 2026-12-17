@@ -4,7 +4,7 @@ import { pick, t } from '../i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight, Download, Lock, Paperclip } from 'lucide-vue-next'
-import { TEAM_LABEL, ageDays, api, cached, fetchCached, fmtDate, fmtDateTime, fmtSize, session } from '../api'
+import { TEAM_LABEL, ageDays, api, cached, fetchCached, fmtDate, fmtDateTime, fmtSize, leaderList, session } from '../api'
 import { uploadAll } from '../upload'
 import RiskTick from '../components/RiskTick.vue'
 const SOURCE_LABEL: Record<string, string> = { gemini: 'Classified by Gemini', claude: 'Classified by Claude', rules: 'Classified by keyword rules' }
@@ -107,10 +107,10 @@ onMounted(load)
 
     <div class="mt-6 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-6">
       <div class="min-w-0 flex flex-col gap-6">
-        <div v-if="c.sent_to" class="flex items-start gap-2.5 rounded-[10px] bg-accent-soft px-4 py-3 text-[13px] leading-[19px] text-accent-ink">
+        <div v-if="c.sent_to?.length" class="flex items-start gap-2.5 rounded-[10px] bg-accent-soft px-4 py-3 text-[13px] leading-[19px] text-accent-ink">
           <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
-          <p v-if="c.leader_only">{{ t('The employee sent this directly to you. Only you can see it. HR and the other teams see it only if you send it to them.') }}</p>
-          <p v-else>{{ t('The employee first sent this directly to {leader}', { leader: `${c.sent_to.title ?? ''} ${c.sent_to.name}`.trim() }) }}</p>
+          <p v-if="c.leader_only">{{ t('The employee sent this directly to leadership ({leaders}). Only they can see it. HR and the other teams see it only if one of them sends it on.', { leaders: leaderList(c.sent_to, t) }) }}</p>
+          <p v-else>{{ t('The employee first sent this directly to {leader}', { leader: leaderList(c.sent_to, t) }) }}</p>
         </div>
 
         <section class="card p-5 md:p-6">
@@ -234,8 +234,8 @@ onMounted(load)
         <section class="card p-5">
           <h2 class="text-[14px] font-medium">{{ t('Employee and store') }}</h2>
           <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
-            <dt class="text-ink-3">{{ t('Name') }}</dt><dd dir="auto" class="text-start">{{ c.reporter?.name ?? '–' }}</dd>
-            <dt class="text-ink-3">{{ t('Employee ID') }}</dt><dd><bdi class="font-mono">{{ c.reporter?.employee_no ?? '–' }}</bdi></dd>
+            <dt class="text-ink-3">{{ t('Name') }}</dt><dd dir="auto" class="text-start"><template v-if="c.reporter?.name">{{ c.reporter.name }}</template><span v-else class="text-ink-3">{{ t('Not given') }}</span></dd>
+            <dt class="text-ink-3">{{ t('Employee ID') }}</dt><dd><bdi v-if="c.reporter?.employee_no" class="font-mono">{{ c.reporter.employee_no }}</bdi><span v-else class="text-ink-3">{{ t('Not given') }}</span></dd>
             <dt class="text-ink-3">{{ t('Mobile') }}</dt>
             <dd><a v-if="c.reporter?.phone" :href="`tel:${c.reporter.phone.replace(/[^+0-9]/g, '')}`" class="font-mono text-accent-ink hover:underline" dir="ltr">{{ c.reporter.phone }}</a><span v-else class="text-ink-3">{{ t('Not given') }}</span></dd>
             <template v-if="c.reporter?.email"><dt class="text-ink-3">{{ t('Email') }}</dt><dd><bdi>{{ c.reporter.email }}</bdi></dd></template>
