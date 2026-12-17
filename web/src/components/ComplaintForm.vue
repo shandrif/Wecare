@@ -24,7 +24,7 @@ const chosen = ref<number[]>([])
 const allChosen = computed(() => meta.value.leaders.length > 0 && chosen.value.length === meta.value.leaders.length)
 function toggleAll() { chosen.value = allChosen.value ? [] : meta.value.leaders.map((l) => l.id) }
 const canContinue = computed(() => route.value === 'hr' || chosen.value.length > 0)
-const leaderLabel = (l: { name: string; title: string | null }) => (l.title ? `${t(l.title)} · ${l.name}` : l.name)
+const leaderLabel = (l: { name: string; title: string | null }) => (l.title && l.title !== l.name ? `${t(l.title)} · ${l.name}` : l.title ? t(l.title) : l.name)
 const sendingTo = computed(() => route.value === 'hr' ? t('HR team')
   : meta.value.leaders.filter((l) => chosen.value.includes(l.id)).map((l) => (l.title ? t(l.title) : l.name)).join(', '))
 function next() { if (canContinue.value) { step.value = 'form'; window.scrollTo({ top: 0 }) } }
