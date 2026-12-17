@@ -65,8 +65,10 @@ onUnmounted(() => {
         aria-hidden="true"
         tabindex="-1"
       />
-      <div class="hidden md:block absolute inset-0 -z-10 bg-[#1d1b17]/15" />
-      <div class="hidden md:block absolute inset-x-0 bottom-0 h-[60%] -z-10 bg-linear-to-t from-[#1d1b17]/95 via-[#1d1b17]/60 to-transparent" />
+      <!-- Tint: darkest at the bottom where the text sits, fading to clear at the top -->
+      <div class="hidden md:block absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(29_27_23/0.95)_0%,rgb(29_27_23/0.72)_30%,rgb(29_27_23/0.3)_62%,rgb(29_27_23/0)_100%)]" />
+      <!-- Phone: the bottom of the video fades into the dark panel below it -->
+      <div class="md:hidden pointer-events-none absolute inset-x-0 top-0 aspect-video bg-[linear-gradient(to_top,#1d1b17_0%,rgb(29_27_23/0.55)_35%,rgb(29_27_23/0)_75%)]" />
 
       <div class="w-full px-6 md:px-8 pt-8 pb-12 md:pt-0 md:pb-16 max-w-[1200px] mx-auto">
         <div class="rise text-white grid md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-x-16 md:items-end">
