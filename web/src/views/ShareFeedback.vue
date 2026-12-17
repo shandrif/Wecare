@@ -44,7 +44,7 @@ async function submit() {
         </div>
       </template>
       <template v-else>
-        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('What do you like about ½M?') }}</h1>
+        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Have some positive feedback?') }}</h1>
         <p class="mt-2 text-ink-2 leading-[22px]">{{ t('A manager who helped you, a great team, something that made your day. Your name is optional.') }}</p>
         <form class="mt-8 flex flex-col gap-5" @submit.prevent="submit">
           <div>

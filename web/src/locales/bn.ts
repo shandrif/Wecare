@@ -805,4 +805,5 @@ export const BN: Record<string, string> = {
   'No sign-in needed. You get a complaint number to follow your complaint.': 'সাইন-ইন লাগবে না। অভিযোগ ট্র্যাক করতে আপনি একটি অভিযোগ নম্বর পাবেন।',
   'No messages yet. The team handling your complaint will write here if they have questions.': 'এখনও কোনো বার্তা নেই। আপনার অভিযোগ দেখাশোনাকারী টিমের কোনো প্রশ্ন থাকলে তারা এখানে লিখবে।',
   'Write a message': 'একটি বার্তা লিখুন',
+  'Have some positive feedback?': 'কোনো ইতিবাচক মতামত আছে?',
 }

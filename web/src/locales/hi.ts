@@ -805,4 +805,5 @@ export const HI: Record<string, string> = {
   'No sign-in needed. You get a complaint number to follow your complaint.': 'साइन-इन की ज़रूरत नहीं। शिकायत ट्रैक करने के लिए आपको एक शिकायत नंबर मिलेगा।',
   'No messages yet. The team handling your complaint will write here if they have questions.': 'अभी कोई संदेश नहीं। अगर आपकी शिकायत संभालने वाली टीम के कोई सवाल होंगे तो वे यहाँ लिखेंगे।',
   'Write a message': 'संदेश लिखें',
+  'Have some positive feedback?': 'कोई सकारात्मक फ़ीडबैक है?',
 }

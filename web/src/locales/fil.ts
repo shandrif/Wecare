@@ -805,4 +805,5 @@ export const FIL: Record<string, string> = {
   'No sign-in needed. You get a complaint number to follow your complaint.': 'Hindi kailangang mag-sign in. Makakakuha ka ng complaint number para masubaybayan ang iyong reklamo.',
   'No messages yet. The team handling your complaint will write here if they have questions.': 'Wala pang mensahe. Dito susulat ang team na humahawak ng iyong reklamo kung may tanong sila.',
   'Write a message': 'Sumulat ng mensahe',
+  'Have some positive feedback?': 'May positibong feedback ka ba?',
 }

@@ -848,4 +848,5 @@ export const AR: Record<string, string> = {
   'No sign-in needed. You get a complaint number to follow your complaint.': 'لا حاجة لتسجيل الدخول. ستحصل على رقم شكوى لمتابعة شكواك.',
   'No messages yet. The team handling your complaint will write here if they have questions.': 'لا توجد رسائل بعد. سيكتب هنا الفريق المسؤول عن شكواك إذا كانت لديه أسئلة.',
   'Write a message': 'اكتب رسالة',
+  'Have some positive feedback?': 'هل لديك ملاحظات إيجابية؟',
 }

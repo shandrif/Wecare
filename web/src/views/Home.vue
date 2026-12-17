@@ -92,7 +92,7 @@ onUnmounted(() => {
         <div class="flex gap-3.5 max-w-[40rem]">
           <Heart :size="20" :stroke-width="1.5" class="shrink-0 mt-1 text-accent-ink" />
           <div>
-            <h2 class="text-[20px] leading-[28px] font-medium">{{ t('What do you like about ½M?') }}</h2>
+            <h2 class="text-[20px] leading-[28px] font-medium">{{ t('Have some positive feedback?') }}</h2>
             <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.') }}</p>
           </div>
         </div>
