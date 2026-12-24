@@ -10,10 +10,8 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './preview.css'
 import { createApp } from 'vue'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 import { i18nReady } from '../src/i18n'
-import Preview from './Preview.vue'
-import Landing from './Landing.vue'
 
 const meta = {
   categories: [{ slug: 'wages', name: 'Wages', name_ar: 'الأجور' }, { slug: 'treatment', name: 'Unfair treatment', name_ar: 'معاملة غير عادلة' }],
@@ -34,11 +32,11 @@ const router = createRouter({
   history: createMemoryHistory(),
   scrollBehavior: () => ({ top: 0 }),
   routes: [
-    { path: '/', component: Landing },
+    { path: '/', component: () => import('../src/views/Home.vue') },
     { path: '/report', component: () => import('../src/views/ReportAnonymous.vue') },
     { path: '/track', component: () => import('../src/views/Track.vue') },
     { path: '/feedback', component: () => import('../src/views/ShareFeedback.vue') },
     { path: '/:rest(.*)', redirect: '/' },
   ],
 })
-i18nReady.then(() => createApp(Preview).use(router).mount('#app'))
+i18nReady.then(() => createApp(RouterView).use(router).mount('#app'))

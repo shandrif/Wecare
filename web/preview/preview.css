@@ -1,4 +1,2 @@
 @import "../src/styles.css";
 @source "../src";
-:root { --bar: 52px; }
-html { scroll-padding-top: 60px; }

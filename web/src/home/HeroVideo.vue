@@ -2,7 +2,7 @@
 // Silent loop. Battery and data savers can block autoplay, so it tries again on the first tap and when the page comes back into view.
 import { onMounted, onUnmounted, ref } from 'vue'
 
-withDefaults(defineProps<{ src?: string; poster?: string }>(), { src: 'media/hero-8cae377a.mp4', poster: 'media/hero-poster-8cae377a.jpg' })
+const media = `${import.meta.env.BASE_URL}media/`
 const video = ref<HTMLVideoElement | null>(null)
 const start = () => { const v = video.value; if (v?.paused) { v.muted = true; v.play().catch(() => {}) } }
 const onVisible = () => { if (!document.hidden) start() }
@@ -16,5 +16,5 @@ onUnmounted(() => { document.removeEventListener('pointerdown', start); document
 </script>
 
 <template>
-  <video ref="video" class="size-full object-cover" :src="src" :poster="poster" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" tabindex="-1" />
+  <video ref="video" class="size-full object-cover" :src="`${media}hero-8cae377a.mp4`" :poster="`${media}hero-poster-8cae377a.jpg`" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" tabindex="-1" />
 </template>

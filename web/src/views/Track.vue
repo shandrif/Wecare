@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import { onMounted, ref } from 'vue'
 import { TriangleAlert } from 'lucide-vue-next'
 import { api } from '../api'
+import PageBand from '../components/PageBand.vue'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReporterCase from '../components/ReporterCase.vue'
 import StorePicker from '../components/StorePicker.vue'
@@ -41,16 +42,15 @@ async function leave() {
 
 <template>
   <PublicFrame>
+    <PageBand v-if="signedIn === false" :title="t('Track my complaint')" :text="t('Enter your complaint number and the branch you chose when you filed it')" />
     <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1200px] mx-auto">
       <template v-if="signedIn">
         <div class="flex justify-end mb-4"><button class="btn-quiet h-8" @click="leave">{{ t('Sign out of this report') }}</button></div>
         <ReporterCase base="/track" />
       </template>
-      <div v-else-if="signedIn === false" class="flex justify-center py-6 md:py-10">
+      <div v-else-if="signedIn === false" class="max-w-[1036px] mx-auto">
         <form class="w-full max-w-[400px] rise" @submit.prevent="submit">
-          <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Track my complaint') }}</h1>
-          <p class="mt-2 text-ink-2">{{ t('Enter your complaint number and the branch you chose when you filed it') }}</p>
-          <div class="mt-8 flex flex-col gap-4">
+          <div class="flex flex-col gap-4">
             <div>
               <label class="label" for="ref">{{ t('Complaint number') }}</label>
               <input id="ref" v-model="id" class="input h-11 font-mono uppercase tracking-[0.04em]" placeholder="WC-XXXXXXXX" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" required />

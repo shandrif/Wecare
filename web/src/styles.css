@@ -85,6 +85,6 @@ html[dir="rtl"] [dir="auto"] { text-align: right; }
 .rise { animation: rise 180ms var(--ease-out) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* The first screen: everything in it shows without scrolling. --bar is any extra bar above the header */
-.first-screen { min-height: calc(100svh - var(--bar, 0px) - 6.9rem); }
-@media (min-width: 1024px) { .first-screen { min-height: max(500px, calc(100svh - var(--bar, 0px) - 4rem)); } }
+/* The first screen: everything in it shows without scrolling. */
+.first-screen { min-height: calc(100svh - 6.9rem); }
+@media (min-width: 1024px) { .first-screen { min-height: max(500px, calc(100svh - 4rem)); } }

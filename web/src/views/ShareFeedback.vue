@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { Heart } from 'lucide-vue-next'
 import { api } from '../api'
 import { t } from '../i18n'
+import PageBand from '../components/PageBand.vue'
 import PublicFrame from '../components/PublicFrame.vue'
 import StorePicker from '../components/StorePicker.vue'
 import { FEEDBACK_TOPIC } from '../feedback'
@@ -33,7 +34,8 @@ async function submit() {
 
 <template>
   <PublicFrame>
-    <div class="px-6 md:px-8 py-10 md:py-14 max-w-[640px] mx-auto rise">
+    <PageBand v-if="!sent" :title="t('Have some positive feedback?')" :text="t('A manager who helped you, a great team, something that made your day. Your name is optional.')" />
+    <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1100px] mx-auto rise">
       <template v-if="sent">
         <Heart :size="24" :stroke-width="1.5" class="text-accent-ink" />
         <h1 class="mt-3 text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Thank you for sharing') }}</h1>
@@ -44,9 +46,7 @@ async function submit() {
         </div>
       </template>
       <template v-else>
-        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Have some positive feedback?') }}</h1>
-        <p class="mt-2 text-ink-2 leading-[22px]">{{ t('A manager who helped you, a great team, something that made your day. Your name is optional.') }}</p>
-        <form class="mt-8 flex flex-col gap-5" @submit.prevent="submit">
+        <form class="max-w-[640px] flex flex-col gap-5" @submit.prevent="submit">
           <div>
             <span class="label">{{ t('What is it about') }}</span>
             <div class="mt-1.5 flex flex-wrap gap-2" role="radiogroup" :aria-label="t('What is it about')">

@@ -1,177 +1,82 @@
 <script setup lang="ts">
-import { locale, t } from '../i18n'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
-import { ArrowRight, EyeOff, FileSearch, Heart, History, Lock, MessagesSquare, ShieldCheck, UserRoundCheck, UsersRound } from 'lucide-vue-next'
+import { onMounted, onUnmounted, ref } from 'vue'
+import BlurReveal from '../components/inspira/BlurReveal.vue'
+import FloatingCard from '../components/inspira/FloatingCard.vue'
 import PublicFrame from '../components/PublicFrame.vue'
-import ReceiptSlip from '../components/ReceiptSlip.vue'
-
-// The headline always shows in two languages: the visitor's own and Arabic (English when the site is in Arabic).
-// The Arabic is written here because its dictionary only loads when Arabic is chosen.
-const HEADLINE = 'Your identity is kept confidential. Raise any concern without fear.'
-const HEADLINE_AR = 'هويتك محفوظة بسرية تامة. قدّم أي ملاحظة أو شكوى دون خوف.'
-// One sentence per line, so no line breaks mid-thought (। ends a sentence in Hindi and Bangla)
-const sentences = (text: string) => text.match(/[^.।]+[.।]?/g)?.map((x) => x.trim()) ?? [text]
-const headlines = computed(() => locale.value === 'ar'
-  ? [{ lang: 'ar', text: HEADLINE_AR }, { lang: 'en', text: HEADLINE }]
-  : [{ lang: locale.value, text: t('Your identity is kept confidential. Raise any concern without fear.') }, { lang: 'ar', text: HEADLINE_AR }])
-
-const promises = [
-  { icon: EyeOff, title: 'Your store and managers never know', body: 'Your store, area manager and regional manager never see who filed or what you wrote.' },
-  { icon: UsersRound, title: 'Only a small team sees your name', body: 'Only the people handling your complaint see your name and number, and only so they can reach you.' },
-  { icon: UserRoundCheck, title: 'Go straight to leadership', body: 'Send your complaint directly to the CEO, COO, CHRO or Operations Director.' },
-  { icon: History, title: 'Every view is recorded', body: 'Each time someone opens your complaint it is logged, so access can always be checked.' },
-  { icon: Lock, title: 'Kept in private storage', body: 'Your complaint and any files are stored privately and are never shared outside the case team.' },
-  { icon: ShieldCheck, title: 'No one should punish you for speaking up', body: 'If anyone treats you badly because you raised a concern, report that too. It will be taken seriously.' },
-]
+import { t } from '../i18n'
+import Actions from '../home/Actions.vue'
+import Assurance from '../home/Assurance.vue'
+import FeedbackStrip from '../home/FeedbackStrip.vue'
+import Headline from '../home/Headline.vue'
+import HeroVideo from '../home/HeroVideo.vue'
+import PhoneScreen from '../home/PhoneScreen.vue'
+import { promises } from '../home/content'
 
 const steps = [
-  { label: 'Submitted', when: '3 Dec, 09:14' },
-  { label: 'Under review', when: '3 Dec, 11:40' },
-  { label: 'Investigation', when: '4 Dec, 10:05' },
+  { title: 'Report without an account', body: 'No sign-in needed. You get a complaint number to follow your complaint.' },
+  { title: 'Attachments (if needed)', body: 'You can add files to your complaint if they help explain it. They are kept in private storage.' },
+  { title: 'Keep your complaint number with you at all times', body: 'To follow it, enter this complaint number and your branch on the Track page' },
+  { title: 'Talk to HR without meeting', body: 'Answer questions and send updates through the complaint, with or without an account.' },
 ]
-
-// Silent loop. Battery and data savers can block autoplay,
-// so it tries again on the first tap and when the page comes back into view.
-const video = ref<HTMLVideoElement | null>(null)
-const start = () => {
-  const v = video.value
-  if (!v || !v.paused) return
-  v.muted = true
-  v.play().catch(() => {})
-}
-const onVisible = () => { if (!document.hidden) start() }
+const at = ref(0)
+const items = ref<HTMLElement[]>([])
+let io: IntersectionObserver | undefined
 onMounted(() => {
-  const v = video.value
-  if (!v) return
-  v.setAttribute('muted', '')
-  start()
-  document.addEventListener('pointerdown', start, { once: true, passive: true })
-  document.addEventListener('visibilitychange', onVisible)
+  // The step crossing the middle of the window decides what the phone shows
+  io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) at.value = items.value.indexOf(e.target as HTMLElement) }, { rootMargin: '-50% 0px -50% 0px' })
+  items.value.forEach((x) => io!.observe(x))
 })
-onUnmounted(() => {
-  document.removeEventListener('pointerdown', start)
-  document.removeEventListener('visibilitychange', onVisible)
-})
+onUnmounted(() => io?.disconnect())
 </script>
 
 <template>
   <PublicFrame>
-    <!-- The hero and the positive feedback strip share the first screen, so both show without scrolling.
-         The text never sits on the video: beside it on desktop, below it on tablet and phone. -->
-    <div class="md:flex md:flex-col md:min-h-[calc(100svh-7rem)] lg:min-h-[max(500px,calc(100svh-4rem))]">
-      <section class="bg-[#1d1b17] md:flex-1 flex flex-col lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div class="relative aspect-[2/1] md:aspect-video lg:aspect-auto lg:order-2">
-          <video
-            ref="video"
-            class="absolute inset-0 size-full object-cover"
-            src="/media/hero-8cae377a.mp4"
-            poster="/media/hero-poster-8cae377a.jpg"
-            muted
-            autoplay
-            loop
-            playsinline
-            disablepictureinpicture
-            disableremoteplayback
-            preload="auto"
-            aria-hidden="true"
-            tabindex="-1"
-          />
-        </div>
+  <div class="first-screen flex flex-col">
+    <section class="flex-1 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] bg-card">
+      <div class="max-lg:order-2 flex flex-col justify-center px-5 md:px-8 xl:px-12 py-5 md:py-8">
+        <Headline layout="stack" class="text-[21px] md:text-[28px] lg:text-[24px] xl:text-[29px] 2xl:text-[38px]" />
+        <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-ink-2" />
+        <Actions class="mt-5 lg:mt-6" />
+      </div>
+      <!-- The film runs off the edge of the page behind one long curve -->
+      <div class="curve relative overflow-hidden max-lg:h-[25svh] md:max-lg:h-[38svh] lg:min-h-[400px]"><HeroVideo class="absolute inset-0" /></div>
+    </section>
+    <FeedbackStrip />
+  </div>
 
-        <div class="rise flex-1 flex flex-col justify-center px-5 md:px-8 py-5 md:py-8 lg:ps-8 lg:pe-10 xl:ps-12 xl:pe-12 text-white">
-          <!-- Filipino runs about half as long again, so it is set a step smaller to keep the feedback strip in view -->
-          <h1 class="font-bold tracking-[-0.02em]"
-            :class="locale === 'fil' ? 'text-[18px] md:text-[24px] lg:text-[18px] xl:text-[21px] 2xl:text-[30px]' : 'text-[21px] md:text-[26px] lg:text-[22px] xl:text-[27px] 2xl:text-[34px]'">
-            <span v-for="(h, i) in headlines" :key="h.lang" :lang="h.lang" :dir="h.lang === 'ar' ? 'rtl' : 'ltr'"
-              class="block max-lg:text-center lg:text-start"
-              :class="[h.lang === 'ar' ? 'leading-[1.4] tracking-normal font-arabic' : 'leading-[1.3]', i ? 'mt-3 lg:mt-4 lg:pt-4 lg:border-t lg:border-white/20' : '']">
-              <span v-for="line in sentences(h.text)" :key="line" class="block text-balance">{{ line }}</span>
-            </span>
-          </h1>
-          <p class="hidden md:block mt-5 max-lg:mx-auto max-lg:text-center max-w-[36rem] text-[15px] leading-[24px] text-white/80 text-pretty">
-            <strong class="font-semibold text-white">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
-            {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
-          </p>
-          <div class="mt-5 lg:mt-6 flex flex-wrap max-lg:justify-center gap-2 md:gap-3">
-            <RouterLink to="/report" class="btn h-11 px-3 md:px-5 lg:px-3 2xl:px-5 max-md:grow max-md:text-[13px] lg:max-2xl:text-[13px] bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
-            <RouterLink to="/track" class="btn h-11 px-3 md:px-5 lg:px-3 2xl:px-5 max-md:grow max-md:text-[13px] lg:max-2xl:text-[13px] text-white border border-white/35 hover:bg-white/10">{{ t('Track my complaint') }}</RouterLink>
-          </div>
-        </div>
-      </section>
-
-      <!-- Positive feedback: a slim strip closing the first screen. On phones the whole strip is the link -->
-      <section class="bg-accent-soft border-b border-line">
-        <div class="relative px-5 md:px-8 xl:px-12 py-3 md:py-4 flex items-center justify-between gap-6">
-          <div class="flex items-center gap-3">
-            <Heart :size="20" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
-            <div>
-              <h2 class="text-[16px] leading-[24px] md:text-[18px] md:leading-[26px] font-medium">{{ t('Have some positive feedback?') }}</h2>
-              <p class="hidden md:block text-[14px] leading-[22px] text-ink-2">{{ t('Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.') }}</p>
-            </div>
-          </div>
-          <RouterLink to="/feedback" class="shrink-0 max-md:after:absolute max-md:after:inset-0 md:inline-flex md:items-center md:gap-2 md:h-10 md:px-4 md:rounded-[8px] md:bg-card md:border md:border-line-strong md:hover:bg-raised text-[14px] font-medium" :aria-label="t('Share something positive')">
-            <ArrowRight :size="20" :stroke-width="1.75" class="md:hidden text-accent-ink rtl:rotate-180" />
-            <Heart :size="16" :stroke-width="1.5" class="hidden md:block" /><span class="hidden md:inline">{{ t('Share something positive') }}</span>
-          </RouterLink>
-        </div>
-      </section>
+  <section class="bg-tan text-ink">
+    <div class="px-5 md:px-8 max-w-[1080px] mx-auto grid md:grid-cols-[minmax(0,1fr)_340px] gap-x-16">
+      <ol>
+        <li v-for="(s, i) in steps" :key="s.title" ref="items" class="md:min-h-[78svh] max-md:py-10 flex flex-col justify-center transition-opacity duration-500" :class="at === i ? '' : 'md:opacity-35'">
+          <h2 class="text-[28px] leading-[34px] md:text-[44px] md:leading-[50px] font-medium tracking-[-0.02em] text-balance">{{ t(s.title) }}</h2>
+          <p class="mt-4 text-[17px] leading-[28px] text-ink/80 max-w-[34rem]">{{ t(s.body) }}</p>
+          <BlurReveal class="fade md:hidden mt-7 self-center h-[330px] overflow-hidden"><PhoneScreen :step="i" /></BlurReveal>
+        </li>
+      </ol>
+      <div class="max-md:hidden"><div class="sticky top-0 h-svh flex items-center justify-center"><PhoneScreen :step="at" /></div></div>
     </div>
+  </section>
 
-    <!-- Phone: the detail that sits beside the headline on wider screens -->
-    <p class="md:hidden px-5 pt-8 text-[15px] leading-[24px] text-ink-2">
-      <strong class="font-semibold text-ink">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
-      {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
-    </p>
-
-    <!-- The promise employees need before they speak up -->
-    <section class="bg-page">
-      <div class="px-6 md:px-8 py-12 md:py-16 max-w-[1200px] mx-auto">
-        <div class="flex items-center gap-2.5 text-accent-ink"><ShieldCheck :size="20" :stroke-width="1.5" /><span class="text-[14px] font-medium">{{ t('Your safety comes first') }}</span></div>
-        <h2 class="mt-3 text-[26px] leading-[32px] md:text-[32px] md:leading-[40px] font-medium tracking-[-0.01em] rtl:tracking-normal max-w-[24ch]">{{ t('Speak up safely. Your identity is protected') }}</h2>
-        <p class="mt-3 text-[15px] leading-[24px] text-ink-2 max-w-[44rem]">{{ t('Raising a concern should never put your job at risk. This is how we keep what you share private.') }}</p>
-        <ul class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-7">
-          <li v-for="p in promises" :key="p.title" class="flex gap-3.5">
-            <component :is="p.icon" :size="18" :stroke-width="1.5" class="shrink-0 mt-0.5 text-accent-ink" />
-            <div>
-              <h3 class="text-[15px] font-medium">{{ t(p.title) }}</h3>
-              <p class="mt-1 text-[14px] leading-[22px] text-ink-2">{{ t(p.body) }}</p>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="border-t border-line bg-card">
-      <div class="px-6 md:px-8 py-12 md:py-16 max-w-[1200px] mx-auto grid md:grid-cols-[1fr_minmax(0,440px)] gap-12 md:gap-16 items-center">
-        <div class="flex flex-col gap-8">
-          <div>
-            <MessagesSquare :size="18" :stroke-width="1.5" class="text-ink-3" />
-            <h2 class="mt-3 text-[15px] font-medium">{{ t('Talk to HR without meeting') }}</h2>
-            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2 max-w-[32rem]">{{ t('Answer questions and send updates through the complaint, with or without an account.') }}</p>
+  <section class="px-5 md:px-8 py-14 md:py-24 max-w-[1140px] mx-auto">
+    <BlurReveal><h2 class="text-[30px] leading-[36px] md:text-[42px] md:leading-[48px] font-medium tracking-[-0.02em] max-w-[20ch]">{{ t('Speak up safely. Your identity is protected') }}</h2></BlurReveal>
+    <ul class="mt-10 grid md:grid-cols-6 gap-4 md:gap-7">
+      <BlurReveal v-for="(p, i) in promises" :key="p.title" as="li" :delay="(i % 2) * 0.12" :class="[0, 3, 4].includes(i) ? 'md:col-span-4' : 'md:col-span-2'">
+        <FloatingCard class="h-full">
+          <div class="h-full rounded-[22px] p-6 md:p-8 flex flex-col" :class="[0, 3, 4].includes(i) ? 'bg-[#184c40] text-white' : 'bg-card border border-line'">
+          <component :is="p.icon" :size="30" :stroke-width="1.3" />
+          <h3 class="mt-auto pt-10 text-[20px] leading-[27px] font-medium">{{ t(p.title) }}</h3>
+          <p class="mt-2 text-[15px] leading-[24px] opacity-80 max-w-[30rem]">{{ t(p.body) }}</p>
           </div>
-          <div>
-            <FileSearch :size="18" :stroke-width="1.5" class="text-ink-3" />
-            <h2 class="mt-3 text-[15px] font-medium">{{ t('Attachments (if needed)') }}</h2>
-            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2 max-w-[32rem]">{{ t('You can add files to your complaint if they help explain it. They are kept in private storage.') }}</p>
-          </div>
-        </div>
-
-        <div class="md:bg-page md:rounded-[20px] md:p-4 md:border md:border-line">
-          <ReceiptSlip id="WC-7K2M9QXA" preview />
-          <div class="card mt-3 px-6 py-4">
-            <div class="text-[12px] text-ink-3 mb-3">{{ t('Progress you can follow') }}</div>
-            <ol class="relative">
-              <li v-for="(s, i) in steps" :key="s.label" class="flex items-center gap-3 h-8">
-                <span class="size-2 rounded-full" :class="i === steps.length - 1 ? 'bg-accent ring-4 ring-accent-soft' : 'bg-ink-3'" />
-                <span class="text-[14px]" :class="i === steps.length - 1 ? 'text-ink font-medium' : 'text-ink-2'">{{ t(s.label) }}</span>
-                <span class="meta ms-auto">{{ t(s.when) }}</span>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
+        </FloatingCard>
+      </BlurReveal>
+    </ul>
+  </section>
   </PublicFrame>
 </template>
+
+<style scoped>
+.fade { mask-image: linear-gradient(#000 70%, transparent); }
+.curve { animation: open 1.1s var(--ease-out) both; border-end-start-radius: 72px; }
+@media (min-width: 1024px) { .curve { border-end-start-radius: 0; border-start-start-radius: 46% 100%; } }
+@keyframes open { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+</style>

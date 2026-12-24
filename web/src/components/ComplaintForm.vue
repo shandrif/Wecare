@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft, ArrowRight, FileText, Lock, LockKeyhole, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
 import { pick, t } from '../i18n'
+import FloatingCard from './inspira/FloatingCard.vue'
 import StorePicker from './StorePicker.vue'
 
 defineProps<{ busy?: boolean; error?: string }>()
@@ -83,13 +84,15 @@ function submit() {
 <template>
   <!-- Step 1: what to send -->
   <div v-if="step === 'route'">
-    <div class="grid sm:grid-cols-2 gap-3">
-      <button v-for="o in options" :key="o.v" type="button"
-        class="rounded-[12px] border px-4 py-4 text-start cursor-pointer transition-colors flex items-center gap-3 border-line-strong hover:bg-raised" @click="choose(o.v)">
-        <component :is="o.icon" :size="20" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
+    <div class="grid sm:grid-cols-2 gap-4 md:gap-6">
+      <FloatingCard v-for="o in options" :key="o.v">
+      <button type="button"
+        class="size-full rounded-[22px] border px-5 py-5 sm:py-7 text-start cursor-pointer transition-colors flex items-center gap-4 border-line bg-card hover:border-accent" @click="choose(o.v)">
+        <component :is="o.icon" :size="26" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
         <span class="flex-1 text-[15px] leading-[22px] font-medium">{{ t(o.title) }}</span>
         <ArrowRight :size="16" :stroke-width="1.5" class="shrink-0 text-ink-3 rtl:rotate-180" />
       </button>
+      </FloatingCard>
     </div>
   </div>
 
@@ -117,7 +120,7 @@ function submit() {
     </fieldset>
     <fieldset class="rounded-[12px] border border-line-strong p-4 sm:p-5">
       <legend class="px-1 text-[14px] font-medium">{{ t('About you') }}</legend>
-      <div class="grid sm:grid-cols-2 gap-4">
+      <div class="grid sm:grid-cols-2 gap-4 md:gap-6">
         <div class="sm:col-span-2">
           <label class="label" for="store">{{ t('Your branch') }}</label>
           <StorePicker id="store" v-model="form.store_id" :stores="meta.stores" />

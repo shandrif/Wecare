@@ -6,6 +6,7 @@ import { Lock, TriangleAlert } from 'lucide-vue-next'
 import { api } from '../api'
 import { uploadAll } from '../upload'
 import ComplaintForm, { type ComplaintPayload } from '../components/ComplaintForm.vue'
+import PageBand from '../components/PageBand.vue'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReceiptSlip from '../components/ReceiptSlip.vue'
 
@@ -38,6 +39,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
 
 <template>
   <PublicFrame>
+    <PageBand v-if="!receipt" :title="t('Report without an account')" :text="t('No sign-in needed. You get a complaint number to follow your complaint.')" />
     <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1100px] mx-auto">
       <div v-if="receipt" class="max-w-[520px] mx-auto rise">
         <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t(toLeaders ? 'Your message was received' : 'Your complaint was received') }}</h1>
@@ -62,11 +64,9 @@ async function submit(payload: ComplaintPayload, files: File[]) {
 
       <div v-else class="grid md:grid-cols-[minmax(0,1fr)_300px] gap-10 md:gap-16">
         <div class="rise">
-          <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Report without an account') }}</h1>
-          <p class="mt-2 text-ink-2">{{ t('No sign-in needed. You get a complaint number to follow your complaint.') }}</p>
-          <div class="mt-8"><ComplaintForm :busy="busy" :error="error" @submit="submit" /></div>
+          <ComplaintForm :busy="busy" :error="error" @submit="submit" />
         </div>
-        <aside class="md:pt-14">
+        <aside>
           <div class="card p-5 md:sticky md:top-8">
             <Lock :size="18" :stroke-width="1.5" class="text-accent" />
             <h2 class="mt-3 text-[15px] font-medium">{{ t('Who sees your details') }}</h2>
