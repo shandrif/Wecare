@@ -10,6 +10,8 @@ import ReceiptSlip from '../components/ReceiptSlip.vue'
 // The Arabic is written here because its dictionary only loads when Arabic is chosen.
 const HEADLINE = 'Your identity is kept confidential. Raise any concern without fear.'
 const HEADLINE_AR = 'هويتك محفوظة بسرية تامة. قدّم أي ملاحظة أو شكوى دون خوف.'
+// One sentence per line, so no line breaks mid-thought (। ends a sentence in Hindi and Bangla)
+const sentences = (text: string) => text.match(/[^.।]+[.।]?/g)?.map((x) => x.trim()) ?? [text]
 const headlines = computed(() => locale.value === 'ar'
   ? [{ lang: 'ar', text: HEADLINE_AR }, { lang: 'en', text: HEADLINE }]
   : [{ lang: locale.value, text: t('Your identity is kept confidential. Raise any concern without fear.') }, { lang: 'ar', text: HEADLINE_AR }])
@@ -81,17 +83,20 @@ onUnmounted(() => {
         <div class="md:hidden pointer-events-none absolute inset-x-0 top-0 aspect-[2/1] bg-[linear-gradient(to_top,#1d1b17_0%,rgb(29_27_23/0.55)_35%,rgb(29_27_23/0)_75%)]" />
 
         <div class="w-full px-5 md:px-8 pt-3 pb-5 md:pt-24 md:pb-10 max-w-[1200px] mx-auto">
-          <div class="rise text-white grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-12 lg:gap-x-16 md:items-end">
-            <h1 class="flex flex-col gap-2 md:gap-4 text-[21px] md:text-[28px] lg:text-[34px] font-bold tracking-[-0.02em]">
+          <!-- The two languages mirror each other from opposite edges, on one line; phones centre them -->
+          <div class="rise text-white">
+            <h1 class="grid gap-3 md:grid-cols-2 md:gap-x-12 lg:gap-x-20 md:items-end text-[21px] md:text-[20px] lg:text-[27px] xl:text-[31px] font-bold tracking-[-0.02em]">
               <span v-for="h in headlines" :key="h.lang" :lang="h.lang" :dir="h.lang === 'ar' ? 'rtl' : 'ltr'"
-                class="block text-start text-balance" :class="h.lang === 'ar' ? 'leading-[1.4] tracking-normal font-arabic' : 'leading-[1.25]'">{{ h.text }}</span>
+                class="block max-md:text-center md:text-start" :class="h.lang === 'ar' ? 'leading-[1.4] tracking-normal font-arabic' : 'leading-[1.3]'">
+                <span v-for="line in sentences(h.text)" :key="line" class="block text-balance">{{ line }}</span>
+              </span>
             </h1>
-            <div>
-              <p class="hidden md:block text-[15px] leading-[24px] lg:text-[16px] lg:leading-[26px]">
-                <strong class="font-semibold">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
+            <div class="mt-5 md:mt-6 md:pt-6 md:border-t md:border-white/25 flex items-center justify-between gap-x-12 lg:gap-x-20">
+              <p class="hidden md:block max-w-[38rem] text-balance text-[15px] leading-[24px] text-white/90">
+                <strong class="font-semibold text-white">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
                 {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
               </p>
-              <div class="mt-4 md:mt-6 flex flex-wrap gap-2 md:gap-3">
+              <div class="flex flex-wrap md:flex-col lg:flex-row lg:flex-nowrap gap-2 md:gap-3 max-md:w-full md:shrink-0">
                 <RouterLink to="/report" class="btn h-11 px-3 md:px-5 max-md:grow max-md:text-[13px] bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
                 <RouterLink to="/track" class="btn h-11 px-3 md:px-5 max-md:grow max-md:text-[13px] text-white border border-white/35 hover:bg-white/10">{{ t('Track my complaint') }}</RouterLink>
               </div>
