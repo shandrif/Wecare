@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Inspira UI: Ribbon Background in deep teals, so white text stays readable on every ribbon. The ribbons bow away from the pointer.
-import ShaderCanvas from '../../src/components/inspira/ShaderCanvas.vue'
+import ShaderCanvas from './ShaderCanvas.vue'
 const frag = `
 vec3 rib(int i){if(i==0)return vec3(0.075,0.235,0.195);if(i==1)return vec3(0.085,0.29,0.24);if(i==2)return vec3(0.10,0.345,0.285);if(i==3)return vec3(0.115,0.39,0.325);return vec3(0.135,0.435,0.36);}
 void main(){

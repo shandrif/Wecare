@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import BlurReveal from '../components/inspira/BlurReveal.vue'
 import FloatingCard from '../components/inspira/FloatingCard.vue'
+import RibbonBackground from '../components/inspira/RibbonBackground.vue'
 import PublicFrame from '../components/PublicFrame.vue'
 import { t } from '../i18n'
 import Actions from '../home/Actions.vue'
@@ -32,17 +33,16 @@ onUnmounted(() => io?.disconnect())
 <template>
   <PublicFrame>
   <div class="first-screen flex flex-col">
-    <slot name="hero">
-    <section class="flex-1 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] bg-card">
+    <section class="relative isolate overflow-hidden flex-1 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] text-white">
+      <RibbonBackground class="-z-10" />
       <div class="max-lg:order-2 flex flex-col justify-center px-5 md:px-8 xl:px-12 py-5 md:py-8">
-        <Headline layout="stack" class="text-[21px] md:text-[28px] lg:text-[24px] xl:text-[29px] 2xl:text-[38px]" />
-        <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-ink-2" />
-        <Actions class="mt-5 lg:mt-6" />
+        <Headline />
+        <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-white/85" />
+        <Actions dark class="mt-5 lg:mt-6" />
       </div>
       <!-- The film runs off the edge of the page behind one long curve -->
       <div class="curve relative overflow-hidden max-lg:h-[25svh] md:max-lg:h-[38svh] lg:min-h-[400px]"><HeroVideo class="absolute inset-0" /></div>
     </section>
-    </slot>
     <FeedbackStrip />
   </div>
 
