@@ -16,7 +16,7 @@ export const headlines = computed(() => (locale.value === 'ar'
 export const promises = [
   { icon: EyeOff, title: 'Your store and managers never know', body: 'Your store, area manager and regional manager never see who filed or what you wrote.' },
   { icon: UsersRound, title: 'Only a small team sees your name', body: 'Only the people handling your complaint see your name and number, and only so they can reach you.' },
-  { icon: UserRoundCheck, title: 'Go straight to leadership', body: 'Prefer HR not to see it? Send your complaint directly to the CEO, COO, CHRO or Operations Director.' },
+  { icon: UserRoundCheck, title: 'Go straight to leadership', body: 'Send your complaint directly to the CEO, COO, CHRO or Operations Director.' },
   { icon: History, title: 'Every view is recorded', body: 'Each time someone opens your complaint it is logged, so access can always be checked.' },
   { icon: Lock, title: 'Kept in private storage', body: 'Your complaint and any files are stored privately and are never shared outside the case team.' },
   { icon: ShieldCheck, title: 'No one should punish you for speaking up', body: 'If anyone treats you badly because you raised a concern, report that too. It will be taken seriously.' },

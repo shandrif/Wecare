@@ -30,7 +30,7 @@ onUnmounted(() => { io?.disconnect(); clearInterval(timer) })
       <div class="text-[12px] text-ink-3 mb-3">{{ t('Progress you can follow') }}</div>
       <ol>
         <li v-for="(s, i) in steps" :key="s.label" class="relative flex items-center gap-3 h-11">
-          <span v-if="i" class="absolute start-[10px] bottom-1/2 h-11 w-0.5 bg-line-strong"><span class="block size-full origin-top bg-accent transition-transform duration-700" :class="at >= i ? '' : 'scale-y-0'" /></span>
+          <span v-if="i" class="absolute start-[10px] -top-[11px] h-[22px] w-0.5 bg-line-strong"><span class="block size-full origin-top bg-accent transition-transform duration-700" :class="at >= i ? '' : 'scale-y-0'" /></span>
           <span class="relative size-[22px] rounded-full grid place-items-center transition-colors duration-500 delay-300" :class="at >= i ? 'bg-accent text-white' : 'bg-raised text-transparent'"><Check :size="13" :stroke-width="2.5" /></span>
           <span class="text-[14px] transition-colors duration-500" :class="at >= i ? 'text-ink font-medium' : 'text-ink-3'">{{ t(s.label) }}</span>
           <span class="meta ms-auto transition-opacity duration-500" :class="at >= i ? '' : 'opacity-0'">{{ t(s.when) }}</span>

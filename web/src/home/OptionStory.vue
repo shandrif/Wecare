@@ -19,7 +19,7 @@ import { promises } from './content'
       <svg width="0" height="0" class="absolute" aria-hidden="true"><clipPath id="bubble" clipPathUnits="objectBoundingBox">
         <path d="M.07 0H.93Q1 0 1 .11V.77Q1 .88 .93 .88H.30L.17 .985Q.145 1 .145 .97V.88H.07Q0 .88 0 .77V.11Q0 0 .07 0Z" /></clipPath></svg>
       <div class="px-5 md:px-8 xl:px-12 py-5 md:py-8 grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-5 lg:gap-14 items-center">
-        <div class="bubble mx-auto w-full max-w-[min(100%,calc(66svh*1.55))] max-lg:max-w-[min(100%,calc(27svh*1.55))]"><HeroVideo /></div>
+        <div class="bubble mx-auto w-full max-w-[min(100%,calc(66svh*1.55))] max-lg:max-w-[min(100%,calc(25svh*1.55))]"><HeroVideo /></div>
         <div>
           <Headline layout="stack" class="text-[21px] md:text-[28px] lg:text-[24px] xl:text-[30px] 2xl:text-[38px]" />
           <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-white/80" />
