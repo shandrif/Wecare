@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
-import { ArrowRight, Check, ChevronDown, FileText, Lock, LockKeyhole, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, FileText, Lock, LockKeyhole, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
 import { pick, t } from '../i18n'
 import StorePicker from './StorePicker.vue'
@@ -17,7 +17,7 @@ const emit = defineEmits<{ submit: [payload: ComplaintPayload, files: File[]] }>
 const meta = ref<{ categories: { slug: string; name: string; name_ar: string | null }[]; departments: { id: number; name: string; name_ar: string | null }[]
   stores: { id: number; code: string; name: string; name_ar: string | null; city: string }[]
   leaders: { id: number; name: string; title: string | null }[] }>({ categories: [], departments: [], stores: [], leaders: [] })
-// Step 1: who receives it. HR (the usual route), or one, several or all senior leaders directly.
+// Step 1: a complaint (goes to HR) or a message to one, several or all senior leaders
 const step = ref<'route' | 'form'>('route')
 const route = ref<'hr' | 'leader'>('hr')
 const toLeaders = computed(() => route.value === 'leader')
@@ -27,22 +27,14 @@ const options = [
 ] as const
 const leaderList = ref<HTMLElement | null>(null)
 const heading = ref<HTMLElement | null>(null)
-/** HR opens the form at once; leadership first asks which leaders */
-async function choose(v: 'hr' | 'leader') {
-  route.value = v
-  if (v === 'hr') return next()
-  await nextTick()
-  leaderList.value?.scrollIntoView({ block: 'nearest' })
-}
 const chosen = ref<number[]>([])
 const allChosen = computed(() => meta.value.leaders.length > 0 && chosen.value.length === meta.value.leaders.length)
 function toggleAll() { chosen.value = allChosen.value ? [] : meta.value.leaders.map((l) => l.id) }
-const canContinue = computed(() => !toLeaders.value || chosen.value.length > 0)
 const leaderLabel = (l: { name: string; title: string | null }) => (l.title && l.title !== l.name ? `${t(l.title)} · ${l.name}` : l.title ? t(l.title) : l.name)
-const sendingTo = computed(() => route.value === 'hr' ? t('HR team')
-  : meta.value.leaders.filter((l) => chosen.value.includes(l.id)).map((l) => (l.title ? t(l.title) : l.name)).join(', '))
-async function next() {
-  if (!canContinue.value) return
+const leaderError = ref('')
+/** Each choice opens its own form */
+async function choose(v: 'hr' | 'leader') {
+  route.value = v
   step.value = 'form'
   await nextTick()
   heading.value?.focus({ preventScroll: true })
@@ -76,6 +68,9 @@ function addFiles(e: Event) {
 const descriptionCount = computed(() => form.description.trim().length)
 
 function submit() {
+  // Without a leader the server would send it to HR, so never let that through
+  leaderError.value = toLeaders.value && !chosen.value.length ? t('Choose at least one leader') : ''
+  if (leaderError.value) return leaderList.value?.scrollIntoView({ block: 'center' })
   emit('submit', {
     reporter_name: form.reporter_name.trim(), employee_no: form.employee_no.trim(), phone: form.phone.trim(), store_id: Number(form.store_id),
     title: form.title, description: form.description, category: form.category,
@@ -86,23 +81,23 @@ function submit() {
 </script>
 
 <template>
-  <!-- Step 1: who should receive it -->
-  <div v-if="step === 'route'" class="flex flex-col gap-5">
-    <div>
-      <h2 class="text-[18px] leading-[26px] font-medium">{{ t('Who should receive your complaint?') }}</h2>
-      <p class="mt-1 text-[14px] text-ink-2">{{ t('Choose HR, or send it straight to senior leadership.') }}</p>
-    </div>
+  <!-- Step 1: what to send -->
+  <div v-if="step === 'route'">
     <div class="grid sm:grid-cols-2 gap-3">
-      <button v-for="o in options" :key="o.v" type="button" :aria-expanded="o.v === 'leader' ? toLeaders : undefined"
-        class="rounded-[12px] border px-4 py-4 text-start cursor-pointer transition-colors flex items-center gap-3"
-        :class="o.v === 'leader' && toLeaders ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'" @click="choose(o.v)">
+      <button v-for="o in options" :key="o.v" type="button"
+        class="rounded-[12px] border px-4 py-4 text-start cursor-pointer transition-colors flex items-center gap-3 border-line-strong hover:bg-raised" @click="choose(o.v)">
         <component :is="o.icon" :size="20" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
         <span class="flex-1 text-[15px] leading-[22px] font-medium">{{ t(o.title) }}</span>
-        <component :is="o.v === 'hr' ? ArrowRight : ChevronDown" :size="16" :stroke-width="1.5" class="shrink-0 text-ink-3"
-          :class="o.v === 'hr' ? 'rtl:rotate-180' : toLeaders ? 'rotate-180' : ''" />
+        <ArrowRight :size="16" :stroke-width="1.5" class="shrink-0 text-ink-3 rtl:rotate-180" />
       </button>
     </div>
+  </div>
 
+  <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
+    <button v-if="meta.leaders.length" type="button" class="btn-quiet h-8 px-2 -ms-2 -mb-2 self-start" @click="step = 'route'">
+      <ArrowLeft :size="16" :stroke-width="1.5" class="rtl:rotate-180" />{{ t('Back') }}
+    </button>
+    <h2 ref="heading" tabindex="-1" class="text-[18px] leading-[26px] font-medium outline-none">{{ t(toLeaders ? 'Classified message to senior leadership' : 'File a complaint') }}</h2>
     <fieldset v-if="toLeaders" ref="leaderList" class="rounded-[12px] border border-line-strong p-4 sm:p-5">
       <legend class="px-1 text-[14px] font-medium">{{ t('Send it to') }}</legend>
       <p class="text-[13px] text-ink-2">{{ t('Tick one, several or all leaders. Each one you tick can see your complaint.') }}</p>
@@ -118,20 +113,8 @@ function submit() {
           <span class="text-[14px]">{{ leaderLabel(l) }}</span>
         </label>
       </div>
+      <p v-if="leaderError && !chosen.length" class="error mt-3" role="alert">{{ leaderError }}</p>
     </fieldset>
-
-    <button v-if="toLeaders" type="button" class="btn-primary h-11 self-start px-5" :disabled="!canContinue" @click="next">
-      {{ t('Continue') }}<ArrowRight :size="16" :stroke-width="1.5" class="rtl:rotate-180" />
-    </button>
-  </div>
-
-  <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
-    <h2 ref="heading" tabindex="-1" class="text-[18px] leading-[26px] font-medium outline-none">{{ t(toLeaders ? 'Classified message to senior leadership' : 'File a complaint') }}</h2>
-    <div v-if="meta.leaders.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-accent-soft px-4 py-3 text-[14px] text-accent-ink">
-      <Check :size="16" :stroke-width="1.5" class="shrink-0" />
-      <span>{{ t('Sending to') }}: <strong class="font-medium">{{ sendingTo }}</strong></span>
-      <button type="button" class="ms-auto text-[13px] underline underline-offset-2 hover:no-underline" @click="step = 'route'">{{ t('Change') }}</button>
-    </div>
     <fieldset class="rounded-[12px] border border-line-strong p-4 sm:p-5">
       <legend class="px-1 text-[14px] font-medium">{{ t('About you') }}</legend>
       <div class="grid sm:grid-cols-2 gap-4">
