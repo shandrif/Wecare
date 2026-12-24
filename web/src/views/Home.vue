@@ -58,56 +58,51 @@ onUnmounted(() => {
 <template>
   <PublicFrame>
     <!-- The hero and the positive feedback strip share the first screen, so both show without scrolling.
-         Desktop: the video fills the hero and the text sits along the bottom, leaving the middle for the film's own title.
-         Phone: the video shows on top and the text follows on the same dark panel. -->
-    <div class="md:flex md:flex-col md:min-h-[max(520px,calc(100svh-7rem))] lg:min-h-[max(520px,calc(100svh-4rem))]">
-      <section class="relative isolate overflow-hidden bg-[#1d1b17] md:flex-1 md:flex md:flex-col md:justify-end">
-        <video
-          ref="video"
-          class="w-full aspect-[2/1] object-cover md:absolute md:inset-0 md:-z-20 md:h-full md:aspect-auto"
-          src="/media/hero-8cae377a.mp4"
-          poster="/media/hero-poster-8cae377a.jpg"
-          muted
-          autoplay
-          loop
-          playsinline
-          disablepictureinpicture
-          disableremoteplayback
-          preload="auto"
-          aria-hidden="true"
-          tabindex="-1"
-        />
-        <!-- Tint: darkest at the bottom where the text sits, fading to clear at the top -->
-        <div class="hidden md:block absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(29_27_23/0.95)_0%,rgb(29_27_23/0.72)_30%,rgb(29_27_23/0.3)_62%,rgb(29_27_23/0)_100%)]" />
-        <!-- Phone: the bottom of the video fades into the dark panel below it -->
-        <div class="md:hidden pointer-events-none absolute inset-x-0 top-0 aspect-[2/1] bg-[linear-gradient(to_top,#1d1b17_0%,rgb(29_27_23/0.55)_35%,rgb(29_27_23/0)_75%)]" />
+         The text never sits on the video: beside it on desktop, below it on tablet and phone. -->
+    <div class="md:flex md:flex-col md:min-h-[calc(100svh-7rem)] lg:min-h-[max(500px,calc(100svh-4rem))]">
+      <section class="bg-[#1d1b17] md:flex-1 flex flex-col lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div class="relative aspect-[2/1] md:aspect-video lg:aspect-auto lg:order-2">
+          <video
+            ref="video"
+            class="absolute inset-0 size-full object-cover"
+            src="/media/hero-8cae377a.mp4"
+            poster="/media/hero-poster-8cae377a.jpg"
+            muted
+            autoplay
+            loop
+            playsinline
+            disablepictureinpicture
+            disableremoteplayback
+            preload="auto"
+            aria-hidden="true"
+            tabindex="-1"
+          />
+        </div>
 
-        <div class="w-full px-5 md:px-8 pt-3 pb-5 md:pt-24 md:pb-10 max-w-[1200px] mx-auto">
-          <!-- The two languages mirror each other from opposite edges, on one line; phones centre them -->
-          <div class="rise text-white">
-            <h1 class="grid gap-3 md:grid-cols-2 md:gap-x-12 lg:gap-x-20 md:items-end text-[21px] md:text-[20px] lg:text-[27px] xl:text-[31px] font-bold tracking-[-0.02em]">
-              <span v-for="h in headlines" :key="h.lang" :lang="h.lang" :dir="h.lang === 'ar' ? 'rtl' : 'ltr'"
-                class="block max-md:text-center md:text-start" :class="h.lang === 'ar' ? 'leading-[1.4] tracking-normal font-arabic' : 'leading-[1.3]'">
-                <span v-for="line in sentences(h.text)" :key="line" class="block text-balance">{{ line }}</span>
-              </span>
-            </h1>
-            <div class="mt-5 md:mt-6 md:pt-6 md:border-t md:border-white/25 flex items-center justify-between gap-x-12 lg:gap-x-20">
-              <p class="hidden md:block max-w-[38rem] text-balance text-[15px] leading-[24px] text-white/90">
-                <strong class="font-semibold text-white">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
-                {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
-              </p>
-              <div class="flex flex-wrap md:flex-col lg:flex-row lg:flex-nowrap gap-2 md:gap-3 max-md:w-full md:shrink-0">
-                <RouterLink to="/report" class="btn h-11 px-3 md:px-5 max-md:grow max-md:text-[13px] bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
-                <RouterLink to="/track" class="btn h-11 px-3 md:px-5 max-md:grow max-md:text-[13px] text-white border border-white/35 hover:bg-white/10">{{ t('Track my complaint') }}</RouterLink>
-              </div>
-            </div>
+        <div class="rise flex-1 flex flex-col justify-center px-5 md:px-8 py-5 md:py-8 lg:ps-8 lg:pe-10 xl:ps-12 xl:pe-12 text-white">
+          <!-- Filipino runs about half as long again, so it is set a step smaller to keep the feedback strip in view -->
+          <h1 class="font-bold tracking-[-0.02em]"
+            :class="locale === 'fil' ? 'text-[18px] md:text-[24px] lg:text-[18px] xl:text-[21px] 2xl:text-[30px]' : 'text-[21px] md:text-[26px] lg:text-[22px] xl:text-[27px] 2xl:text-[34px]'">
+            <span v-for="(h, i) in headlines" :key="h.lang" :lang="h.lang" :dir="h.lang === 'ar' ? 'rtl' : 'ltr'"
+              class="block max-lg:text-center lg:text-start"
+              :class="[h.lang === 'ar' ? 'leading-[1.4] tracking-normal font-arabic' : 'leading-[1.3]', i ? 'mt-3 lg:mt-4 lg:pt-4 lg:border-t lg:border-white/20' : '']">
+              <span v-for="line in sentences(h.text)" :key="line" class="block text-balance">{{ line }}</span>
+            </span>
+          </h1>
+          <p class="hidden md:block mt-5 max-lg:mx-auto max-lg:text-center max-w-[36rem] text-[15px] leading-[24px] text-white/80 text-pretty">
+            <strong class="font-semibold text-white">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
+            {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
+          </p>
+          <div class="mt-5 lg:mt-6 flex flex-wrap max-lg:justify-center gap-2 md:gap-3">
+            <RouterLink to="/report" class="btn h-11 px-3 md:px-5 lg:px-3 2xl:px-5 max-md:grow max-md:text-[13px] lg:max-2xl:text-[13px] bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
+            <RouterLink to="/track" class="btn h-11 px-3 md:px-5 lg:px-3 2xl:px-5 max-md:grow max-md:text-[13px] lg:max-2xl:text-[13px] text-white border border-white/35 hover:bg-white/10">{{ t('Track my complaint') }}</RouterLink>
           </div>
         </div>
       </section>
 
       <!-- Positive feedback: a slim strip closing the first screen. On phones the whole strip is the link -->
       <section class="bg-accent-soft border-b border-line">
-        <div class="relative px-5 md:px-8 py-3 md:py-4 max-w-[1200px] mx-auto flex items-center justify-between gap-6">
+        <div class="relative px-5 md:px-8 xl:px-12 py-3 md:py-4 flex items-center justify-between gap-6">
           <div class="flex items-center gap-3">
             <Heart :size="20" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
             <div>
