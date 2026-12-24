@@ -17,7 +17,11 @@ const stage = ref<HTMLElement | null>(null)
 const track = ref<HTMLElement | null>(null)
 const p = usePinned(section, stage)
 const spare = ref(0)
-const measure = () => { if (track.value) spare.value = Math.max(0, track.value.scrollWidth - track.value.clientWidth) }
+const measure = () => {
+  const el = track.value
+  // Overflow leaves out the padding after the last card, so it is added back
+  if (el) spare.value = Math.max(0, el.scrollWidth - el.clientWidth + parseFloat(getComputedStyle(el).paddingInlineEnd))
+}
 onMounted(() => { measure(); addEventListener('resize', measure) })
 onUnmounted(() => removeEventListener('resize', measure))
 const x = computed(() => `translate3d(${(isRtl.value ? 1 : -1) * p.value * spare.value}px, 0, 0)`)
