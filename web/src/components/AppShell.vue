@@ -111,7 +111,7 @@ onUnmounted(stopWatch)
     <div v-if="open" class="fixed inset-0 z-20 bg-black/20 md:hidden" @click="open = false" />
 
     <div class="min-w-0 flex flex-col">
-      <header class="h-14 px-4 md:px-8 flex items-center justify-between md:justify-end border-b border-line bg-page sticky top-0 z-10">
+      <header class="h-14 px-4 md:px-8 flex items-center justify-between md:justify-end border-b border-line bg-page/75 backdrop-blur sticky top-0 z-10">
         <button class="btn-quiet h-8 px-2 md:hidden" :aria-label="t('Open menu')" @click="open = true"><Menu :size="18" :stroke-width="1.5" /></button>
         <div class="relative flex items-center gap-1">
           <LangSwitch />

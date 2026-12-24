@@ -58,7 +58,7 @@ onUnmounted(() => io?.disconnect())
   </section>
 
   <section class="px-5 md:px-8 py-14 md:py-24 max-w-[1140px] mx-auto">
-    <BlurReveal><h2 class="text-[30px] leading-[36px] md:text-[42px] md:leading-[48px] font-medium tracking-[-0.02em] max-w-[20ch]">{{ t('Speak up safely. Your identity is protected') }}</h2></BlurReveal>
+    <BlurReveal><h2 class="text-[30px] leading-[36px] md:text-[42px] md:leading-[48px] font-medium tracking-[-0.02em] max-w-[20ch]">{{ t('Your identity is protected') }}</h2></BlurReveal>
     <ul class="mt-10 grid md:grid-cols-6 gap-4 md:gap-7">
       <BlurReveal v-for="(p, i) in promises" :key="p.title" as="li" :delay="(i % 2) * 0.12" :class="[0, 3, 4].includes(i) ? 'md:col-span-4' : 'md:col-span-2'">
         <FloatingCard class="h-full">

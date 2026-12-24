@@ -721,7 +721,7 @@ export const FIL: Record<string, string> = {
   'Raise unpaid wages, unfair treatment, harassment or unsafe conditions with HR, or straight with senior leadership. Your name stays with the people handling it, never with your store or managers.': 'Iulat ang hindi nabayarang sahod, hindi patas na pagtrato, panliligalig o hindi ligtas na kalagayan sa HR, o direkta sa senior leadership. Nananatili ang pangalan mo sa mga humahawak nito, hindi kailanman sa store o mga manager mo.',
   'Raising a concern should never put your job at risk. This is how we keep what you share private.': 'Hindi dapat malagay sa panganib ang trabaho mo dahil nagsalita ka. Ganito namin pinananatiling pribado ang ibinabahagi mo.',
   'Share something positive': 'Magbahagi ng positibo',
-  'Speak up safely. Your identity is protected': 'Magsalita nang ligtas. Protektado ang pagkakakilanlan mo',
+  'Your identity is protected': 'Protektado ang pagkakakilanlan mo',
   'Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.': 'Sabihin sa amin kung ano ang maganda: isang matulunging manager, isang magaling na team, isang bagay na nagpasaya sa araw mo. Nakakarating din sa pamunuan ang magandang balita.',
   'Track my complaint': 'Subaybayan ang reklamo ko',
   'What do you like about ½M?': 'Ano ang gusto mo sa ½M?',

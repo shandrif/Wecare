@@ -10,7 +10,8 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './preview.css'
 import { createApp } from 'vue'
-import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import App from '../src/App.vue'
 import { i18nReady } from '../src/i18n'
 
 const meta = {
@@ -39,4 +40,4 @@ const router = createRouter({
     { path: '/:rest(.*)', redirect: '/' },
   ],
 })
-i18nReady.then(() => createApp(RouterView).use(router).mount('#app'))
+i18nReady.then(() => createApp(App).use(router).mount('#app'))
