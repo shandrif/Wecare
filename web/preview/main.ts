@@ -33,7 +33,7 @@ const router = createRouter({
   history: createMemoryHistory(),
   scrollBehavior: () => ({ top: 0 }),
   routes: [
-    { path: '/', component: () => import('../src/views/Home.vue') },
+    { path: '/', component: () => import('./samples/Samples.vue') },
     { path: '/report', component: () => import('../src/views/ReportAnonymous.vue') },
     { path: '/track', component: () => import('../src/views/Track.vue') },
     { path: '/feedback', component: () => import('../src/views/ShareFeedback.vue') },
