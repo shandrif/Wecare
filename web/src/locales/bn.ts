@@ -725,7 +725,7 @@ export const BN: Record<string, string> = {
   'Raise unpaid wages, unfair treatment, harassment or unsafe conditions with HR, or straight with senior leadership. Your name stays with the people handling it, never with your store or managers.': 'বেতন না পাওয়া, অন্যায় আচরণ, হয়রানি বা অনিরাপদ পরিবেশের কথা এইচআর-কে, বা সরাসরি ঊর্ধ্বতন নেতৃত্বকে জানান। আপনার নাম শুধু যারা অভিযোগটি দেখছেন তাদের কাছে থাকে, কখনো আপনার স্টোর বা ম্যানেজারদের কাছে নয়।',
   'Raising a concern should never put your job at risk. This is how we keep what you share private.': 'সমস্যার কথা জানানোর কারণে কখনো আপনার চাকরি ঝুঁকিতে পড়া উচিত নয়। আপনি যা জানান তা আমরা এভাবে গোপন রাখি।',
   'Share something positive': 'ভালো কিছু জানান',
-  'Speak up safely. Your identity is protected': 'নিরাপদে কথা বলুন। আপনার পরিচয় সুরক্ষিত',
+  'Your identity is protected': 'আপনার পরিচয় সুরক্ষিত',
   'Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.': 'কী ভালো চলছে আমাদের জানান: সাহায্যকারী ম্যানেজার, চমৎকার দল, এমন কিছু যা আপনার দিন ভালো করেছে। ভালো খবরও নেতৃত্বের কাছে পৌঁছায়।',
   'Track my complaint': 'আমার অভিযোগ ট্র্যাক করুন',
   'What do you like about ½M?': '½M-এর কী আপনার ভালো লাগে?',

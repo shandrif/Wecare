@@ -103,11 +103,11 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- The promise employees need before they speak up -->
+    <!-- The confidentiality promise -->
     <section>
       <div class="px-6 md:px-8 py-12 md:py-16 max-w-[1200px] mx-auto">
         <div class="flex items-center gap-2.5 text-accent-ink"><ShieldCheck :size="20" :stroke-width="1.5" /><span class="text-[14px] font-medium">{{ t('Your safety comes first') }}</span></div>
-        <h2 class="mt-3 text-[26px] leading-[32px] md:text-[32px] md:leading-[40px] font-medium tracking-[-0.01em] rtl:tracking-normal max-w-[24ch]">{{ t('Speak up safely. Your identity is protected') }}</h2>
+        <h2 class="mt-3 text-[26px] leading-[32px] md:text-[32px] md:leading-[40px] font-medium tracking-[-0.01em] rtl:tracking-normal max-w-[24ch]">{{ t('Your identity is protected') }}</h2>
         <p class="mt-3 text-[15px] leading-[24px] text-ink-2 max-w-[44rem]">{{ t('Raising a concern should never put your job at risk. This is how we keep what you share private.') }}</p>
         <ul class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-7">
           <li v-for="p in promises" :key="p.title" class="flex gap-3.5">

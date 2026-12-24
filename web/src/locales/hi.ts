@@ -725,7 +725,7 @@ export const HI: Record<string, string> = {
   'Raise unpaid wages, unfair treatment, harassment or unsafe conditions with HR, or straight with senior leadership. Your name stays with the people handling it, never with your store or managers.': 'बकाया वेतन, गलत बर्ताव, उत्पीड़न या असुरक्षित हालात के बारे में HR को बताएं, या सीधे सीनियर लीडरशिप को। आपका नाम सिर्फ़ इसे संभालने वाले लोगों के पास रहता है, कभी आपके स्टोर या मैनेजरों के पास नहीं।',
   'Raising a concern should never put your job at risk. This is how we keep what you share private.': 'आवाज़ उठाने से आपकी नौकरी को कभी खतरा नहीं होना चाहिए। आप जो बताते हैं, उसे हम ऐसे निजी रखते हैं।',
   'Share something positive': 'कुछ अच्छा शेयर करें',
-  'Speak up safely. Your identity is protected': 'बेझिझक आवाज़ उठाएं। आपकी पहचान सुरक्षित है',
+  'Your identity is protected': 'आपकी पहचान सुरक्षित है',
   'Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.': 'बताएं कि क्या अच्छा चल रहा है: मदद करने वाला मैनेजर, बढ़िया टीम, कुछ ऐसा जिससे आपका दिन अच्छा हो गया। अच्छी खबरें भी लीडरशिप तक पहुंचती हैं।',
   'Track my complaint': 'मेरी शिकायत ट्रैक करें',
   'What do you like about ½M?': 'आपको ½M में क्या अच्छा लगता है?',

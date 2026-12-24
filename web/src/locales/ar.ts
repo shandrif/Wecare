@@ -768,7 +768,7 @@ export const AR: Record<string, string> = {
   'Raise unpaid wages, unfair treatment, harassment or unsafe conditions with HR, or straight with senior leadership. Your name stays with the people handling it, never with your store or managers.': 'ارفع شكواك بشأن الأجور غير المدفوعة أو المعاملة غير العادلة أو التحرش أو ظروف العمل غير الآمنة إلى الموارد البشرية، أو مباشرة إلى القيادة العليا. يبقى اسمك لدى من يتولون الشكوى فقط، ولا يصل أبداً إلى فرعك أو مديريك.',
   'Raising a concern should never put your job at risk. This is how we keep what you share private.': 'رفع الشكوى يجب ألا يعرّض وظيفتك للخطر أبداً. هكذا نحافظ على سرية ما تشاركه.',
   'Share something positive': 'شارك شيئاً إيجابياً',
-  'Speak up safely. Your identity is protected': 'تحدّث بأمان. هويتك محمية',
+  'Your identity is protected': 'هويتك محمية',
   'Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.': 'أخبرنا بما يسير على ما يرام: مدير متعاون، فريق رائع، أو شيء أسعدك. الأخبار الجيدة تصل إلى القيادة أيضاً.',
   'Track my complaint': 'تتبّع شكواي',
   'What do you like about ½M?': 'ما الذي يعجبك في ½M؟',
