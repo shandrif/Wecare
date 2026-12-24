@@ -10,6 +10,7 @@ import Assurance from './Assurance.vue'
 import FeedbackStrip from './FeedbackStrip.vue'
 import FollowUp from './FollowUp.vue'
 import Headline from './Headline.vue'
+import BorderBeam from '../components/inspira/BorderBeam.vue'
 import HeroVideo from './HeroVideo.vue'
 import { promises } from './content'
 import { useProgress } from './motion'
@@ -27,8 +28,9 @@ const drift = useProgress(frame, 0.2, -0.8)
           <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-ink-2" />
           <Actions class="mt-5 lg:mt-6" />
         </div>
-        <div ref="frame" class="aspect-[2/1] md:aspect-video max-h-[62svh] max-lg:max-h-[40svh] w-full overflow-hidden rounded-[18px] md:rounded-[26px] shadow-[0_30px_60px_-24px_rgb(29_27_23/0.45)]">
+        <div ref="frame" class="relative aspect-[2/1] md:aspect-video max-h-[62svh] max-lg:max-h-[40svh] w-full overflow-hidden rounded-[18px] md:rounded-[26px] shadow-[0_30px_60px_-24px_rgb(29_27_23/0.45)]">
           <HeroVideo :style="{ transform: `scale(${1 + drift * 0.12})` }" />
+          <BorderBeam :size="260" :duration="10" :border-width="3" color-from="#d4b38b" color-to="#3fa58c" />
         </div>
       </div>
     </AuroraBackground>

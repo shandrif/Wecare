@@ -3,7 +3,8 @@ import { RouterLink } from 'vue-router'
 import { ArrowRight, Heart, MessageSquarePlus, Search } from 'lucide-vue-next'
 import BlurReveal from '../components/inspira/BlurReveal.vue'
 import Marquee from '../components/inspira/Marquee.vue'
-import TiltCard from '../components/inspira/TiltCard.vue'
+import CardContainer from '../components/inspira/card-3d/CardContainer.vue'
+import CardItem from '../components/inspira/card-3d/CardItem.vue'
 import { t } from '../i18n'
 import Assurance from './Assurance.vue'
 import FollowUp from './FollowUp.vue'
@@ -12,9 +13,9 @@ import HeroVideo from './HeroVideo.vue'
 import { promises } from './content'
 
 const tiles = [
-  { to: '/report', icon: MessageSquarePlus, title: 'Report without an account', tone: 'bg-accent text-white', light: 'rgb(255 255 255 / 0.22)' },
-  { to: '/track', icon: Search, title: 'Track my complaint', tone: 'bg-tan text-ink', light: 'rgb(255 255 255 / 0.4)' },
-  { to: '/feedback', icon: Heart, title: 'Have some positive feedback?', tone: 'bg-accent-soft text-accent-ink', light: 'rgb(255 255 255 / 0.7)' },
+  { to: '/report', icon: MessageSquarePlus, title: 'Report without an account', tone: 'bg-accent text-white' },
+  { to: '/track', icon: Search, title: 'Track my complaint', tone: 'bg-tan text-ink' },
+  { to: '/feedback', icon: Heart, title: 'Have some positive feedback?', tone: 'bg-accent-soft text-accent-ink' },
 ]
 const tones = ['bg-[#1d1b17] text-white', 'bg-accent text-white', 'bg-tan text-ink', 'bg-[#184c40] text-white', 'bg-card text-ink', 'bg-accent-soft text-ink']
 </script>
@@ -27,13 +28,13 @@ const tones = ['bg-[#1d1b17] text-white', 'bg-accent text-white', 'bg-tan text-i
       <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-white/75" />
     </div>
     <RouterLink v-for="(x, i) in tiles" :key="x.to" :to="x.to" class="tile group col-span-1 lg:col-span-4 rounded-[20px]" :style="{ '--i': i + 2 }">
-      <TiltCard :max="8" :light="x.light" class="h-full rounded-[20px]" :class="x.tone">
-        <div class="h-full p-3.5 md:px-6 md:py-5 flex max-md:flex-col md:items-center gap-3 md:gap-4">
-          <component :is="x.icon" :size="24" :stroke-width="1.5" class="shrink-0 transition-transform duration-300 group-hover:scale-110" />
-          <span class="text-[14px] leading-[19px] md:text-[17px] md:leading-[24px] font-medium">{{ t(x.title) }}</span>
+      <CardContainer container-class="h-full" :class="`h-full rounded-[20px] ${x.tone}`">
+        <div class="[transform-style:preserve-3d] h-full p-3.5 md:px-6 md:py-5 flex max-md:flex-col md:items-center gap-3 md:gap-4">
+          <CardItem :translate-z="22" class="shrink-0"><component :is="x.icon" :size="24" :stroke-width="1.5" /></CardItem>
+          <CardItem as="span" :translate-z="14" class="text-[14px] leading-[19px] md:text-[17px] md:leading-[24px] font-medium">{{ t(x.title) }}</CardItem>
           <ArrowRight :size="20" :stroke-width="1.75" class="max-md:hidden ms-auto shrink-0 transition-transform duration-300 group-hover:translate-x-1.5 rtl:rotate-180 rtl:group-hover:-translate-x-1.5" />
         </div>
-      </TiltCard>
+      </CardContainer>
     </RouterLink>
   </section>
 

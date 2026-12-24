@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // Four small screens of the real app, drawn, not live
 import { ArrowRight, FileText, HeartHandshake, LockKeyhole, Paperclip, Send } from 'lucide-vue-next'
+import IPhoneMockup from '../components/inspira/IPhoneMockup.vue'
 import { t } from '../i18n'
 
 defineProps<{ step: number }>()
 </script>
 
 <template>
-  <div class="relative w-[270px] h-[500px] rounded-[44px] bg-[#1d1b17] p-[10px] shadow-[0_40px_70px_-30px_rgb(29_27_23/0.6)]" aria-hidden="true">
-    <div class="relative size-full rounded-[34px] bg-page overflow-hidden text-ink">
-      <div class="absolute top-2 inset-x-0 mx-auto h-5 w-20 rounded-full bg-[#1d1b17] z-10" />
+  <div class="relative w-[270px] h-[550px] rounded-[46px] shadow-[0_40px_70px_-30px_rgb(29_27_23/0.6)]" aria-hidden="true">
+    <IPhoneMockup class="absolute inset-0 size-full" style="--screen: var(--color-page)" />
+    <div class="absolute inset-x-[4.95%] inset-y-[2.2%] rounded-[34px] overflow-hidden text-ink">
       <Transition name="screen" mode="out-in">
         <div :key="step" class="size-full px-4 pt-12 pb-5 flex flex-col gap-3">
           <template v-if="step === 0">

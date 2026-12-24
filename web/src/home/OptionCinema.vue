@@ -9,6 +9,7 @@ import Actions from './Actions.vue'
 import Assurance from './Assurance.vue'
 import FollowUp from './FollowUp.vue'
 import Headline from './Headline.vue'
+import BorderBeam from '../components/inspira/BorderBeam.vue'
 import HeroVideo from './HeroVideo.vue'
 import { promises } from './content'
 </script>
@@ -26,7 +27,7 @@ import { promises } from './content'
       </div>
     </div>
     <ContainerScroll class="mt-6 md:mt-10 px-3 md:px-8 max-w-[1240px] mx-auto">
-      <div class="aspect-video overflow-hidden rounded-[14px] md:rounded-[26px] ring-1 ring-white/20 ring-offset-4 md:ring-offset-8 ring-offset-[#2b2822]"><HeroVideo /></div>
+      <div class="relative aspect-video overflow-hidden rounded-[14px] md:rounded-[26px] ring-1 ring-white/20 ring-offset-4 md:ring-offset-8 ring-offset-[#2b2822]"><HeroVideo /><BorderBeam :size="260" :duration="10" :border-width="3" color-from="#d4b38b" color-to="#3fa58c" /></div>
     </ContainerScroll>
     <div class="px-5 md:px-8 pt-16 md:pt-28 max-w-[1000px] mx-auto">
       <Assurance class="text-[16px] leading-[26px] text-white/75 max-w-[40rem]" />
