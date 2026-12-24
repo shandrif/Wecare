@@ -104,7 +104,7 @@ onUnmounted(() => {
     </section>
 
     <!-- The promise employees need before they speak up -->
-    <section class="bg-page">
+    <section>
       <div class="px-6 md:px-8 py-12 md:py-16 max-w-[1200px] mx-auto">
         <div class="flex items-center gap-2.5 text-accent-ink"><ShieldCheck :size="20" :stroke-width="1.5" /><span class="text-[14px] font-medium">{{ t('Your safety comes first') }}</span></div>
         <h2 class="mt-3 text-[26px] leading-[32px] md:text-[32px] md:leading-[40px] font-medium tracking-[-0.01em] rtl:tracking-normal max-w-[24ch]">{{ t('Speak up safely. Your identity is protected') }}</h2>
@@ -121,7 +121,7 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section class="border-t border-line bg-card">
+    <section class="border-t border-line">
       <div class="px-6 md:px-8 py-12 md:py-16 max-w-[1200px] mx-auto grid md:grid-cols-[1fr_minmax(0,440px)] gap-12 md:gap-16 items-center">
         <div class="flex flex-col gap-8">
           <div>

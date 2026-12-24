@@ -5,7 +5,6 @@ import { t } from '../i18n'
 import PublicFrame from '../components/PublicFrame.vue'
 import LoginForm from '../components/LoginForm.vue'
 import CardSpotlight from '../components/inspira/CardSpotlight.vue'
-import AuroraBackground from '../components/inspira/AuroraBackground.vue'
 
 const promises = [
   { icon: UserRoundX, text: 'Store, area and regional managers never see who reported' },
@@ -16,7 +15,7 @@ const promises = [
 
 <template>
   <PublicFrame>
-    <AuroraBackground class="min-h-[calc(100dvh-64px-69px)]">
+    <div class="min-h-[calc(100dvh-64px-69px)]">
       <div class="px-4 py-12 md:py-20 grid md:grid-cols-[minmax(0,1fr)_420px] gap-10 md:gap-16 max-w-[1040px] mx-auto items-center">
         <div class="rise">
           <p class="text-[13px] text-accent-ink font-medium">{{ t('VoiceUp for teams') }}</p>
@@ -32,6 +31,6 @@ const promises = [
           <p class="mt-6 pt-5 border-t border-line text-[13px] text-ink-3">{{ t('Raising a concern? You do not need an account.') }} <RouterLink to="/report" class="text-accent-ink hover:underline">{{ t('Report without an account') }}</RouterLink></p>
         </CardSpotlight>
       </div>
-    </AuroraBackground>
+    </div>
   </PublicFrame>
 </template>

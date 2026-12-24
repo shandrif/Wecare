@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Inspira UI: Aurora Background (https://inspira-ui.com, MIT). Slow-moving bands of light behind content.
 // Recoloured to HM teal, mint and tan.
-withDefaults(defineProps<{ class?: string; radialGradient?: boolean }>(), { radialGradient: true })
+// fixed: pinned to the viewport behind the whole page (used once in App.vue)
+withDefaults(defineProps<{ class?: string; radialGradient?: boolean; fixed?: boolean }>(), { radialGradient: true, fixed: false })
 </script>
 
 <template>
-  <div class="relative overflow-hidden" :class="$props.class">
-    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+  <div class="relative" :class="$props.class">
+    <div class="pointer-events-none inset-0 overflow-hidden" :class="fixed ? 'fixed' : 'absolute'" aria-hidden="true">
       <div class="aurora" :class="{ radial: radialGradient }" />
     </div>
     <div class="relative"><slot /></div>
