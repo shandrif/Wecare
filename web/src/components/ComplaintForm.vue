@@ -22,8 +22,8 @@ const step = ref<'route' | 'form'>('route')
 const route = ref<'hr' | 'leader'>('hr')
 const toLeaders = computed(() => route.value === 'leader')
 const options = [
-  { v: 'hr', icon: FileText, title: 'File a complaint', body: 'The usual route. HR reviews it and involves Investigation or Compliance if needed.' },
-  { v: 'leader', icon: LockKeyhole, title: 'Classified message to senior leadership', body: 'Skip HR. Only the leaders you tick see it, unless one of them decides to involve a team.' },
+  { v: 'hr', icon: FileText, title: 'File a complaint' },
+  { v: 'leader', icon: LockKeyhole, title: 'Classified message to senior leadership' },
 ] as const
 const leaderList = ref<HTMLElement | null>(null)
 const heading = ref<HTMLElement | null>(null)
@@ -94,14 +94,11 @@ function submit() {
     </div>
     <div class="grid sm:grid-cols-2 gap-3">
       <button v-for="o in options" :key="o.v" type="button" :aria-expanded="o.v === 'leader' ? toLeaders : undefined"
-        class="rounded-[12px] border px-4 py-4 text-start cursor-pointer transition-colors flex items-start gap-3"
+        class="rounded-[12px] border px-4 py-4 text-start cursor-pointer transition-colors flex items-center gap-3"
         :class="o.v === 'leader' && toLeaders ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'" @click="choose(o.v)">
-        <component :is="o.icon" :size="20" :stroke-width="1.5" class="mt-0.5 shrink-0 text-accent-ink" />
-        <span class="flex-1">
-          <span class="block text-[15px] leading-[22px] font-medium">{{ t(o.title) }}</span>
-          <span class="block mt-0.5 text-[13px] leading-[19px] text-ink-2">{{ t(o.body) }}</span>
-        </span>
-        <component :is="o.v === 'hr' ? ArrowRight : ChevronDown" :size="16" :stroke-width="1.5" class="mt-1 shrink-0 text-ink-3"
+        <component :is="o.icon" :size="20" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
+        <span class="flex-1 text-[15px] leading-[22px] font-medium">{{ t(o.title) }}</span>
+        <component :is="o.v === 'hr' ? ArrowRight : ChevronDown" :size="16" :stroke-width="1.5" class="shrink-0 text-ink-3"
           :class="o.v === 'hr' ? 'rtl:rotate-180' : toLeaders ? 'rotate-180' : ''" />
       </button>
     </div>
