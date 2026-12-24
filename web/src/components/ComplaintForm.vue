@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import { ArrowRight, Check, Lock, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { ArrowRight, Check, ChevronDown, FileText, Lock, LockKeyhole, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
 import { pick, t } from '../i18n'
 import StorePicker from './StorePicker.vue'
@@ -20,14 +20,34 @@ const meta = ref<{ categories: { slug: string; name: string; name_ar: string | n
 // Step 1: who receives it. HR (the usual route), or one, several or all senior leaders directly.
 const step = ref<'route' | 'form'>('route')
 const route = ref<'hr' | 'leader'>('hr')
+const toLeaders = computed(() => route.value === 'leader')
+const options = [
+  { v: 'hr', icon: FileText, title: 'File a complaint', body: 'The usual route. HR reviews it and involves Investigation or Compliance if needed.' },
+  { v: 'leader', icon: LockKeyhole, title: 'Classified message to senior leadership', body: 'Skip HR. Only the leaders you tick see it, unless one of them decides to involve a team.' },
+] as const
+const leaderList = ref<HTMLElement | null>(null)
+const heading = ref<HTMLElement | null>(null)
+/** HR opens the form at once; leadership first asks which leaders */
+async function choose(v: 'hr' | 'leader') {
+  route.value = v
+  if (v === 'hr') return next()
+  await nextTick()
+  leaderList.value?.scrollIntoView({ block: 'nearest' })
+}
 const chosen = ref<number[]>([])
 const allChosen = computed(() => meta.value.leaders.length > 0 && chosen.value.length === meta.value.leaders.length)
 function toggleAll() { chosen.value = allChosen.value ? [] : meta.value.leaders.map((l) => l.id) }
-const canContinue = computed(() => route.value === 'hr' || chosen.value.length > 0)
+const canContinue = computed(() => !toLeaders.value || chosen.value.length > 0)
 const leaderLabel = (l: { name: string; title: string | null }) => (l.title && l.title !== l.name ? `${t(l.title)} · ${l.name}` : l.title ? t(l.title) : l.name)
 const sendingTo = computed(() => route.value === 'hr' ? t('HR team')
   : meta.value.leaders.filter((l) => chosen.value.includes(l.id)).map((l) => (l.title ? t(l.title) : l.name)).join(', '))
-function next() { if (canContinue.value) { step.value = 'form'; window.scrollTo({ top: 0 }) } }
+async function next() {
+  if (!canContinue.value) return
+  step.value = 'form'
+  await nextTick()
+  heading.value?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0 })
+}
 const form = reactive({
   reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as number | '',
   title: '', description: '', category: '', phone: '',
@@ -60,7 +80,7 @@ function submit() {
     reporter_name: form.reporter_name.trim(), employee_no: form.employee_no.trim(), phone: form.phone.trim(), store_id: Number(form.store_id),
     title: form.title, description: form.description, category: form.category,
     people: people.value.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim() })),
-    leaders: route.value === 'leader' ? [...chosen.value] : [],
+    leaders: toLeaders.value ? [...chosen.value] : [],
   }, files.value)
 }
 </script>
@@ -72,20 +92,21 @@ function submit() {
       <h2 class="text-[18px] leading-[26px] font-medium">{{ t('Who should receive your complaint?') }}</h2>
       <p class="mt-1 text-[14px] text-ink-2">{{ t('Choose HR, or send it straight to senior leadership.') }}</p>
     </div>
-    <div class="grid sm:grid-cols-2 gap-3" role="radiogroup" :aria-label="t('Who should receive your complaint?')">
-      <label v-for="o in [{ v: 'hr', title: 'HR team', body: 'The usual route. HR reviews it and involves Investigation or Compliance if needed.' },
-        { v: 'leader', title: 'Senior leadership', body: 'Skip HR. Only the leaders you tick see it, unless one of them decides to involve a team.' }]" :key="o.v"
-        class="rounded-[12px] border px-4 py-4 cursor-pointer transition-colors flex gap-3"
-        :class="route === o.v ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'">
-        <input v-model="route" type="radio" name="route" :value="o.v" class="mt-1 accent-[#267c68] size-4 shrink-0" />
-        <div>
-          <div class="text-[15px] font-medium" :class="route === o.v ? 'text-accent-ink' : ''">{{ t(o.title) }}</div>
-          <div class="mt-0.5 text-[13px] leading-[19px] text-ink-2">{{ t(o.body) }}</div>
-        </div>
-      </label>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <button v-for="o in options" :key="o.v" type="button" :aria-expanded="o.v === 'leader' ? toLeaders : undefined"
+        class="rounded-[12px] border px-4 py-4 text-start cursor-pointer transition-colors flex items-start gap-3"
+        :class="o.v === 'leader' && toLeaders ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'" @click="choose(o.v)">
+        <component :is="o.icon" :size="20" :stroke-width="1.5" class="mt-0.5 shrink-0 text-accent-ink" />
+        <span class="flex-1">
+          <span class="block text-[15px] leading-[22px] font-medium">{{ t(o.title) }}</span>
+          <span class="block mt-0.5 text-[13px] leading-[19px] text-ink-2">{{ t(o.body) }}</span>
+        </span>
+        <component :is="o.v === 'hr' ? ArrowRight : ChevronDown" :size="16" :stroke-width="1.5" class="mt-1 shrink-0 text-ink-3"
+          :class="o.v === 'hr' ? 'rtl:rotate-180' : toLeaders ? 'rotate-180' : ''" />
+      </button>
     </div>
 
-    <fieldset v-if="route === 'leader'" class="rounded-[12px] border border-line-strong p-4 sm:p-5">
+    <fieldset v-if="toLeaders" ref="leaderList" class="rounded-[12px] border border-line-strong p-4 sm:p-5">
       <legend class="px-1 text-[14px] font-medium">{{ t('Send it to') }}</legend>
       <p class="text-[13px] text-ink-2">{{ t('Tick one, several or all leaders. Each one you tick can see your complaint.') }}</p>
       <div class="mt-3 flex flex-col gap-2">
@@ -102,12 +123,13 @@ function submit() {
       </div>
     </fieldset>
 
-    <button type="button" class="btn-primary h-11 self-start px-5" :disabled="!canContinue" @click="next">
+    <button v-if="toLeaders" type="button" class="btn-primary h-11 self-start px-5" :disabled="!canContinue" @click="next">
       {{ t('Continue') }}<ArrowRight :size="16" :stroke-width="1.5" class="rtl:rotate-180" />
     </button>
   </div>
 
   <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
+    <h2 ref="heading" tabindex="-1" class="text-[18px] leading-[26px] font-medium outline-none">{{ t(toLeaders ? 'Classified message to senior leadership' : 'File a complaint') }}</h2>
     <div v-if="meta.leaders.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-accent-soft px-4 py-3 text-[14px] text-accent-ink">
       <Check :size="16" :stroke-width="1.5" class="shrink-0" />
       <span>{{ t('Sending to') }}: <strong class="font-medium">{{ sendingTo }}</strong></span>
@@ -133,7 +155,7 @@ function submit() {
           <label class="label" for="phone">{{ t('Mobile number') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
           <input id="phone" v-model="form.phone" type="tel" class="input font-mono" dir="ltr" maxlength="20" autocomplete="tel" inputmode="tel"
             pattern="\+?[0-9 ()\-]{7,20}" placeholder="05X XXX XXXX" />
-          <p class="mt-1 text-[12px] text-ink-3">{{ t('So HR can call you about it') }}</p>
+          <p v-if="!toLeaders" class="mt-1 text-[12px] text-ink-3">{{ t('So HR can call you about it') }}</p>
         </div>
       </div>
       <p class="mt-3 text-[12px] leading-[18px] text-ink-3">{{ t('Your name, employee ID and mobile number are optional. Without them we can only reply inside the complaint, so check it with your complaint number and branch.') }}</p>
@@ -198,6 +220,6 @@ function submit() {
     </div>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <button class="btn-primary h-10 self-start px-5" :disabled="busy">{{ t(busy ? 'Sending' : 'Submit complaint') }}</button>
+    <button class="btn-primary h-10 self-start px-5" :disabled="busy">{{ busy ? t('Sending') : t(toLeaders ? 'Send message' : 'Submit complaint') }}</button>
   </form>
 </template>

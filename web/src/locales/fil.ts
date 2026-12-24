@@ -124,7 +124,6 @@ export const FIL: Record<string, string> = {
   'Your anonymous complaint was received': 'Natanggap na ang anonymous na reklamo mo',
   'It is not linked to your account, so it will not appear in My complaints. Keep this reference and PIN to follow it on the Track page.': 'Hindi ito naka-link sa account mo, kaya hindi ito lalabas sa Mga reklamo ko. Itago ang reference at PIN na ito para masubaybayan ito sa Track page.',
   'Not attached: {files}': 'Hindi na-attach: {files}',
-  'HR reviews every complaint. You can follow it and reply here.': 'Sinusuri ng HR ang bawat reklamo. Masusubaybayan mo ito at makakasagot ka dito.',
   'Filed {date}': 'Na-file noong {date}',
   'Anonymous': 'Anonymous',
   'Messages': 'Mga mensahe',
@@ -809,4 +808,8 @@ export const FIL: Record<string, string> = {
   'Your identity is kept confidential. Raise any concern without fear.': 'Kumpidensyal ang iyong pagkakakilanlan. Iparating ang anumang alalahanin nang walang takot.',
   'Your identity is never shared with your store, your managers or your coworkers.': 'Hindi kailanman ibinabahagi ang iyong pagkakakilanlan sa iyong branch, mga manager o mga katrabaho.',
   'Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.': 'Opsyonal ang pagbibigay ng iyong pangalan. Kung pipiliin mo, ang team lang na humahawak ng iyong reklamo ang makakakita nito.',
+  'File a complaint': 'Maghain ng reklamo',
+  'Classified message to senior leadership': 'Kumpidensyal na mensahe sa senior leadership',
+  'Your message was received': 'Natanggap na ang mensahe mo',
+  'You can follow it and reply here.': 'Masusubaybayan mo ito at makakasagot ka dito.',
 }

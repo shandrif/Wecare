@@ -141,7 +141,6 @@ export const AR: Record<string, string> = {
   'Your anonymous complaint was received': 'تم استلام شكواك السرية',
   'It is not linked to your account, so it will not appear in My complaints. Keep this reference and PIN to follow it on the Track page.': 'الشكوى غير مرتبطة بحسابك، لذلك لن تظهر في صفحة شكاواي. احتفظ بالرقم المرجعي والرمز السري لمتابعتها من صفحة المتابعة.',
   'Not attached: {files}': 'لم يُرفق: {files}',
-  'HR reviews every complaint. You can follow it and reply here.': 'تراجع الموارد البشرية كل شكوى. يمكنك متابعتها والرد هنا.',
 
   // ---------- reporter case view ----------
   'Filed {date}': 'قُدّمت في {date}',
@@ -852,4 +851,8 @@ export const AR: Record<string, string> = {
   'Your identity is kept confidential. Raise any concern without fear.': 'هويتك محفوظة بسرية تامة. قدّم أي ملاحظة أو شكوى دون خوف.',
   'Your identity is never shared with your store, your managers or your coworkers.': 'لا تتم مشاركة هويتك أبدًا مع فرعك أو مديريك أو زملائك.',
   'Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.': 'ذكر اسمك اختياري. وإن اخترت ذكره، فلا يطّلع عليه إلا الفريق المسؤول عن شكواك.',
+  'File a complaint': 'تقديم شكوى',
+  'Classified message to senior leadership': 'رسالة سرية إلى القيادة العليا',
+  'Your message was received': 'تم استلام رسالتك',
+  'You can follow it and reply here.': 'يمكنك متابعتها والرد هنا.',
 }

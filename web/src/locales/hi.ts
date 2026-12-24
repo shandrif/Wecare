@@ -124,7 +124,6 @@ export const HI: Record<string, string> = {
   'Your anonymous complaint was received': 'आपकी गुमनाम शिकायत मिल गई',
   'It is not linked to your account, so it will not appear in My complaints. Keep this reference and PIN to follow it on the Track page.': 'यह आपके अकाउंट से जुड़ी नहीं है, इसलिए मेरी शिकायतें में नहीं दिखेगी। इसे Track पेज पर देखने के लिए यह रेफ़रेंस और PIN संभाल कर रखें।',
   'Not attached: {files}': 'नहीं जुड़ीं: {files}',
-  'HR reviews every complaint. You can follow it and reply here.': 'HR हर शिकायत देखता है। आप इसे यहां देख सकते हैं और जवाब दे सकते हैं।',
   'Filed {date}': '{date} को दर्ज',
   'Anonymous': 'गुमनाम',
   'Messages': 'संदेश',
@@ -809,4 +808,8 @@ export const HI: Record<string, string> = {
   'Your identity is kept confidential. Raise any concern without fear.': 'आपकी पहचान गोपनीय रखी जाती है। कोई भी शिकायत बिना डर के दर्ज करें।',
   'Your identity is never shared with your store, your managers or your coworkers.': 'आपकी पहचान कभी भी आपकी ब्रांच, आपके मैनेजरों या आपके साथियों के साथ साझा नहीं की जाती।',
   'Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.': 'अपना नाम देना वैकल्पिक है। अगर आप देते हैं, तो उसे केवल आपकी शिकायत संभालने वाली टीम देखती है।',
+  'File a complaint': 'शिकायत दर्ज करें',
+  'Classified message to senior leadership': 'वरिष्ठ नेतृत्व को गोपनीय संदेश',
+  'Your message was received': 'आपका संदेश मिल गया',
+  'You can follow it and reply here.': 'आप इसे यहां देख सकते हैं और जवाब दे सकते हैं।',
 }

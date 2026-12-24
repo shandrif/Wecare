@@ -28,7 +28,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
 <template>
   <div class="max-w-[720px]">
     <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('New complaint') }}</h1>
-    <p class="mt-1 text-ink-2">{{ t('HR reviews every complaint. You can follow it and reply here.') }}</p>
+    <p class="mt-1 text-ink-2">{{ t('You can follow it and reply here.') }}</p>
     <div class="mt-8"><ComplaintForm :busy="busy" :error="error" @submit="submit" /></div>
   </div>
 </template>

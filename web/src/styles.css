@@ -4,6 +4,8 @@
   /* HM brand type: Frutiger LT Arabic where it is installed, IBM Plex otherwise */
   --font-sans: "Frutiger LT Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* Arabic shown inside a page in another language */
+  --font-arabic: "Frutiger LT Arabic", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 
   /* HM brand: beige page, near-black text, warm neutrals between them */
   --color-page: #f5ede3;

@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import { t } from '../i18n'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { locale, t } from '../i18n'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { EyeOff, FileSearch, Heart, History, Lock, MessagesSquare, ShieldCheck, UserRoundCheck, UsersRound } from 'lucide-vue-next'
+import { ArrowRight, EyeOff, FileSearch, Heart, History, Lock, MessagesSquare, ShieldCheck, UserRoundCheck, UsersRound } from 'lucide-vue-next'
 import PublicFrame from '../components/PublicFrame.vue'
 import ReceiptSlip from '../components/ReceiptSlip.vue'
+
+// The headline always shows in two languages: the visitor's own and Arabic (English when the site is in Arabic).
+// The Arabic is written here because its dictionary only loads when Arabic is chosen.
+const HEADLINE = 'Your identity is kept confidential. Raise any concern without fear.'
+const HEADLINE_AR = 'هويتك محفوظة بسرية تامة. قدّم أي ملاحظة أو شكوى دون خوف.'
+const headlines = computed(() => locale.value === 'ar'
+  ? [{ lang: 'ar', text: HEADLINE_AR }, { lang: 'en', text: HEADLINE }]
+  : [{ lang: locale.value, text: t('Your identity is kept confidential. Raise any concern without fear.') }, { lang: 'ar', text: HEADLINE_AR }])
 
 const promises = [
   { icon: EyeOff, title: 'Your store and managers never know', body: 'Your store, area manager and regional manager never see who filed or what you wrote.' },
@@ -47,61 +55,74 @@ onUnmounted(() => {
 
 <template>
   <PublicFrame>
-    <!-- Desktop: the video fills the hero and the text sits along the bottom, leaving the middle for the film's own title.
-         Phone: the whole frame shows on top and the text follows on the same green. -->
-    <section class="relative isolate overflow-hidden bg-[#1d1b17] md:min-h-[max(640px,calc(100svh-4rem))] md:flex md:flex-col md:justify-end">
-      <video
-        ref="video"
-        class="w-full aspect-video object-cover md:absolute md:inset-0 md:-z-20 md:h-full md:aspect-auto"
-        src="/media/hero-8cae377a.mp4"
-        poster="/media/hero-poster-8cae377a.jpg"
-        muted
-        autoplay
-        loop
-        playsinline
-        disablepictureinpicture
-        disableremoteplayback
-        preload="auto"
-        aria-hidden="true"
-        tabindex="-1"
-      />
-      <!-- Tint: darkest at the bottom where the text sits, fading to clear at the top -->
-      <div class="hidden md:block absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(29_27_23/0.95)_0%,rgb(29_27_23/0.72)_30%,rgb(29_27_23/0.3)_62%,rgb(29_27_23/0)_100%)]" />
-      <!-- Phone: the bottom of the video fades into the dark panel below it -->
-      <div class="md:hidden pointer-events-none absolute inset-x-0 top-0 aspect-video bg-[linear-gradient(to_top,#1d1b17_0%,rgb(29_27_23/0.55)_35%,rgb(29_27_23/0)_75%)]" />
+    <!-- The hero and the positive feedback strip share the first screen, so both show without scrolling.
+         Desktop: the video fills the hero and the text sits along the bottom, leaving the middle for the film's own title.
+         Phone: the video shows on top and the text follows on the same dark panel. -->
+    <div class="md:flex md:flex-col md:min-h-[max(520px,calc(100svh-7rem))] lg:min-h-[max(520px,calc(100svh-4rem))]">
+      <section class="relative isolate overflow-hidden bg-[#1d1b17] md:flex-1 md:flex md:flex-col md:justify-end">
+        <video
+          ref="video"
+          class="w-full aspect-[2/1] object-cover md:absolute md:inset-0 md:-z-20 md:h-full md:aspect-auto"
+          src="/media/hero-8cae377a.mp4"
+          poster="/media/hero-poster-8cae377a.jpg"
+          muted
+          autoplay
+          loop
+          playsinline
+          disablepictureinpicture
+          disableremoteplayback
+          preload="auto"
+          aria-hidden="true"
+          tabindex="-1"
+        />
+        <!-- Tint: darkest at the bottom where the text sits, fading to clear at the top -->
+        <div class="hidden md:block absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(29_27_23/0.95)_0%,rgb(29_27_23/0.72)_30%,rgb(29_27_23/0.3)_62%,rgb(29_27_23/0)_100%)]" />
+        <!-- Phone: the bottom of the video fades into the dark panel below it -->
+        <div class="md:hidden pointer-events-none absolute inset-x-0 top-0 aspect-[2/1] bg-[linear-gradient(to_top,#1d1b17_0%,rgb(29_27_23/0.55)_35%,rgb(29_27_23/0)_75%)]" />
 
-      <div class="w-full px-6 md:px-8 pt-8 pb-12 md:pt-0 md:pb-16 max-w-[1200px] mx-auto">
-        <div class="rise text-white grid md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-x-16 md:items-end">
-          <h1 class="text-[32px] leading-[38px] md:text-[50px] md:leading-[56px] font-bold tracking-[-0.02em] rtl:tracking-normal max-w-[18ch]">
-            {{ t('Your identity is kept confidential. Raise any concern without fear.') }}
-          </h1>
-          <div>
-          <p class="mt-4 md:mt-0 text-[17px] leading-[27px] text-white">
-            <strong class="font-semibold">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
-            {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
-          </p>
-          <div class="mt-6 flex flex-wrap gap-3">
-            <RouterLink to="/report" class="btn h-11 px-5 bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
-            <RouterLink to="/track" class="btn h-11 px-5 text-white border border-white/35 hover:bg-white/10">{{ t('Track my complaint') }}</RouterLink>
-          </div>
+        <div class="w-full px-5 md:px-8 pt-3 pb-5 md:pt-24 md:pb-10 max-w-[1200px] mx-auto">
+          <div class="rise text-white grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-12 lg:gap-x-16 md:items-end">
+            <h1 class="flex flex-col gap-2 md:gap-4 text-[21px] md:text-[28px] lg:text-[34px] font-bold tracking-[-0.02em]">
+              <span v-for="h in headlines" :key="h.lang" :lang="h.lang" :dir="h.lang === 'ar' ? 'rtl' : 'ltr'"
+                class="block text-start text-balance" :class="h.lang === 'ar' ? 'leading-[1.4] tracking-normal font-arabic' : 'leading-[1.25]'">{{ h.text }}</span>
+            </h1>
+            <div>
+              <p class="hidden md:block text-[15px] leading-[24px] lg:text-[16px] lg:leading-[26px]">
+                <strong class="font-semibold">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
+                {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
+              </p>
+              <div class="mt-4 md:mt-6 flex flex-wrap gap-2 md:gap-3">
+                <RouterLink to="/report" class="btn h-11 px-3 md:px-5 max-md:grow max-md:text-[13px] bg-page text-ink hover:bg-card">{{ t('Report without an account') }}</RouterLink>
+                <RouterLink to="/track" class="btn h-11 px-3 md:px-5 max-md:grow max-md:text-[13px] text-white border border-white/35 hover:bg-white/10">{{ t('Track my complaint') }}</RouterLink>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Positive feedback, right under the video so everyone sees it -->
-    <section class="bg-accent-soft border-b border-line">
-      <div class="px-6 md:px-8 py-8 md:py-10 max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-6">
-        <div class="flex gap-3.5 max-w-[40rem]">
-          <Heart :size="20" :stroke-width="1.5" class="shrink-0 mt-1 text-accent-ink" />
-          <div>
-            <h2 class="text-[20px] leading-[28px] font-medium">{{ t('Have some positive feedback?') }}</h2>
-            <p class="mt-1.5 text-[14px] leading-[22px] text-ink-2">{{ t('Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.') }}</p>
+      <!-- Positive feedback: a slim strip closing the first screen. On phones the whole strip is the link -->
+      <section class="bg-accent-soft border-b border-line">
+        <div class="relative px-5 md:px-8 py-3 md:py-4 max-w-[1200px] mx-auto flex items-center justify-between gap-6">
+          <div class="flex items-center gap-3">
+            <Heart :size="20" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
+            <div>
+              <h2 class="text-[16px] leading-[24px] md:text-[18px] md:leading-[26px] font-medium">{{ t('Have some positive feedback?') }}</h2>
+              <p class="hidden md:block text-[14px] leading-[22px] text-ink-2">{{ t('Tell us what works well: a helpful manager, a great team, something that made your day. Good news reaches leadership too.') }}</p>
+            </div>
           </div>
+          <RouterLink to="/feedback" class="shrink-0 max-md:after:absolute max-md:after:inset-0 md:inline-flex md:items-center md:gap-2 md:h-10 md:px-4 md:rounded-[8px] md:bg-card md:border md:border-line-strong md:hover:bg-raised text-[14px] font-medium" :aria-label="t('Share something positive')">
+            <ArrowRight :size="20" :stroke-width="1.75" class="md:hidden text-accent-ink rtl:rotate-180" />
+            <Heart :size="16" :stroke-width="1.5" class="hidden md:block" /><span class="hidden md:inline">{{ t('Share something positive') }}</span>
+          </RouterLink>
         </div>
-        <RouterLink to="/feedback" class="btn-secondary h-11 px-5"><Heart :size="16" :stroke-width="1.5" />{{ t('Share something positive') }}</RouterLink>
-      </div>
-    </section>
+      </section>
+    </div>
+
+    <!-- Phone: the detail that sits beside the headline on wider screens -->
+    <p class="md:hidden px-5 pt-8 text-[15px] leading-[24px] text-ink-2">
+      <strong class="font-semibold text-ink">{{ t('Your identity is never shared with your store, your managers or your coworkers.') }}</strong>
+      {{ t('Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.') }}
+    </p>
 
     <!-- The promise employees need before they speak up -->
     <section class="bg-page">

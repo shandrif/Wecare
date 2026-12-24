@@ -12,6 +12,7 @@ import ReceiptSlip from '../components/ReceiptSlip.vue'
 const busy = ref(false)
 const error = ref('')
 const receipt = ref<{ id: string } | null>(null)
+const toLeaders = ref(false)
 const failedUploads = ref<string[]>([])
 
 async function submit(payload: ComplaintPayload, files: File[]) {
@@ -24,6 +25,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
       failedUploads.value = await uploadAll('/track/attachments', files)
       await api('POST', '/track/logout')
     }
+    toLeaders.value = payload.leaders.length > 0
     receipt.value = r
     window.scrollTo({ top: 0 })
   } catch (e) {
@@ -38,7 +40,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
   <PublicFrame>
     <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1100px] mx-auto">
       <div v-if="receipt" class="max-w-[520px] mx-auto rise">
-        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t('Your complaint was received') }}</h1>
+        <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t(toLeaders ? 'Your message was received' : 'Your complaint was received') }}</h1>
         <div class="mt-6"><ReceiptSlip :id="receipt.id" /></div>
         <div class="mt-4 flex gap-3 rounded-[12px] border-2 border-ink bg-card px-4 py-4" role="note">
           <TriangleAlert :size="20" :stroke-width="1.75" class="shrink-0 mt-0.5 text-ink" />

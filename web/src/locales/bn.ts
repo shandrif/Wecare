@@ -124,7 +124,6 @@ export const BN: Record<string, string> = {
   'Your anonymous complaint was received': 'আপনার নাম ছাড়া অভিযোগ পাওয়া গেছে',
   'It is not linked to your account, so it will not appear in My complaints. Keep this reference and PIN to follow it on the Track page.': 'এটি আপনার অ্যাকাউন্টের সাথে যুক্ত নয়, তাই আমার অভিযোগ-এ দেখা যাবে না। ট্র্যাক পেজে খোঁজ নিতে এই রেফারেন্স ও পিন রেখে দিন।',
   'Not attached: {files}': 'সংযুক্ত হয়নি: {files}',
-  'HR reviews every complaint. You can follow it and reply here.': 'এইচআর প্রতিটি অভিযোগ পর্যালোচনা করে। এখানে খোঁজ রাখতে ও উত্তর দিতে পারবেন।',
   'Filed {date}': 'জমা {date}',
   'Anonymous': 'নাম ছাড়া',
   'Messages': 'মেসেজ',
@@ -809,4 +808,8 @@ export const BN: Record<string, string> = {
   'Your identity is kept confidential. Raise any concern without fear.': 'আপনার পরিচয় গোপন রাখা হয়। নির্ভয়ে যেকোনো অভিযোগ জানান।',
   'Your identity is never shared with your store, your managers or your coworkers.': 'আপনার পরিচয় কখনও আপনার ব্রাঞ্চ, ম্যানেজার বা সহকর্মীদের সাথে শেয়ার করা হয় না।',
   'Providing your name is optional. If you choose to, it is seen only by the team handling your complaint.': 'নাম দেওয়া ঐচ্ছিক। দিলে শুধু আপনার অভিযোগ দেখাশোনাকারী টিম তা দেখতে পায়।',
+  'File a complaint': 'অভিযোগ দায়ের করুন',
+  'Classified message to senior leadership': 'সিনিয়র লিডারশিপের কাছে গোপনীয় বার্তা',
+  'Your message was received': 'আপনার বার্তা পাওয়া গেছে',
+  'You can follow it and reply here.': 'এখানে খোঁজ রাখতে ও উত্তর দিতে পারবেন।',
 }
