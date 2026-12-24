@@ -15,7 +15,22 @@ import App from '../src/App.vue'
 import { i18nReady } from '../src/i18n'
 
 const meta = {
-  categories: [{ slug: 'wages', name: 'Wages', name_ar: 'الأجور' }, { slug: 'treatment', name: 'Unfair treatment', name_ar: 'معاملة غير عادلة' }],
+  categories: [
+    { slug: 'annual-leave', name: 'Annual leave', name_ar: 'الإجازة السنوية' },
+    { slug: 'contract-documents', name: 'Contract & documents', name_ar: 'العقد والوثائق' },
+    { slug: 'discrimination', name: 'Discrimination', name_ar: 'التمييز' },
+    { slug: 'end-of-service', name: 'End of service benefits', name_ar: 'مكافأة نهاية الخدمة' },
+    { slug: 'general', name: 'General suggestion', name_ar: 'اقتراح عام' },
+    { slug: 'harassment', name: 'Harassment', name_ar: 'التحرش' },
+    { slug: 'management-conduct', name: 'Management conduct', name_ar: 'سلوك الإدارة' },
+    { slug: 'overtime', name: 'Overtime', name_ar: 'العمل الإضافي' },
+    { slug: 'retaliation', name: 'Retaliation', name_ar: 'الانتقام بسبب الشكوى' },
+    { slug: 'sick-leave', name: 'Sick leave', name_ar: 'الإجازة المرضية' },
+    { slug: 'termination', name: 'Termination', name_ar: 'إنهاء الخدمة' },
+    { slug: 'wages', name: 'Wages & payroll', name_ar: 'الأجور والرواتب' },
+    { slug: 'work-schedule', name: 'Work schedule', name_ar: 'جدول العمل' },
+    { slug: 'safety', name: 'Workplace safety', name_ar: 'السلامة في مكان العمل' },
+  ],
   departments: [], stores: [{ id: 1, code: 'S01', name: 'Sample branch', name_ar: 'فرع تجريبي', city: 'Riyadh' }],
   leaders: [{ id: 1, name: 'CEO', title: 'CEO' }, { id: 2, name: 'COO', title: 'COO' }],
 }
@@ -29,8 +44,11 @@ window.fetch = async (input, init) => {
   return json({ error: 'This is a design preview. Nothing is sent.' }, 400)
 }
 
+// The preview opens on the page being reviewed; the logo leads to the landing page
+const history = createMemoryHistory()
+history.replace('/report')
 const router = createRouter({
-  history: createMemoryHistory(),
+  history,
   scrollBehavior: () => ({ top: 0 }),
   routes: [
     { path: '/', component: () => import('../src/views/Home.vue') },

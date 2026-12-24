@@ -2,9 +2,10 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft, ArrowRight, FileText, Lock, LockKeyhole, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
-import { pick, t } from '../i18n'
+import { t } from '../i18n'
 import FloatingCard from './inspira/FloatingCard.vue'
 import StorePicker from './StorePicker.vue'
+import { topicButtons, topicName } from './topics'
 
 defineProps<{ busy?: boolean; error?: string }>()
 export interface ComplaintPayload {
@@ -21,6 +22,7 @@ const meta = ref<{ categories: { slug: string; name: string; name_ar: string | n
 // Step 1: a complaint (goes to HR) or a message to one, several or all senior leaders
 const step = ref<'route' | 'form'>('route')
 const route = ref<'hr' | 'leader'>('hr')
+const topics = computed(() => topicButtons(meta.value.categories))
 const toLeaders = computed(() => route.value === 'leader')
 const options = [
   { v: 'hr', icon: FileText, title: 'File a complaint' },
@@ -33,8 +35,9 @@ const allChosen = computed(() => meta.value.leaders.length > 0 && chosen.value.l
 function toggleAll() { chosen.value = allChosen.value ? [] : meta.value.leaders.map((l) => l.id) }
 const leaderLabel = (l: { name: string; title: string | null }) => (l.title && l.title !== l.name ? `${t(l.title)} · ${l.name}` : l.title ? t(l.title) : l.name)
 const leaderError = ref('')
-/** Each choice opens its own form */
-async function choose(v: 'hr' | 'leader') {
+/** Each choice opens its own form. A topic button opens the complaint form with that topic chosen */
+async function choose(v: 'hr' | 'leader', topic?: string) {
+  if (topic) form.category = topic
   route.value = v
   step.value = 'form'
   await nextTick()
@@ -87,13 +90,23 @@ function submit() {
     <div class="grid sm:grid-cols-2 gap-4 md:gap-6">
       <FloatingCard v-for="o in options" :key="o.v">
       <button type="button"
-        class="size-full rounded-[22px] border px-5 py-5 sm:py-7 text-start cursor-pointer transition-colors flex items-center gap-4 border-line bg-card hover:border-accent" @click="choose(o.v)">
+        class="size-full rounded-[22px] border px-5 py-5 sm:py-9 text-start cursor-pointer transition-colors flex items-center gap-4 border-line bg-card hover:border-accent" @click="choose(o.v)">
         <component :is="o.icon" :size="26" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
         <span class="flex-1 text-[15px] leading-[22px] font-medium">{{ t(o.title) }}</span>
         <ArrowRight :size="16" :stroke-width="1.5" class="shrink-0 text-ink-3 rtl:rotate-180" />
       </button>
       </FloatingCard>
     </div>
+    <section v-if="topics.length" class="mt-10 md:mt-12" aria-labelledby="topics">
+      <h2 id="topics" class="text-[20px] leading-[28px] font-medium">{{ t('What can you report?') }}</h2>
+      <ul class="mt-4 flex flex-wrap gap-2.5">
+        <li v-for="c in topics" :key="c.slug">
+          <button type="button" class="group h-11 rounded-full border border-line-strong bg-card ps-3.5 pe-4.5 flex items-center gap-2.5 text-[14px] font-medium cursor-pointer transition-colors hover:border-accent hover:bg-accent hover:text-white active:scale-[0.98]" @click="choose('hr', c.slug)">
+            <component :is="c.icon" :size="18" :stroke-width="1.5" class="shrink-0 text-accent-ink transition-colors group-hover:text-white" />{{ topicName(c) }}
+          </button>
+        </li>
+      </ul>
+    </section>
   </div>
 
   <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
@@ -157,7 +170,7 @@ function submit() {
       <label class="label" for="category">{{ t('What is it about') }}</label>
       <select id="category" v-model="form.category" class="input" required>
         <option value="" disabled>{{ t('Choose a category') }}</option>
-        <option v-for="c in meta.categories" :key="c.slug" :value="c.slug">{{ pick(c.name, c.name_ar) }}</option>
+        <option v-for="c in meta.categories" :key="c.slug" :value="c.slug">{{ topicName(c) }}</option>
       </select>
     </div>
     <div>
