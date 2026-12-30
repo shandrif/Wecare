@@ -15,7 +15,7 @@ Everything runs on Cloudflare.
 | Sessions, rate limits, tracking tokens | KV |
 | Evidence files | Private R2 bucket (`wecare-evidence`), only served through the Worker after an access check |
 | Classification | Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`) when `GEMINI_API_KEY` is set, else Claude (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set, else keyword rules |
-| Email | Resend when `RESEND_API_KEY` and `EMAIL_FROM` are set |
+| Email | Cloudflare Email Service, sent by `proxy/worker.js` in the account that owns the domain |
 | Escalation | Cron trigger, hourly at minute 15 |
 | UI | Vue 3, Tailwind CSS 4, IBM Plex Sans and Mono, lucide icons, Inspira UI number ticker |
 
@@ -132,11 +132,12 @@ The AI suggests a severity from 1 to 10 and the specific articles a complaint fa
 
 On Gemini's free tier, Google may use what is sent to improve its products, and people may review it. Check Google's current terms before sending real complaints, and use a paid key if that is not acceptable.
 
-Email alerts and password reset emails. Also set `EMAIL_FROM` in `wrangler.jsonc` to a sender on a domain verified in Resend:
+Email alerts and password reset emails go out through Cloudflare Email Service. The domain is in another account, so `proxy/worker.js` there sends them:
 
-```bash
-npx wrangler secret put RESEND_API_KEY
-```
+1. In the domain's account, onboard the domain under Email Service, Email Sending.
+2. Deploy the current `proxy/worker.js` and add a Send email binding named `EMAIL` to it.
+3. On the free plan, add everyone who gets alerts as a verified destination address.
+4. Set `EMAIL_FROM` in `wrangler.jsonc` to a plain address on that domain.
 
 Settings → Integrations in the app shows whether each one is connected.
 

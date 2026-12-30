@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { requireRole, validatePassword } from './auth'
-import { type AppEnv, type Env, type Role, HttpError, audit, hashSecret, sendEmail, str } from './lib'
+import { type AppEnv, type Env, type Role, HttpError, audit, emailReady, hashSecret, sendEmail, str } from './lib'
 
 const ROLES: Role[] = ['employee', 'investigator', 'hr', 'compliance', 'admin', 'executive']
 
@@ -200,16 +200,17 @@ adminRoutes.get('/audit', async (c) => {
 adminRoutes.get('/settings', async (c) => {
   requireRole(c, ['admin'])
   const { results } = await c.env.DB.prepare('SELECT key, value FROM system_settings').all<{ key: string; value: string }>()
-  const [leaders, alerts] = await Promise.all([
+  const [leaders, alerts, email] = await Promise.all([
     c.env.DB.prepare("SELECT id, name, title FROM users WHERE role = 'executive' AND active = 1 ORDER BY id").all<{ id: number; name: string; title: string | null }>(),
     c.env.DB.prepare('SELECT target, emails FROM alert_emails').all<{ target: string; emails: string }>(),
+    emailReady(c.env),
   ])
   const emails = Object.fromEntries(alerts.results.map((r) => [r.target, r.emails]))
   return c.json({
     alerts: [...ALERT_TEAMS.map((target) => ({ target, name: null, title: null })), ...leaders.results.map((l) => ({ target: `user:${l.id}`, name: l.name, title: l.title }))]
       .map((a) => ({ ...a, emails: emails[a.target] ?? '' })),
     settings: Object.fromEntries(results.map((r) => [r.key, r.value])),
-    integrations: { gemini: Boolean(c.env.GEMINI_API_KEY), claude: Boolean(c.env.ANTHROPIC_API_KEY), email: Boolean(c.env.RESEND_API_KEY && c.env.EMAIL_FROM) },
+    integrations: { gemini: Boolean(c.env.GEMINI_API_KEY), claude: Boolean(c.env.ANTHROPIC_API_KEY), email },
   })
 })
 
@@ -239,11 +240,12 @@ adminRoutes.put('/alerts/:target', async (c) => {
 adminRoutes.post('/alerts/:target/test', async (c) => {
   requireRole(c, ['admin'])
   const target = await alertTarget(c.env, c.req.param('target'))
-  if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM) throw new HttpError(409, 'The email service is not connected yet')
+  if (!(await emailReady(c.env))) throw new HttpError(409, 'The email service is not connected yet')
   const row = await c.env.DB.prepare('SELECT emails FROM alert_emails WHERE target = ?').bind(target).first<{ emails: string }>()
   if (!row) throw new HttpError(400, 'Save an email address first')
-  const sent = await Promise.all(row.emails.split(',').map((e) => sendEmail(c.env, e, 'VoiceUp: test email', 'Email alerts from VoiceUp reach this address.')))
-  if (sent.includes(false)) throw new HttpError(409, 'The email service did not accept the test email')
+  const failed = (await Promise.all(row.emails.split(',').map((e) => sendEmail(c.env, e, 'VoiceUp: test email', 'Email alerts from VoiceUp reach this address.')))).filter((x) => x !== null)
+  if (failed.some((x) => x === 'E_RECIPIENT_NOT_ALLOWED' || x === 'E_RECIPIENT_PLAN_RESTRICTED')) throw new HttpError(409, 'This address is not confirmed in Cloudflare yet')
+  if (failed.length) throw new HttpError(409, 'The email service did not accept the test email')
   return c.json({ ok: true })
 })
 

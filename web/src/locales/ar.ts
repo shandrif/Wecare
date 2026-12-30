@@ -383,8 +383,9 @@ export const AR: Record<string, string> = {
   'Set as Worker secrets in Cloudflare. They are never shown here.': 'تُضبط كأسرار Worker في Cloudflare، ولا تُعرض هنا أبدًا.',
   'Claude classification': 'التصنيف عبر Claude',
   'Secret ANTHROPIC_API_KEY. Without it, keyword rules classify complaints': 'السر ANTHROPIC_API_KEY. بدونه تُصنَّف الشكاوى بقواعد الكلمات المفتاحية',
-  'Email through Resend': 'البريد الإلكتروني عبر Resend',
-  'Secret RESEND_API_KEY and variable EMAIL_FROM. Needed for password reset emails and email alerts': 'السر RESEND_API_KEY والمتغير EMAIL_FROM. مطلوبان لرسائل إعادة تعيين كلمة المرور وتنبيهات البريد',
+  'Email through Cloudflare': 'البريد الإلكتروني عبر Cloudflare',
+  'Sent by the domain connector in Cloudflare. Needed for password reset emails and email alerts': 'يرسله موصل النطاق في Cloudflare. مطلوب لرسائل إعادة تعيين كلمة المرور وتنبيهات البريد',
+  'This address is not confirmed in Cloudflare yet': 'هذا العنوان غير مؤكد في Cloudflare بعد',
   'Connected': 'متصل',
   'Not set': 'غير مضبوط',
 

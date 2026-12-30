@@ -104,14 +104,13 @@ export async function runAnalysis(env: Env, id: string): Promise<void> {
     if (firstRun) await notify(env, await leaderIds(env, id), `${a.risk_level === 'critical' ? 'Critical complaint' : 'New complaint'} ${id}`, `${a.risk_level} risk: ${c.title}`, `/cases/${id}`)
     return
   }
-  if (firstRun) await notify(env, await usersWithRole(env, ['hr']), `New complaint ${id}`, `${a.risk_level} risk: ${c.title}`, `/cases/${id}`)
-
   if (a.risk_level === 'critical' && !c.escalated_to) {
     await env.DB.prepare("UPDATE complaints SET escalated_to = 'compliance_head', escalated_at = datetime('now') WHERE id = ?").bind(id).run()
     await addEvent(env, id, 'escalated', { note: 'Critical risk: escalated to the Compliance Head', visible: false })
     await notify(env, await usersWithRole(env, ['compliance', 'admin']), `Critical complaint ${id}`, `${c.title}. Needs action now`, `/cases/${id}`)
     await audit(env, { id: null, role: 'system' }, 'escalated', 'complaint', id, { to: 'compliance_head', reason: 'critical' })
   }
+  if (firstRun) await notify(env, await usersWithRole(env, ['hr']), `New complaint ${id}`, `${a.risk_level} risk: ${c.title}`, `/cases/${id}`)
 }
 
 /**

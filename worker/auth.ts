@@ -2,7 +2,7 @@ import { Hono, type MiddlewareHandler } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import {
   type AppEnv, type Role, type User, HttpError, audit, clientKey, hashSecret,
-  newToken, rateLimit, sendEmail, str, verifySecret,
+  emailReady, newToken, rateLimit, sendEmail, str, verifySecret,
 } from './lib'
 
 const SESSION_COOKIE = 'wc_session'
@@ -106,7 +106,8 @@ authRoutes.post('/forgot', async (c) => {
   const row = await c.env.DB.prepare('SELECT id, role FROM users WHERE email = ? AND active = 1')
     .bind(email)
     .first<{ id: number; role: Role }>()
-  if (row && c.env.RESEND_API_KEY) {
+  const emailEnabled = await emailReady(c.env)
+  if (row && emailEnabled) {
     const token = newToken()
     await c.env.KV.put(`reset:${token}`, String(row.id), { expirationTtl: 3600 })
     await sendEmail(
@@ -115,7 +116,7 @@ authRoutes.post('/forgot', async (c) => {
     )
     await audit(c.env, { id: row.id, role: row.role }, 'password_reset_requested', 'user', row.id)
   }
-  return c.json({ ok: true, emailEnabled: Boolean(c.env.RESEND_API_KEY) })
+  return c.json({ ok: true, emailEnabled })
 })
 
 authRoutes.post('/reset', async (c) => {

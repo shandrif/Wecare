@@ -15,7 +15,6 @@ export interface Env {
   GEMINI_API_KEY?: string
   GEMINI_MODEL?: string
   PROXY_KEY?: string
-  RESEND_API_KEY?: string
 }
 
 export interface User {
@@ -168,7 +167,7 @@ export async function notify(
       env.DB.prepare('INSERT INTO notifications (user_id, title, body, link) VALUES (?, ?, ?, ?)').bind(id, title, body, link),
     ),
   )
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return
+  if (!emailSetUp(env)) return
   // The address set for a team or leader in Settings is used instead of the sign-in email
   const { results } = await env.DB.prepare(
     `SELECT DISTINCT COALESCE(a.emails, u.email) AS emails FROM users u
@@ -183,16 +182,26 @@ export async function notify(
   await Promise.all(to.map((e) => sendEmail(env, e, `VoiceUp: ${emailTitle}`, `${emailTitle}\n\nSign in to VoiceUp to read it:\n${url}`)))
 }
 
-/** True when the email service accepted it. Never throws: a failed email must not undo what the user did */
-export async function sendEmail(env: Env, to: string, subject: string, text: string): Promise<boolean> {
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return false
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text }),
-  }).catch((e) => { console.error('resend unreachable', e); return null })
-  if (res && !res.ok) console.error('resend failed', res.status, await res.text())
-  return res?.ok ?? false
+const emailSetUp = (env: Env) => Boolean(env.EMAIL_FROM && env.PROXY_KEY && env.APP_URL)
+
+// The domain is in another Cloudflare account, so proxy/worker.js there sends the emails for us
+const connector = (env: Env, init: RequestInit = {}) => fetch(`${env.APP_URL}/__voiceup/email`, {
+  ...init, headers: { 'x-wecare-proxy-key': env.PROXY_KEY!, 'content-type': 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(8000),
+}).then((res) => res.json<{ ready?: boolean; sent?: boolean; code?: string; message?: string }>())
+
+/** Asks the connector whether it can send. False until its EMAIL binding is added */
+export async function emailReady(env: Env): Promise<boolean> {
+  return emailSetUp(env) && (await connector(env).catch(() => null))?.ready === true
+}
+
+/** Null when sent, otherwise the reason. Never throws: a failed email must not undo what the user did */
+export async function sendEmail(env: Env, to: string, subject: string, text: string): Promise<string | null> {
+  if (!emailSetUp(env)) return 'NOT_SET_UP'
+  const res = await connector(env, { method: 'POST', body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text }) })
+    .catch((e) => ({ sent: false, code: 'UNREACHABLE', message: String(e) }))
+  if (res.sent === true) return null
+  console.error('email not sent', res.code, res.message)
+  return res.code ?? 'FAILED'
 }
 
 export async function usersWithRole(env: Env, roles: Role[]): Promise<number[]> {

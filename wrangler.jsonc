@@ -23,7 +23,7 @@
   "observability": { "enabled": true },
   "vars": {
     "APP_URL": "https://voiceup.hmreport.com",
-    "EMAIL_FROM": "",
+    "EMAIL_FROM": "voiceup@hmreport.com",
     "GEMINI_MODEL": "gemini-2.5-flash"
   }
 }

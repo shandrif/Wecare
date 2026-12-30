@@ -63,8 +63,8 @@ const testAlert = (a: Alert) => run(a, () => api('POST', `/admin/alerts/${a.targ
           </li>
           <li class="py-3 border-t border-line flex items-start justify-between gap-4">
             <div>
-              <div class="text-[14px]">{{ t('Email through Resend') }}</div>
-              <div class="text-[12px] text-ink-3 mt-0.5">{{ t('Secret RESEND_API_KEY and variable EMAIL_FROM. Needed for password reset emails and email alerts') }}</div>
+              <div class="text-[14px]">{{ t('Email through Cloudflare') }}</div>
+              <div class="text-[12px] text-ink-3 mt-0.5">{{ t('Sent by the domain connector in Cloudflare. Needed for password reset emails and email alerts') }}</div>
             </div>
             <span class="text-[13px] whitespace-nowrap flex items-center gap-1.5"><span class="size-1.5 rounded-full" :class="data.integrations.email ? 'bg-accent' : 'bg-ink-3'" />{{ t(data.integrations.email ? 'Connected' : 'Not set') }}</span>
           </li>
