@@ -100,7 +100,7 @@ function submit() {
       <h2 id="direct" class="text-[20px] leading-[28px] font-medium">{{ t('Report') }}</h2>
       <ul class="mt-4 grid sm:grid-cols-2 gap-2.5">
         <li v-for="c in directTopics" :key="c.slug">
-          <button type="button" class="group w-full h-14 rounded-[14px] bg-[#184c40] text-white px-5 flex items-center gap-3 text-[15px] font-medium text-start cursor-pointer transition-colors hover:bg-accent active:scale-[0.98]" @click="choose('leader', c.slug)">
+          <button type="button" class="group w-full h-14 rounded-[14px] bg-accent text-ink px-5 flex items-center gap-3 text-[15px] font-medium text-start cursor-pointer transition-colors hover:bg-tan active:scale-[0.98]" @click="choose('leader', c.slug)">
             <component :is="c.icon" :size="20" :stroke-width="1.5" class="shrink-0" /><span class="flex-1">{{ topicName(c) }}</span>
             <ArrowRight :size="16" :stroke-width="1.5" class="shrink-0 opacity-70 rtl:rotate-180" />
           </button>
@@ -111,8 +111,8 @@ function submit() {
       <h2 id="topics" class="text-[20px] leading-[28px] font-medium">{{ t('What can you report?') }}</h2>
       <ul class="mt-4 flex flex-wrap gap-2.5">
         <li v-for="c in otherTopics" :key="c.slug">
-          <button type="button" class="group h-11 rounded-full border border-line-strong bg-card ps-3.5 pe-4.5 flex items-center gap-2.5 text-[14px] font-medium cursor-pointer transition-colors hover:border-accent hover:bg-accent hover:text-white active:scale-[0.98]" @click="choose('hr', c.slug)">
-            <component :is="c.icon" :size="18" :stroke-width="1.5" class="shrink-0 text-accent-ink transition-colors group-hover:text-white" />{{ topicName(c) }}
+          <button type="button" class="group h-11 rounded-full border border-line-strong bg-card ps-3.5 pe-4.5 flex items-center gap-2.5 text-[14px] font-medium cursor-pointer transition-colors hover:border-accent hover:bg-accent active:scale-[0.98]" @click="choose('hr', c.slug)">
+            <component :is="c.icon" :size="18" :stroke-width="1.5" class="shrink-0 text-accent-ink" />{{ topicName(c) }}
           </button>
         </li>
       </ul>
@@ -136,13 +136,13 @@ function submit() {
       <p class="text-[13px] text-ink-2">{{ t('Tick one, several or all leaders. Each one you tick can see your complaint, and the CHRO sees it before it is closed.') }}</p>
       <div class="mt-3 flex flex-col gap-2">
         <label class="h-11 px-3 rounded-[10px] border border-line-strong flex items-center gap-3 cursor-pointer hover:bg-raised">
-          <input type="checkbox" class="size-4 accent-[#267c68]" :checked="allChosen" @change="toggleAll" />
+          <input type="checkbox" class="size-4 accent-good" :checked="allChosen" @change="toggleAll" />
           <UsersRound :size="16" :stroke-width="1.5" class="text-ink-3" />
           <span class="text-[14px] font-medium">{{ t('All leaders') }}</span>
         </label>
         <label v-for="l in meta.leaders" :key="l.id" class="h-11 px-3 rounded-[10px] border flex items-center gap-3 cursor-pointer transition-colors"
-          :class="chosen.includes(l.id) ? 'border-accent bg-accent-soft' : 'border-line-strong hover:bg-raised'">
-          <input v-model="chosen" type="checkbox" :value="l.id" class="size-4 accent-[#267c68]" />
+          :class="chosen.includes(l.id) ? 'border-ink bg-accent-soft' : 'border-line-strong hover:bg-raised'">
+          <input v-model="chosen" type="checkbox" :value="l.id" class="size-4 accent-good" />
           <span class="text-[14px]">{{ leaderLabel(l) }}</span>
         </label>
       </div>

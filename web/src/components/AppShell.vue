@@ -92,7 +92,7 @@ onUnmounted(stopWatch)
               exact-active-class="!bg-card !text-ink shadow-[inset_3px_0_0_var(--color-tan),0_1px_2px_rgba(0,0,0,0.06)] rtl:shadow-[inset_-3px_0_0_var(--color-tan),0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-line">
               <component :is="item.icon" :size="16" :stroke-width="1.5" class="shrink-0" />
               {{ t(item.label) }}
-              <span v-if="'count' in item && item.count" class="ms-auto min-w-5 h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-medium inline-flex items-center justify-center tabular-nums">{{ item.count }}</span>
+              <span v-if="'count' in item && item.count" class="ms-auto min-w-5 h-5 px-1.5 rounded-full bg-accent text-ink text-[11px] font-medium inline-flex items-center justify-center tabular-nums">{{ item.count }}</span>
             </RouterLink>
           </div>
         </div>
@@ -117,7 +117,7 @@ onUnmounted(stopWatch)
           <LangSwitch />
           <button class="btn-quiet h-8 px-2 relative" :aria-label="t('Notifications')" @click="toggleNotes">
             <Bell :size="18" :stroke-width="1.5" />
-            <span v-if="unread" class="absolute top-1.5 end-1.5 size-2 rounded-full bg-accent ring-2 ring-page" />
+            <span v-if="unread" class="absolute top-1.5 end-1.5 size-2 rounded-full bg-good ring-2 ring-page" />
           </button>
           <div v-if="showNotes" class="absolute end-0 top-10 w-[360px] max-w-[calc(100vw-32px)] card p-2 z-20 rise">
             <div class="px-2 py-1.5 text-[13px] font-medium">{{ t('Notifications') }}</div>
@@ -126,7 +126,7 @@ onUnmounted(stopWatch)
               <RouterLink v-for="n in notifications" :key="n.id" :to="n.link ?? '#'" @click="showNotes = false"
                 class="block px-2 py-2 rounded-[8px] hover:bg-raised transition-colors">
                 <div class="flex items-start gap-2">
-                  <span class="mt-1.5 size-1.5 rounded-full shrink-0" :class="n.read ? 'bg-transparent' : 'bg-accent'" />
+                  <span class="mt-1.5 size-1.5 rounded-full shrink-0" :class="n.read ? 'bg-transparent' : 'bg-good'" />
                   <div class="min-w-0">
                     <div class="text-[13px] font-medium"><bdi>{{ ts(n.title) }}</bdi></div>
                     <div class="text-[13px] text-ink-2 truncate" dir="auto">{{ ts(n.body) }}</div>

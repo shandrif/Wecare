@@ -24,7 +24,7 @@ const promises = [
             <li v-for="p in promises" :key="p.text" class="flex gap-3"><component :is="p.icon" class="size-[18px] mt-0.5 shrink-0 text-accent-ink" :stroke-width="1.5" />{{ t(p.text) }}</li>
           </ul>
         </div>
-        <CardSpotlight class="rounded-[16px] bg-card/90 backdrop-blur border border-line shadow-[0_12px_40px_-16px_rgb(29_27_23/0.25)] rise" slot-class="p-6 sm:p-8" gradient-color="#dcefe8" :gradient-size="260" :gradient-opacity="0.9">
+        <CardSpotlight class="rounded-[16px] bg-card/90 backdrop-blur border border-line shadow-[0_12px_40px_-16px_rgb(29_27_23/0.25)] rise" slot-class="p-6 sm:p-8" gradient-color="#d8eae1" :gradient-size="260" :gradient-opacity="0.9">
           <h1 class="text-[26px] leading-[32px] font-medium tracking-[-0.01em]">{{ t('Staff sign-in') }}</h1>
           <p class="mt-2 text-ink-2">{{ t('For HR, investigation, compliance and leadership teams') }}</p>
           <div class="mt-7"><LoginForm /></div>

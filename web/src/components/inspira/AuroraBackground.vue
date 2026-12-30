@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Inspira UI: Aurora Background (https://inspira-ui.com, MIT). Slow-moving bands of light behind content.
-// Recoloured to HM teal, mint and tan.
+// Recoloured to HM teal and tan.
 // fixed: pinned to the viewport behind the whole page (used once in App.vue)
 withDefaults(defineProps<{ class?: string; radialGradient?: boolean; fixed?: boolean }>(), { radialGradient: true, fixed: false })
 </script>
@@ -18,7 +18,7 @@ withDefaults(defineProps<{ class?: string; radialGradient?: boolean; fixed?: boo
 .aurora {
   position: absolute; inset: -10px; opacity: 0.55; filter: blur(10px); will-change: transform;
   --stripes: repeating-linear-gradient(100deg, #f5ede3 0%, #f5ede3 7%, transparent 10%, transparent 12%, #f5ede3 16%);
-  --lights: repeating-linear-gradient(100deg, #84c6b2 10%, #d4b38b 15%, #9fd3c2 20%, #e8d5bb 25%, #267c68 30%);
+  --lights: repeating-linear-gradient(100deg, #84c6b2 10%, #d4b38b 15%, #84c6b2 20%, #d4b38b 25%, #84c6b2 30%);
   background-image: var(--stripes), var(--lights);
   background-size: 300%, 200%; background-position: 50% 50%, 50% 50%;
 }

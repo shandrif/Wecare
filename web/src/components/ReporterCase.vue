@@ -90,7 +90,7 @@ defineExpose({ load })
       </p>
       <ol class="mt-5 grid grid-cols-4 gap-2" :aria-label="t('Progress')">
         <li v-for="(label, i) in STEPS" :key="label" :aria-current="i === step ? 'step' : undefined">
-          <div class="h-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-line-strong'" />
+          <div class="h-1 rounded-full" :class="i <= step ? 'bg-good' : 'bg-line-strong'" />
           <div class="mt-1.5 text-[12px]" :class="i === step ? 'text-ink font-medium' : 'text-ink-3'">{{ t(label) }}</div>
         </li>
       </ol>
@@ -139,7 +139,7 @@ defineExpose({ load })
         <h2 class="text-[14px] font-medium">{{ t('Timeline') }}</h2>
         <ol class="mt-4 relative border-s border-line ms-1">
           <li v-for="(e, i) in data.events" :key="i" class="ps-4 pb-4 last:pb-0 relative">
-            <span class="absolute -start-[4px] top-[6px] size-[7px] rounded-full" :class="i === data.events.length - 1 ? 'bg-accent' : 'bg-ink-3'" />
+            <span class="absolute -start-[4px] top-[6px] size-[7px] rounded-full" :class="i === data.events.length - 1 ? 'bg-good' : 'bg-ink-3'" />
             <div class="text-[13px] font-medium">{{ e.status ? t(STATUS_LABEL[e.status]) : ts(e.note) }}</div>
             <div v-if="e.status && e.note && e.note !== STATUS_LABEL[e.status]" class="text-[13px] text-ink-2">{{ ts(e.note) }}</div>
             <div class="meta mt-0.5">{{ fmtDateTime(e.created_at) }}</div>

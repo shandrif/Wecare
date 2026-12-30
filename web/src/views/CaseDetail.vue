@@ -98,7 +98,7 @@ onMounted(load)
       <RiskTick v-if="c.risk_level !== null" :level="c.risk_level" :score="c.risk_score" show-label />
       <bdi class="docket text-ink-2">{{ c.id }}</bdi>
       <span class="text-[12px] px-2 h-6 inline-flex items-center rounded-[6px] font-medium"
-        :class="c.can_act ? 'bg-accent text-white' : 'bg-raised text-ink-2'">
+        :class="c.can_act ? 'bg-accent text-ink' : 'bg-raised text-ink-2'">
         {{ c.holder && !['resolved', 'closed'].includes(c.status) ? t('With {team}', { team: teamName(c.holder) }) : t(c.status === 'resolved' ? 'Solved' : 'Closed') }}
       </span>
     </div>
@@ -151,11 +151,11 @@ onMounted(load)
               <span class="label">{{ t('2. Who gets it next?') }}</span>
               <div class="mt-1.5 flex flex-wrap gap-2" role="radiogroup" :aria-label="t('2. Who gets it next?')">
                 <label v-for="k in destinations" :key="k" class="h-10 px-4 inline-flex items-center rounded-[10px] border cursor-pointer text-[14px] transition-colors"
-                  :class="action.to === k ? 'border-accent bg-accent-soft text-accent-ink font-medium' : 'border-line-strong hover:bg-raised'">
+                  :class="action.to === k ? 'border-ink bg-accent-soft text-accent-ink font-medium' : 'border-line-strong hover:bg-raised'">
                   <input v-model="action.to" type="radio" :value="k" class="sr-only" />{{ teamName(k) }}
                 </label>
                 <label class="h-10 px-4 inline-flex items-center rounded-[10px] border text-[14px] transition-colors"
-                  :class="[action.to === 'close' ? 'border-accent bg-accent-soft text-accent-ink font-medium' : 'border-line-strong', c.can_close ? 'cursor-pointer hover:bg-raised' : 'opacity-50 cursor-not-allowed']">
+                  :class="[action.to === 'close' ? 'border-ink bg-accent-soft text-accent-ink font-medium' : 'border-line-strong', c.can_close ? 'cursor-pointer hover:bg-raised' : 'opacity-50 cursor-not-allowed']">
                   <input v-model="action.to" type="radio" value="close" class="sr-only" :disabled="!c.can_close" />{{ t('Close, problem solved') }}
                 </label>
               </div>
@@ -178,7 +178,7 @@ onMounted(load)
           <h2 class="text-[15px] font-medium">{{ t('What happened so far') }}</h2>
           <ol class="mt-4 flex flex-col gap-4">
             <li v-for="a in c.actions" :key="a.id" class="flex gap-3">
-              <span class="mt-1.5 size-2 rounded-full bg-accent shrink-0" />
+              <span class="mt-1.5 size-2 rounded-full bg-good shrink-0" />
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5 text-[13px]">
                   <span class="font-medium">{{ teamName(a.from_team) }}</span>
@@ -273,7 +273,7 @@ onMounted(load)
             </div>
             <form v-if="riskForm.open" class="mt-3 flex flex-col gap-2" @submit.prevent="saveRisk">
               <label class="label" for="score">{{ t('Score:') }} <span class="font-mono">{{ riskForm.score }}</span></label>
-              <input id="score" v-model.number="riskForm.score" type="range" min="1" max="10" class="accent-accent" />
+              <input id="score" v-model.number="riskForm.score" type="range" min="1" max="10" class="accent-good" />
               <textarea v-model="riskForm.rationale" class="textarea min-h-[64px]" :placeholder="t('Why this score')" required minlength="5" :aria-label="t('Rationale')" />
               <div class="flex gap-2">
                 <button class="btn-primary" :disabled="busy === 'risk'">{{ t('Save') }}</button>

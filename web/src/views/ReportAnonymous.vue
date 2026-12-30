@@ -68,7 +68,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
         </div>
         <aside>
           <div class="card p-5 md:sticky md:top-8">
-            <Lock :size="18" :stroke-width="1.5" class="text-accent" />
+            <Lock :size="18" :stroke-width="1.5" class="text-ink" />
             <h2 class="mt-3 text-[15px] font-medium">{{ t('Who sees your details') }}</h2>
             <ul class="mt-3 flex flex-col gap-2.5 text-[13px] leading-[19px] text-ink-2">
               <li>{{ t('Your branch and employee ID are required. A message to senior leadership also needs your name and mobile number') }}</li>

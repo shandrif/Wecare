@@ -12,7 +12,7 @@ defineProps<{ id: string; preview?: boolean }>()
         <div class="text-[12px] text-ink-3">{{ t('Complaint number') }}</div>
         <div class="font-mono text-[26px] leading-[32px] font-medium tracking-[0.04em] mt-1 select-all" dir="ltr">{{ id }}</div>
       </div>
-      <div class="shrink-0 mt-1 rotate-[-6deg] border-2 border-accent/70 text-accent rounded-[6px] px-2 py-0.5 font-mono text-[11px] tracking-[0.08em] rtl:font-sans rtl:text-[12px]">
+      <div class="shrink-0 mt-1 rotate-[-6deg] border-2 border-good/70 text-good rounded-[6px] px-2 py-0.5 font-mono text-[11px] tracking-[0.08em] rtl:font-sans rtl:text-[12px]">
         {{ t('RECEIVED') }}
       </div>
     </div>

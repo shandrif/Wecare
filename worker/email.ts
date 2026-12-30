@@ -35,18 +35,18 @@ export function emailHtml({ heading, reference, text, button, urgent }: EmailCon
 <td style="${FONT};font-size:18px;font-weight:600;color:#1d1b17;padding-right:12px">VoiceUp</td>
 <td style="${FONT};font-size:20px;font-weight:800;color:#1d1b17;border-left:1px solid #d4b38b;padding-left:12px">&frac12;M</td>
 </tr></table></td></tr>
-<tr><td bgcolor="#184c40" style="height:10px;line-height:10px;font-size:0;border-radius:14px 14px 0 0">&nbsp;</td></tr>
+<tr><td bgcolor="#84c6b2" style="height:10px;line-height:10px;font-size:0;border-radius:14px 14px 0 0">&nbsp;</td></tr>
 <tr><td bgcolor="#ffffff" style="padding:36px 32px 38px;border-radius:0 0 14px 14px">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td width="6" bgcolor="${urgent ? '#c2564a' : '#d4b38b'}" style="width:6px;border-radius:3px;font-size:0">&nbsp;</td>
 <td style="${FONT};font-size:28px;line-height:34px;font-weight:800;color:#1d1b17;padding-left:14px">${esc(heading)}</td>
 </tr></table>
-${reference ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:26px"><tr><td bgcolor="#dcefe8" style="padding:18px 20px;border-radius:10px">
-<div style="${FONT};font-size:13px;line-height:18px;color:#1f6b59">Complaint number</div>
-<div style="${FONT};font-size:24px;line-height:32px;font-weight:700;letter-spacing:1px;color:#184c40">${esc(reference)}</div>
+${reference ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:26px"><tr><td bgcolor="#d8eae1" style="padding:18px 20px;border-radius:10px">
+<div style="${FONT};font-size:13px;line-height:18px;color:#1d1b17">Complaint number</div>
+<div style="${FONT};font-size:24px;line-height:32px;font-weight:700;letter-spacing:1px;color:#1d1b17">${esc(reference)}</div>
 </td></tr></table>` : ''}
 ${text ? `<p style="${FONT};font-size:16px;line-height:25px;color:#1d1b17;margin:22px 0 0">${esc(text)}</p>` : ''}
-${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:28px"><tr><td bgcolor="#1f6b59" style="border-radius:9px"><a href="${esc(button.url)}" style="${FONT};display:inline-block;padding:14px 26px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none">${esc(button.label)}</a></td></tr></table>` : ''}
+${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:28px"><tr><td bgcolor="#84c6b2" style="border-radius:9px"><a href="${esc(button.url)}" style="${FONT};display:inline-block;padding:14px 26px;font-size:16px;font-weight:600;color:#1d1b17;text-decoration:none">${esc(button.label)}</a></td></tr></table>` : ''}
 </td></tr></table>
 </td></tr></table>
 </body></html>`

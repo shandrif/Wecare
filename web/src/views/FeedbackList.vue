@@ -17,11 +17,11 @@ const rows = computed(() => (data.value?.feedback ?? []).filter((f) => !topic.va
   <p class="mt-1 text-ink-2">{{ t('What employees like about ½M') }}</p>
 
   <div v-if="data?.topics.length" class="mt-6 flex flex-wrap gap-2">
-    <button class="h-8 px-3 rounded-[8px] border text-[13px]" :class="!topic ? 'border-accent bg-accent-soft text-accent-ink font-medium' : 'border-line-strong'" @click="topic = ''">
+    <button class="h-8 px-3 rounded-[8px] border text-[13px]" :class="!topic ? 'border-ink bg-accent-soft text-accent-ink font-medium' : 'border-line-strong'" @click="topic = ''">
       {{ t('All') }} <span class="meta">{{ data.feedback.length }}</span>
     </button>
     <button v-for="x in data.topics" :key="x.topic" class="h-8 px-3 rounded-[8px] border text-[13px]"
-      :class="topic === x.topic ? 'border-accent bg-accent-soft text-accent-ink font-medium' : 'border-line-strong'" @click="topic = x.topic">
+      :class="topic === x.topic ? 'border-ink bg-accent-soft text-accent-ink font-medium' : 'border-line-strong'" @click="topic = x.topic">
       {{ t(FEEDBACK_TOPIC[x.topic] ?? 'Something else') }} <span class="meta">{{ x.n }}</span>
     </button>
   </div>

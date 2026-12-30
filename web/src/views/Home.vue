@@ -32,11 +32,11 @@ onUnmounted(() => io?.disconnect())
 <template>
   <PublicFrame>
   <div class="first-screen flex flex-col">
-    <section class="relative isolate overflow-hidden flex-1 grid max-lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] text-white">
+    <section class="relative isolate overflow-hidden flex-1 grid max-lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] text-ink">
       <RibbonBackground class="-z-10" />
       <div class="max-lg:order-2 flex flex-col justify-center px-5 md:px-8 xl:px-12 py-5 md:py-8">
         <Headline />
-        <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-white/85" />
+        <Assurance class="hidden md:block mt-5 text-[15px] leading-[24px] text-ink/85" />
         <Actions dark class="mt-5 lg:mt-6" />
       </div>
       <!-- The film runs off the edge of the page behind one long curve -->
@@ -62,7 +62,7 @@ onUnmounted(() => io?.disconnect())
     <ul class="mt-10 grid md:grid-cols-6 gap-4 md:gap-7">
       <BlurReveal v-for="(p, i) in promises" :key="p.title" as="li" :delay="(i % 2) * 0.12" :class="[0, 3, 4].includes(i) ? 'md:col-span-4' : 'md:col-span-2'">
         <FloatingCard class="h-full">
-          <div class="h-full rounded-[22px] p-6 md:p-8 flex flex-col" :class="[0, 3, 4].includes(i) ? 'bg-[#184c40] text-white' : 'bg-card border border-line'">
+          <div class="h-full rounded-[22px] p-6 md:p-8 flex flex-col" :class="[0, 3, 4].includes(i) ? 'bg-accent text-ink' : 'bg-card border border-line'">
           <component :is="p.icon" :size="30" :stroke-width="1.3" />
           <h3 class="mt-auto pt-10 text-[20px] leading-[27px] font-medium">{{ t(p.title) }}</h3>
           <p class="mt-2 text-[15px] leading-[24px] opacity-80 max-w-[30rem]">{{ t(p.body) }}</p>

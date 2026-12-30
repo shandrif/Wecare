@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The headline in two languages. After Inspira UI's Text Hover Effect: gold and mint light up in the letters near the pointer.
+// The headline in two languages. After Inspira UI's Text Hover Effect: dark shades of HM tan and teal light up in the letters near the pointer.
 // Works on whole words, never single letters, so Arabic, Hindi and Bangla keep their joins.
 import { onMounted, onUnmounted, ref } from 'vue'
 import { locale } from '../i18n'
@@ -54,8 +54,8 @@ onUnmounted(() => {
 
 <style scoped>
 /* The padding keeps marks below the line, such as the dots of ي, inside the painted area */
-.word { display: inline-block; padding-block: 0.2em; margin-block: -0.2em; color: transparent; background-clip: text; -webkit-background-clip: text; background-color: #fff;
-  background-image: radial-gradient(circle 150px at var(--x, -400px) var(--y, -400px), rgb(242 201 148 / var(--on, 0)) 0 25%, rgb(140 226 200 / var(--on, 0)) 62%, transparent 100%);
+.word { display: inline-block; padding-block: 0.2em; margin-block: -0.2em; color: transparent; background-clip: text; -webkit-background-clip: text; background-color: #1d1b17;
+  background-image: radial-gradient(circle 150px at var(--x, -400px) var(--y, -400px), rgb(107 73 28 / var(--on, 0)) 0 25%, rgb(22 84 68 / var(--on, 0)) 62%, transparent 100%);
   animation: focus 600ms var(--ease-out) backwards; }
 @keyframes focus { from { opacity: 0; filter: blur(8px); translate: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .word { animation: none; } }

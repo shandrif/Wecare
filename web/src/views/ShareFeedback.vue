@@ -51,7 +51,7 @@ async function submit() {
             <span class="label">{{ t('What is it about') }}</span>
             <div class="mt-1.5 flex flex-wrap gap-2" role="radiogroup" :aria-label="t('What is it about')">
               <label v-for="(label, k) in FEEDBACK_TOPIC" :key="k" class="h-9 px-3.5 inline-flex items-center rounded-[10px] border cursor-pointer text-[14px] transition-colors"
-                :class="form.topic === k ? 'border-accent bg-accent-soft text-accent-ink font-medium' : 'border-line-strong hover:bg-raised'">
+                :class="form.topic === k ? 'border-ink bg-accent-soft text-accent-ink font-medium' : 'border-line-strong hover:bg-raised'">
                 <input v-model="form.topic" type="radio" :value="k" class="sr-only" />{{ t(label) }}
               </label>
             </div>
