@@ -4,7 +4,7 @@ import { authRoutes, sessionMiddleware } from './auth'
 import { autoCloseResolved, caseRoutes, employeeRoutes, publicRoutes, retryAiAnalysis, staffDirectory } from './complaints'
 import { feedbackRoutes } from './feedback'
 import { insightRoutes, runEscalations } from './insights'
-import { type AppEnv, type Env, HttpError } from './lib'
+import { type AppEnv, type Env, HttpError, isProxyKey } from './lib'
 
 const app = new Hono<AppEnv>().basePath('/api')
 
@@ -74,7 +74,7 @@ export default {
     const url = new URL(req.url)
     // The workers.dev address sends people to the custom domain. The domain's proxy fetches this
     // address too, and is let through by its shared key.
-    const viaProxy = Boolean(env.PROXY_KEY) && req.headers.get('x-wecare-proxy-key') === env.PROXY_KEY
+    const viaProxy = isProxyKey(env, req.headers.get('x-wecare-proxy-key'))
     if (url.hostname.endsWith('.workers.dev') && !viaProxy && env.APP_URL && (req.method === 'GET' || req.method === 'HEAD')) {
       return Response.redirect(env.APP_URL + url.pathname + url.search, 301)
     }

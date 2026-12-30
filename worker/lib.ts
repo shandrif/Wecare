@@ -16,6 +16,8 @@ export interface Env {
   GEMINI_API_KEY?: string
   GEMINI_MODEL?: string
   PROXY_KEY?: string
+  /** Replaces PROXY_KEY. While both are set, both are accepted, so the connector can change over without downtime */
+  PROXY_KEY_2?: string
 }
 
 export interface User {
@@ -117,7 +119,7 @@ export async function clientKey(c: Ctx): Promise<string> {
   // The IP is only used, hashed, as a short-lived rate-limit key. It is never stored with a complaint.
   // Behind the custom-domain proxy every request comes from the proxy, so it passes the visitor's IP along.
   // Trust that header only when the proxy also sends the shared key.
-  const viaProxy = c.env.PROXY_KEY && c.req.header('x-wecare-proxy-key') === c.env.PROXY_KEY
+  const viaProxy = isProxyKey(c.env, c.req.header('x-wecare-proxy-key'))
   const ip = (viaProxy ? c.req.header('x-wecare-client-ip') : null) || c.req.header('cf-connecting-ip') || 'local'
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip))
   return b64url(new Uint8Array(digest)).slice(0, 16)
@@ -183,11 +185,14 @@ export async function notify(
   await Promise.all(to.map((e) => sendEmail(env, e, `VoiceUp: ${emailTitle}`, `${emailTitle}\n\nSign in to VoiceUp to read it:\n${url}`, alertContent(emailTitle, url ?? ''))))
 }
 
-const emailSetUp = (env: Env) => Boolean(env.EMAIL_FROM && env.PROXY_KEY && env.APP_URL)
+export const isProxyKey = (env: Env, key: string | null | undefined): boolean => Boolean(key) && (key === env.PROXY_KEY || key === env.PROXY_KEY_2)
+const proxyKey = (env: Env) => env.PROXY_KEY_2 || env.PROXY_KEY
+
+const emailSetUp = (env: Env) => Boolean(env.EMAIL_FROM && proxyKey(env) && env.APP_URL)
 
 // The domain is in another Cloudflare account, so proxy/worker.js there sends the emails for us
 const connector = (env: Env, init: RequestInit = {}) => fetch(`${env.APP_URL}/__voiceup/email`, {
-  ...init, headers: { 'x-wecare-proxy-key': env.PROXY_KEY!, 'content-type': 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(8000),
+  ...init, headers: { 'x-wecare-proxy-key': proxyKey(env)!, 'content-type': 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(8000),
 }).then((res) => res.json<{ ready?: boolean; sent?: boolean; code?: string; message?: string }>())
 
 /** Asks the connector whether it can send. False until its EMAIL binding is added */

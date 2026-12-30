@@ -119,6 +119,8 @@ A Worker can only take a custom domain from its own account. For a domain on ano
 
 The proxy passes the visitor's IP with the shared key, so rate limits stay per person. Without the key the app ignores that header.
 
+To replace the key without downtime, add the new value here as the secret `PROXY_KEY_2`, change `PROXY_KEY` on the proxy to the same value, then delete the old `PROXY_KEY` secret here. Both are accepted while both are set. Different keys on the two sides take the site down.
+
 ## Optional integrations
 
 AI classification and the compliance assistant. Set one key. Gemini is used first if both are set:
