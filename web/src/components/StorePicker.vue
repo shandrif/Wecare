@@ -5,7 +5,7 @@ import { pick, t } from '../i18n'
 
 interface Store { id: number; code: string; name: string; name_ar: string | null; city: string }
 
-const props = defineProps<{ stores: Store[]; id?: string }>()
+const props = defineProps<{ stores: Store[]; id?: string; optional?: boolean }>()
 const model = defineModel<number | ''>({ required: true })
 
 const query = ref('')
@@ -62,8 +62,8 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'Escape') open.value = false
 }
 
-// The form can't be sent until a store from the list is picked
-watch([model, query], () => input.value?.setCustomValidity(model.value ? '' : t('Choose your branch from the list')), { flush: 'post' })
+// The form can't be sent until a store from the list is picked. An optional store may also be left empty
+watch([model, query], () => input.value?.setCustomValidity(model.value || (props.optional && !query.value.trim()) ? '' : t('Choose your branch from the list')), { flush: 'post' })
 </script>
 
 <template>
@@ -80,7 +80,7 @@ watch([model, query], () => input.value?.setCustomValidity(model.value ? '' : t(
       aria-autocomplete="list"
       autocomplete="off"
       :placeholder="t('Type your branch name or code')"
-      required
+      :required="!optional"
       @input="onInput"
       @focus="open = true"
       @blur="open = false"

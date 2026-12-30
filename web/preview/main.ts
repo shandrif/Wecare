@@ -41,12 +41,13 @@ window.fetch = async (input, init) => {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
   if (url.endsWith('/meta')) return json(meta)
   if (url.endsWith('/complaints/anonymous')) return json({ id: 'WC-SAMPLE01' })
+  if (url.endsWith('/feedback')) return json({ ok: true }, 201)
   return json({ error: 'This is a design preview. Nothing is sent.' }, 400)
 }
 
 // The preview opens on the page being reviewed; the logo leads to the landing page
 const history = createMemoryHistory()
-history.replace('/report')
+history.replace('/feedback')
 const router = createRouter({
   history,
   scrollBehavior: () => ({ top: 0 }),

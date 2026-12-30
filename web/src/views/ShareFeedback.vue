@@ -64,7 +64,7 @@ async function submit() {
           <div class="grid sm:grid-cols-2 gap-4">
             <div>
               <label class="label" for="store">{{ t('Your store') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
-              <StorePicker id="store" v-model="form.store_id" :stores="stores" />
+              <StorePicker id="store" v-model="form.store_id" :stores="stores" optional />
             </div>
             <div>
               <label class="label" for="nm">{{ t('Your name') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
