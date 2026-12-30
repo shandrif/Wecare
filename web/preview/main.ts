@@ -47,9 +47,9 @@ window.fetch = async (input, init) => {
   if (url.endsWith('/complaints/anonymous')) {
     const b = JSON.parse(String(init?.body))
     if (b.leaders.includes(1)) {
-      const keys = [`id:${b.employee_no.toUpperCase()}`, `name:${b.reporter_name.toLowerCase()}`]
-      if (keys.some((k) => toCeo.includes(k))) return json({ error: 'You can send one complaint a year to the CEO, and you have already sent it. Choose another leader' }, 409)
-      toCeo.push(...keys)
+      const no = b.employee_no.toUpperCase()
+      if (toCeo.includes(no)) return json({ error: 'You can send one complaint a year to the CEO, and you have already sent it. Choose another leader' }, 409)
+      toCeo.push(no)
     }
     return json({ id: 'WC-SAMPLE01' })
   }

@@ -272,7 +272,7 @@ test('grievance workflow', async (t) => {
     const other = { reporter_name: `Someone Else ${run}`, employee_no: `X-${run}` }
     assert.equal((await file({ leaders: [ceoUser.id] })).status, 409)
     assert.equal((await file({ leaders: [ceoUser.id, chroUser.id], reporter_name: other.reporter_name, employee_no: `d${run}` })).status, 409, 'same employee ID, written differently')
-    assert.equal((await file({ leaders: [ceoUser.id], employee_no: other.employee_no })).status, 409, 'same name')
+    assert.equal((await file({ leaders: [ceoUser.id], employee_no: `N-${run}` })).status, 201, 'same name, another employee ID')
     assert.equal((await file({})).status, 201, 'other leaders have no limit')
     const ok = await file({ leaders: [ceoUser.id], ...other })
     assert.equal(ok.status, 201, 'another employee can write to the CEO')

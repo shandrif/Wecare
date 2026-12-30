@@ -156,7 +156,7 @@ async function createComplaint(
   if (toLeaders && !phoneRaw) throw new HttpError(400, 'Mobile number is required')
   const phone = phoneRaw || null
   const people = parsePeople(body.people, reporterName ?? '')
-  await checkCeoLimit(env, leaders, employeeNo, reporterName)
+  await checkCeoLimit(env, leaders, employeeNo)
 
   const id = newComplaintId()
   await env.DB.prepare(
@@ -179,15 +179,15 @@ async function createComplaint(
   return { id }
 }
 
-/** One complaint to the CEO in 12 months, for the same employee ID or the same name */
-async function checkCeoLimit(env: Env, chosen: number[], employeeNo: string, name: string | null) {
+/** One complaint to the CEO in 12 months, for the same employee ID */
+async function checkCeoLimit(env: Env, chosen: number[], employeeNo: string) {
   const ceos = (await leadersTitled(env, 'CEO')).filter((id) => chosen.includes(id))
   if (!ceos.length) return
-  const { results } = await env.DB.prepare(`SELECT c.reporter_employee_no AS no, c.reporter_name AS name FROM complaints c
+  const { results } = await env.DB.prepare(`SELECT c.reporter_employee_no AS no FROM complaints c
     WHERE c.created_at > datetime('now', '-1 year') AND EXISTS (SELECT 1 FROM complaint_leaders cl JOIN users u ON u.id = cl.user_id
-      WHERE cl.complaint_id = c.id AND UPPER(TRIM(u.title)) = 'CEO')`).all<{ no: string | null; name: string | null }>()
-  const no = employeeKey(employeeNo), key = nameKey(name ?? '')
-  if (results.some((r) => (r.no && employeeKey(r.no) === no) || (key && r.name && nameKey(r.name) === key))) {
+      WHERE cl.complaint_id = c.id AND UPPER(TRIM(u.title)) = 'CEO')`).all<{ no: string | null }>()
+  const no = employeeKey(employeeNo)
+  if (results.some((r) => r.no && employeeKey(r.no) === no)) {
     throw new HttpError(409, 'You can send one complaint a year to the CEO, and you have already sent it. Choose another leader')
   }
 }
