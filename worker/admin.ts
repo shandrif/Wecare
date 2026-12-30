@@ -243,7 +243,7 @@ adminRoutes.post('/alerts/:target/test', async (c) => {
   if (!(await emailReady(c.env))) throw new HttpError(409, 'The email service is not connected yet')
   const row = await c.env.DB.prepare('SELECT emails FROM alert_emails WHERE target = ?').bind(target).first<{ emails: string }>()
   if (!row) throw new HttpError(400, 'Save an email address first')
-  const failed = (await Promise.all(row.emails.split(',').map((e) => sendEmail(c.env, e, 'VoiceUp: test email', 'Email alerts from VoiceUp reach this address.')))).filter((x) => x !== null)
+  const failed = (await Promise.all(row.emails.split(',').map((e) => sendEmail(c.env, e, 'VoiceUp: test email', 'Email alerts from VoiceUp reach this address.', { heading: 'Test email', text: 'Email alerts from VoiceUp reach this address.' })))).filter((x) => x !== null)
   if (failed.some((x) => x === 'E_RECIPIENT_NOT_ALLOWED' || x === 'E_RECIPIENT_PLAN_RESTRICTED')) throw new HttpError(409, 'This address is not confirmed in Cloudflare yet')
   if (failed.length) throw new HttpError(409, 'The email service did not accept the test email')
   return c.json({ ok: true })

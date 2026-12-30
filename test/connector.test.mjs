@@ -5,7 +5,7 @@ import connector from '../proxy/worker.js'
 
 const call = (env, init = {}, path = '/__voiceup/email') => connector.fetch(new Request(`https://voiceup.example${path}`, init), { ORIGIN: 'https://app.example', PROXY_KEY: 'k', ...env })
 const key = { 'x-wecare-proxy-key': 'k' }
-const mail = { from: 'voiceup@example.com', to: 'hr@example.com', subject: 'S', text: 'T' }
+const mail = { from: 'voiceup@example.com', to: 'hr@example.com', subject: 'S', text: 'T', html: '<p>T</p>' }
 const post = { method: 'POST', headers: key, body: JSON.stringify(mail) }
 
 test('the email address refuses anyone without the key', async () => {

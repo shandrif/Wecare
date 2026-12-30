@@ -113,6 +113,11 @@ authRoutes.post('/forgot', async (c) => {
     await sendEmail(
       c.env, email, 'Reset your VoiceUp password',
       `Use this link within one hour to set a new password:\n\n${c.env.APP_URL}/reset?token=${token}\n\nIf you did not ask for this, ignore this email.`,
+      {
+        heading: 'Reset your password',
+        text: 'This link works for one hour. If you did not ask for this, ignore this email.',
+        button: { label: 'Set a new password', url: `${c.env.APP_URL}/reset?token=${token}` },
+      },
     )
     await audit(c.env, { id: row.id, role: row.role }, 'password_reset_requested', 'user', row.id)
   }

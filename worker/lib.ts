@@ -1,3 +1,4 @@
+import { alertContent, emailHtml, type EmailContent } from './email'
 import type { Context } from 'hono'
 
 export type Role = 'employee' | 'investigator' | 'hr' | 'compliance' | 'admin' | 'executive'
@@ -179,7 +180,7 @@ export async function notify(
   const url = link && env.APP_URL ? `${env.APP_URL}${link}` : env.APP_URL
   const to = [...new Set(results.flatMap((r) => r.emails.split(',')))]
   // Complaint details stay in VoiceUp: the email carries only the complaint number and a link
-  await Promise.all(to.map((e) => sendEmail(env, e, `VoiceUp: ${emailTitle}`, `${emailTitle}\n\nSign in to VoiceUp to read it:\n${url}`)))
+  await Promise.all(to.map((e) => sendEmail(env, e, `VoiceUp: ${emailTitle}`, `${emailTitle}\n\nSign in to VoiceUp to read it:\n${url}`, alertContent(emailTitle, url ?? ''))))
 }
 
 const emailSetUp = (env: Env) => Boolean(env.EMAIL_FROM && env.PROXY_KEY && env.APP_URL)
@@ -195,9 +196,9 @@ export async function emailReady(env: Env): Promise<boolean> {
 }
 
 /** Null when sent, otherwise the reason. Never throws: a failed email must not undo what the user did */
-export async function sendEmail(env: Env, to: string, subject: string, text: string): Promise<string | null> {
+export async function sendEmail(env: Env, to: string, subject: string, text: string, content: EmailContent): Promise<string | null> {
   if (!emailSetUp(env)) return 'NOT_SET_UP'
-  const res = await connector(env, { method: 'POST', body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text }) })
+  const res = await connector(env, { method: 'POST', body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text, html: emailHtml(content, env.APP_URL!) }) })
     .catch((e) => ({ sent: false, code: 'UNREACHABLE', message: String(e) }))
   if (res.sent === true) return null
   console.error('email not sent', res.code, res.message)

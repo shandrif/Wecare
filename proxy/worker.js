@@ -14,8 +14,8 @@ async function email(request, env) {
   if (request.method !== 'POST') return new Response('Not found', { status: 404 })
   if (!env.EMAIL) return Response.json({ sent: false, code: 'NO_BINDING' }, { status: 503 })
   try {
-    const { from, to, subject, text } = await request.json()
-    await env.EMAIL.send({ from: { email: from, name: 'VoiceUp' }, to, subject, text })
+    const { from, to, subject, text, html } = await request.json()
+    await env.EMAIL.send({ from: { email: from, name: 'VoiceUp' }, to, subject, text, ...(html && { html }) })
     return Response.json({ sent: true })
   } catch (e) {
     return Response.json({ sent: false, code: e.code ?? 'FAILED', message: String(e.message ?? e) }, { status: 502 })
