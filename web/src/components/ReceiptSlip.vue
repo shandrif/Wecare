@@ -22,7 +22,7 @@ defineProps<{ id: string; preview?: boolean }>()
       <span v-if="!preview" class="absolute -end-[26px] -top-[10px] size-5 rounded-full bg-page border border-line" />
     </div>
     <div class="px-6 pt-4 pb-5 text-[13px] leading-[19px] text-ink-2">
-      {{ t('To follow it, enter this complaint number and your branch on the Track page') }}
+      {{ t('To follow it, enter this complaint number, your employee ID and your branch on the Track page') }}
     </div>
   </div>
 </template>

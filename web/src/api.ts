@@ -44,6 +44,8 @@ export const STATUS_LABEL: Record<string, string> = {
 
 // The teams a case moves between
 export const TEAM_LABEL: Record<string, string> = { hr: 'HR', investigator: 'Investigation', compliance: 'Compliance' }
+/** Who a case can be with: a team, the leaders it was sent to, or the CHRO for the final close */
+export const HOLDER_LABEL: Record<string, string> = { ...TEAM_LABEL, leadership: 'Leadership', chro: 'CHRO' }
 
 export const SENDER_LABEL: Record<string, string> = {
   reporter: 'Reporter', investigator: 'Investigator', hr: 'HR', compliance: 'Compliance', admin: 'Admin', executive: 'Leadership',

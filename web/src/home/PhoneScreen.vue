@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Four small screens of the real app, drawn, not live
-import { ArrowRight, FileText, HeartHandshake, LockKeyhole, Paperclip, Send } from 'lucide-vue-next'
+import { AlarmClockPlus, ArrowRight, Banknote, HeartHandshake, LockKeyhole, Paperclip, Send } from 'lucide-vue-next'
 import IPhoneMockup from '../components/inspira/IPhoneMockup.vue'
 import { t } from '../i18n'
 
@@ -14,8 +14,9 @@ defineProps<{ step: number }>()
       <Transition name="screen" mode="out-in">
         <div :key="step" class="size-full px-4 pt-12 pb-5 flex flex-col gap-3">
           <template v-if="step === 0">
-            <div class="text-[17px] leading-[23px] font-bold">{{ t('Report without an account') }}</div>
-            <div class="rounded-[12px] border border-accent bg-accent-soft p-3.5 flex items-center gap-2.5 text-[13px] font-medium"><FileText :size="18" class="text-accent shrink-0" />{{ t('File a complaint') }}<ArrowRight :size="14" class="ms-auto shrink-0 rtl:rotate-180" /></div>
+            <div class="text-[17px] leading-[23px] font-bold">{{ t('File a complaint') }}</div>
+            <div class="rounded-[12px] border border-line-strong p-3.5 flex items-center gap-2.5 text-[13px] font-medium"><AlarmClockPlus :size="18" class="text-accent shrink-0" />{{ t('Overtime') }}</div>
+            <div class="rounded-[12px] border border-accent bg-accent-soft p-3.5 flex items-center gap-2.5 text-[13px] font-medium"><Banknote :size="18" class="text-accent shrink-0" />{{ t('Wages & payroll') }}<ArrowRight :size="14" class="ms-auto shrink-0 rtl:rotate-180" /></div>
             <div class="rounded-[12px] border border-line-strong p-3.5 flex items-center gap-2.5 text-[13px] leading-[18px] font-medium"><LockKeyhole :size="18" class="text-accent shrink-0" />{{ t('Classified message to senior leadership') }}</div>
           </template>
           <template v-else-if="step === 1">

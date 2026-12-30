@@ -7,16 +7,15 @@ import PublicFrame from '../components/PublicFrame.vue'
 import { t } from '../i18n'
 import Actions from '../home/Actions.vue'
 import Assurance from '../home/Assurance.vue'
-import FeedbackStrip from '../home/FeedbackStrip.vue'
 import Headline from '../home/Headline.vue'
 import HeroVideo from '../home/HeroVideo.vue'
 import PhoneScreen from '../home/PhoneScreen.vue'
 import { promises } from '../home/content'
 
 const steps = [
-  { title: 'Report without an account', body: 'No sign-in needed. You get a complaint number to follow your complaint.' },
+  { title: 'File a complaint', body: 'No sign-in needed. You get a complaint number to follow your complaint.' },
   { title: 'Attachments (if needed)', body: 'You can add files to your complaint if they help explain it. They are kept in private storage.' },
-  { title: 'Keep your complaint number with you at all times', body: 'To follow it, enter this complaint number and your branch on the Track page' },
+  { title: 'Keep your complaint number with you at all times', body: 'To follow it, enter this complaint number, your employee ID and your branch on the Track page' },
   { title: 'Talk to HR without meeting', body: 'Answer questions and send updates through the complaint, with or without an account.' },
 ]
 const at = ref(0)
@@ -33,7 +32,7 @@ onUnmounted(() => io?.disconnect())
 <template>
   <PublicFrame>
   <div class="first-screen flex flex-col">
-    <section class="relative isolate overflow-hidden flex-1 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] text-white">
+    <section class="relative isolate overflow-hidden flex-1 grid max-lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] text-white">
       <RibbonBackground class="-z-10" />
       <div class="max-lg:order-2 flex flex-col justify-center px-5 md:px-8 xl:px-12 py-5 md:py-8">
         <Headline />
@@ -43,7 +42,6 @@ onUnmounted(() => io?.disconnect())
       <!-- The film runs off the edge of the page behind one long curve -->
       <div class="curve relative overflow-hidden max-lg:h-[25svh] md:max-lg:h-[38svh] lg:min-h-[400px]"><HeroVideo class="absolute inset-0" /></div>
     </section>
-    <FeedbackStrip />
   </div>
 
   <section class="bg-tan text-ink">

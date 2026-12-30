@@ -4,7 +4,7 @@ import { pick, t } from '../i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight, Download, Lock, Paperclip } from 'lucide-vue-next'
-import { TEAM_LABEL, ageDays, api, cached, fetchCached, fmtDate, fmtDateTime, fmtSize, leaderList, session } from '../api'
+import { HOLDER_LABEL, TEAM_LABEL, ageDays, api, cached, fetchCached, fmtDate, fmtDateTime, fmtSize, leaderList, session } from '../api'
 import { uploadAll } from '../upload'
 import RiskTick from '../components/RiskTick.vue'
 const SOURCE_LABEL: Record<string, string> = { gemini: 'Classified by Gemini', claude: 'Classified by Claude', rules: 'Classified by keyword rules' }
@@ -50,10 +50,13 @@ async function act(label: string, fn: () => Promise<unknown>, success?: string) 
 }
 
 // Every team except the one holding it; Close is offered separately
-const destinations = computed(() => Object.keys(TEAM_LABEL).filter((k) => k !== c.value?.holder))
+const destinations = computed(() => [
+  ...Object.keys(TEAM_LABEL).filter((k) => k !== c.value?.holder),
+  ...(c.value?.closing && c.value.leader_only ? ['leadership'] : []), // the CHRO gives a classified message back
+])
 function send() {
   const to = action.to
-  const done = to === 'close' ? t('Case closed. The employee has been told') : t('Sent to {team}', { team: t(TEAM_LABEL[to]) })
+  const done = to !== 'close' ? t('Sent to {team}', { team: teamName(to) }) : c.value.final_close ? t('Case closed. The employee has been told') : t('Sent to {team}', { team: teamName('chro') })
   return act('send', async () => {
     await api('POST', `/complaints/${id}/handoff`, { to, note: action.note })
     action.note = ''
@@ -81,7 +84,7 @@ async function upload(e: Event) {
   })
 }
 
-const teamName = (k: string) => (k === 'close' ? t('Closed') : k === 'leadership' ? t('Leadership') : t(TEAM_LABEL[k] ?? k))
+const teamName = (k: string) => (k === 'close' ? t('Closed') : t(HOLDER_LABEL[k] ?? k))
 const employeeMessages = computed(() => c.value?.messages.filter((m: any) => !m.internal) ?? [])
 
 onMounted(load)
@@ -109,7 +112,7 @@ onMounted(load)
       <div class="min-w-0 flex flex-col gap-6">
         <div v-if="c.sent_to?.length" class="flex items-start gap-2.5 rounded-[10px] bg-accent-soft px-4 py-3 text-[13px] leading-[19px] text-accent-ink">
           <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
-          <p v-if="c.leader_only">{{ t('The employee sent this directly to leadership ({leaders}). Only they can see it. HR and the other teams see it only if one of them sends it on.', { leaders: leaderList(c.sent_to, t) }) }}</p>
+          <p v-if="c.leader_only && !c.closing">{{ t('The employee sent this directly to leadership ({leaders}). Only they can see it. HR and the other teams see it only if one of them sends it on.', { leaders: leaderList(c.sent_to, t) }) }}</p>
           <p v-else>{{ t('The employee first sent this directly to {leader}', { leader: leaderList(c.sent_to, t) }) }}</p>
         </div>
 
@@ -149,18 +152,18 @@ onMounted(load)
               <div class="mt-1.5 flex flex-wrap gap-2" role="radiogroup" :aria-label="t('2. Who gets it next?')">
                 <label v-for="k in destinations" :key="k" class="h-10 px-4 inline-flex items-center rounded-[10px] border cursor-pointer text-[14px] transition-colors"
                   :class="action.to === k ? 'border-accent bg-accent-soft text-accent-ink font-medium' : 'border-line-strong hover:bg-raised'">
-                  <input v-model="action.to" type="radio" :value="k" class="sr-only" />{{ t(TEAM_LABEL[k]) }}
+                  <input v-model="action.to" type="radio" :value="k" class="sr-only" />{{ teamName(k) }}
                 </label>
                 <label class="h-10 px-4 inline-flex items-center rounded-[10px] border text-[14px] transition-colors"
                   :class="[action.to === 'close' ? 'border-accent bg-accent-soft text-accent-ink font-medium' : 'border-line-strong', c.can_close ? 'cursor-pointer hover:bg-raised' : 'opacity-50 cursor-not-allowed']">
                   <input v-model="action.to" type="radio" value="close" class="sr-only" :disabled="!c.can_close" />{{ t('Close, problem solved') }}
                 </label>
               </div>
-              <p v-if="!c.can_close" class="mt-1.5 text-[12px] text-ink-3">{{ t('High risk case: only Compliance can close it') }}</p>
-              <p v-else-if="action.to === 'close'" class="mt-1.5 text-[12px] text-ink-3">{{ t('The employee reads your note as the outcome') }}</p>
+              <p v-if="!c.can_close" class="mt-1.5 text-[12px] text-ink-3">{{ t('High risk case: send it to Compliance before it is closed') }}</p>
+              <p v-else-if="action.to === 'close'" class="mt-1.5 text-[12px] text-ink-3">{{ t(c.final_close ? 'The employee reads your note as the outcome' : 'It goes to the CHRO, who gives the final close') }}</p>
             </div>
             <button class="btn-primary self-start h-10 px-5" :disabled="busy === 'send' || !action.to || action.note.trim().length < 3">
-              {{ action.to === 'close' ? t('Close case') : action.to ? t('Send to {team}', { team: t(TEAM_LABEL[action.to]) }) : t('Send') }}
+              {{ action.to === 'close' && c.final_close ? t('Close case') : action.to ? t('Send to {team}', { team: teamName(action.to === 'close' ? 'chro' : action.to) }) : t('Send') }}
             </button>
           </form>
         </section>

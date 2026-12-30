@@ -22,7 +22,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
   try {
     const r = await api<{ id: string }>('POST', '/complaints/anonymous', payload)
     if (files.length) {
-      await api('POST', '/track/login', { id: r.id, store_id: payload.store_id })
+      await api('POST', '/track/login', { id: r.id, employee_no: payload.employee_no, store_id: payload.store_id })
       failedUploads.value = await uploadAll('/track/attachments', files)
       await api('POST', '/track/logout')
     }
@@ -39,7 +39,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
 
 <template>
   <PublicFrame>
-    <PageBand v-if="!receipt" :title="t('Report without an account')" :text="t('No sign-in needed. You get a complaint number to follow your complaint.')" />
+    <PageBand v-if="!receipt" :title="t('File a complaint')" :text="t('No sign-in needed. You get a complaint number to follow your complaint.')" />
     <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1100px] mx-auto">
       <div v-if="receipt" class="max-w-[520px] mx-auto rise">
         <h1 class="text-[28px] leading-[34px] font-medium tracking-[-0.01em]">{{ t(toLeaders ? 'Your message was received' : 'Your complaint was received') }}</h1>
@@ -48,7 +48,7 @@ async function submit(payload: ComplaintPayload, files: File[]) {
           <TriangleAlert :size="20" :stroke-width="1.75" class="shrink-0 mt-0.5 text-ink" />
           <div>
             <p class="text-[16px] leading-[22px] font-bold text-ink">{{ t('Keep your complaint number with you at all times') }}</p>
-            <p class="mt-1.5 text-[14px] leading-[21px] text-ink-2"><strong class="font-semibold text-ink">{{ t('Write it down or take a screenshot now.') }}</strong> {{ t('You need it with your branch to follow your complaint and read replies. We cannot look it up for you, so if you lose it you cannot open this complaint again.') }}</p>
+            <p class="mt-1.5 text-[14px] leading-[21px] text-ink-2"><strong class="font-semibold text-ink">{{ t('Write it down or take a screenshot now.') }}</strong> {{ t('You need it with your employee ID and branch to follow your complaint and read replies. We cannot look it up for you, so if you lose it you cannot open this complaint again.') }}</p>
           </div>
         </div>
         <div v-if="failedUploads.length" class="mt-4 p-3 rounded-[8px] bg-raised text-[13px]">
@@ -71,13 +71,13 @@ async function submit(payload: ComplaintPayload, files: File[]) {
             <Lock :size="18" :stroke-width="1.5" class="text-accent" />
             <h2 class="mt-3 text-[15px] font-medium">{{ t('Who sees your details') }}</h2>
             <ul class="mt-3 flex flex-col gap-2.5 text-[13px] leading-[19px] text-ink-2">
-              <li>{{ t('Your name, employee ID and mobile number are optional. Only your branch is required') }}</li>
+              <li>{{ t('Your branch and employee ID are required. A message to senior leadership also needs your name and mobile number') }}</li>
               <li>{{ t('Only the team handling your complaint sees your details') }}</li>
               <li>{{ t('Your store, area manager and regional manager never see who filed') }}</li>
               <li>{{ t('Each time someone opens your complaint it is recorded') }}</li>
               <li>{{ t('You can send it straight to one, several or all senior leaders') }}</li>
               <li>{{ t('Your store is used to show HR where problems come from') }}</li>
-              <li class="font-semibold text-ink">{{ t('Keep your complaint number private and with you. With your branch it opens your complaint') }}</li>
+              <li class="font-semibold text-ink">{{ t('Keep your complaint number private and with you. With your employee ID and branch it opens your complaint') }}</li>
             </ul>
           </div>
         </aside>

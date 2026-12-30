@@ -5,7 +5,7 @@ import { requireRole, requireUser } from './auth'
 import {
   type AppEnv, type Ctx, type Env, type Role, type Status, type User, HttpError, OPEN_STATUSES, STAFF_ROLES, STATUSES,
   actorOf, addEvent, audit, clientKey, newComplaintId, newToken, notify, rateLimit,
-  nameKey, riskLevel, str, usersWithRole,
+  employeeKey, nameKey, riskLevel, str, usersWithRole,
 } from './lib'
 
 // ---------- shared ----------
@@ -19,6 +19,7 @@ interface ComplaintRow {
   store_id: number | null; reporter_name: string | null; reporter_employee_no: string | null; reporter_phone: string | null
   holder: Team | null
   direct_to: number | null; leader_only: number
+  closing_from: string | null
 }
 
 // Days the employee has to dispute a resolved complaint before it closes by itself.
@@ -27,7 +28,10 @@ export const DISPUTE_DAYS = 7
 // The teams a case moves between. Each open case is with exactly one of them.
 export const TEAMS = ['hr', 'investigator', 'compliance'] as const
 export type Team = (typeof TEAMS)[number]
-const TEAM_NAME: Record<Team | 'leadership', string> = { hr: 'HR', investigator: 'Investigation', compliance: 'Compliance', leadership: 'Leadership' }
+type Holder = Team | 'leadership' | 'chro'
+const TEAM_NAME: Record<Holder, string> = { hr: 'HR', investigator: 'Investigation', compliance: 'Compliance', leadership: 'Leadership', chro: 'CHRO' }
+// These always go straight to senior leadership, never to HR as a normal complaint
+const DIRECT_TOPICS = ['theft', 'sexual-harassment']
 // What the employee sees while their complaint is with each team
 const TEAM_STATUS: Record<Team, Status> = { hr: 'under_review', investigator: 'investigation', compliance: 'under_review' }
 
@@ -45,6 +49,14 @@ async function getComplaint(env: Env, id: string): Promise<ComplaintRow> {
   if (!row) throw new HttpError(404, 'Complaint not found')
   return row
 }
+
+/** Active leaders with this job title */
+async function leadersTitled(env: Env, title: 'CEO' | 'CHRO'): Promise<number[]> {
+  const { results } = await env.DB.prepare("SELECT id FROM users WHERE role = 'executive' AND active = 1 AND UPPER(TRIM(title)) = ?").bind(title).all<{ id: number }>()
+  return results.map((r) => r.id)
+}
+/** Only the CHRO gives the final close */
+const isChro = async (env: Env, user: User) => user.role === 'executive' && (await leadersTitled(env, 'CHRO')).includes(user.id)
 
 async function touch(env: Env, id: string) {
   await env.DB.prepare("UPDATE complaints SET updated_at = datetime('now') WHERE id = ?").bind(id).run()
@@ -133,16 +145,19 @@ async function createComplaint(
   const departmentId = await validDepartment(env, body.department_id)
   // Every complaint carries who filed it and their store. The case team sees them; the store and its managers do not.
   const storeId = await validStore(env, body.store_id)
-  // Only the branch is required. Name, employee ID and mobile number are up to the employee.
-  const reporterName = optional(body.reporter_name) ? str(body.reporter_name, 'Full name', 2, 120) : null
-  const employeeNo = optional(body.employee_no) ? str(body.employee_no, 'Employee ID', 1, 40) : null
-  if (employeeNo && !/^[A-Za-z0-9-]+$/.test(employeeNo)) throw new HttpError(400, 'Employee ID can use letters, numbers and dashes')
-  const phoneRaw = typeof body.phone === 'string' ? body.phone.trim() : ''
-  if (phoneRaw && !/^\+?[0-9 ()-]{7,20}$/.test(phoneRaw)) throw new HttpError(400, 'Enter a valid mobile number')
-  const phone = phoneRaw || null
-  const people = parsePeople(body.people, reporterName ?? '')
   const leaders = await validLeaders(env, body.leaders ?? body.direct_to)
   const toLeaders = leaders.length > 0
+  if (!toLeaders && DIRECT_TOPICS.includes(category) && (await activeLeaders(env)).length) throw new HttpError(400, 'Choose at least one leader')
+  // The branch and employee ID are always required. A message to leadership needs the name and mobile number too.
+  const reporterName = toLeaders || optional(body.reporter_name) ? str(body.reporter_name, 'Full name', 2, 120) : null
+  const employeeNo = str(body.employee_no, 'Employee ID', 1, 40)
+  if (!/^[A-Za-z0-9-]+$/.test(employeeNo) || !employeeKey(employeeNo)) throw new HttpError(400, 'Employee ID can use letters, numbers and dashes')
+  const phoneRaw = typeof body.phone === 'string' ? body.phone.trim() : ''
+  if (phoneRaw && !/^\+?[0-9 ()-]{7,20}$/.test(phoneRaw)) throw new HttpError(400, 'Enter a valid mobile number')
+  if (toLeaders && !phoneRaw) throw new HttpError(400, 'Mobile number is required')
+  const phone = phoneRaw || null
+  const people = parsePeople(body.people, reporterName ?? '')
+  await checkCeoLimit(env, leaders, employeeNo, reporterName)
 
   const id = newComplaintId()
   await env.DB.prepare(
@@ -165,7 +180,19 @@ async function createComplaint(
   return { id }
 }
 
-/** The senior leader the employee chose to send the complaint to, instead of HR. */
+/** One complaint to the CEO in 12 months, for the same employee ID or the same name */
+async function checkCeoLimit(env: Env, chosen: number[], employeeNo: string, name: string | null) {
+  const ceos = (await leadersTitled(env, 'CEO')).filter((id) => chosen.includes(id))
+  if (!ceos.length) return
+  const { results } = await env.DB.prepare(`SELECT c.reporter_employee_no AS no, c.reporter_name AS name FROM complaints c
+    WHERE c.created_at > datetime('now', '-1 year') AND EXISTS (SELECT 1 FROM complaint_leaders cl JOIN users u ON u.id = cl.user_id
+      WHERE cl.complaint_id = c.id AND UPPER(TRIM(u.title)) = 'CEO')`).all<{ no: string | null; name: string | null }>()
+  const no = employeeKey(employeeNo), key = nameKey(name ?? '')
+  if (results.some((r) => (r.no && employeeKey(r.no) === no) || (key && r.name && nameKey(r.name) === key))) {
+    throw new HttpError(409, 'You can send one complaint a year to the CEO, and you have already sent it. Choose another leader')
+  }
+}
+
 /** True when an optional text field was filled in */
 const optional = (v: unknown) => typeof v === 'string' && v.trim() !== ''
 
@@ -194,7 +221,7 @@ async function leaderNames(env: Env, complaintId: string) {
 }
 
 /** Active leaders, shown on the complaint form */
-async function leaders(env: Env) {
+async function activeLeaders(env: Env) {
   const { results } = await env.DB.prepare("SELECT id, name, title FROM users WHERE role = 'executive' AND active = 1 ORDER BY id").all()
   return results
 }
@@ -227,7 +254,7 @@ async function flagRepeatedPeople(env: Env, id: string, title: string, people: P
   for (const p of people.filter((x) => x.relation === 'involved')) {
     const row = await env.DB.prepare("SELECT COUNT(DISTINCT p.complaint_id) AS n FROM complaint_people p JOIN team_complaints c ON c.id = p.complaint_id WHERE p.name_key = ? AND p.relation = 'involved'")
       .bind(p.key).first<{ n: number }>()
-    if ((row?.n ?? 0) >= 2) await notify(env, await usersWithRole(env, ['admin']), `${p.name} is named in ${row!.n} complaints`, `${id}: ${title}`, `/cases/${id}`)
+    if ((row?.n ?? 0) >= 2) await notify(env, await usersWithRole(env, ['admin']), `${p.name} is named in ${row!.n} complaints`, `${id}: ${title}`, `/cases/${id}`, `Complaint ${id} names someone already named before`)
   }
 }
 
@@ -328,7 +355,7 @@ function reporterRoutes(resolve: (c: Ctx) => Promise<{ id: string; actor: { id: 
     await audit(c.env, actor, 'message_sent', 'complaint', id)
     await touch(c.env, id)
     const row = await getComplaint(c.env, id)
-    const recipients = row.leader_only ? await leaderIds(c.env, id) : await usersWithRole(c.env, [row.holder ?? 'hr'])
+    const recipients = row.closing_from ? await leadersTitled(c.env, 'CHRO') : row.leader_only ? await leaderIds(c.env, id) : await usersWithRole(c.env, [row.holder ?? 'hr'])
     await notify(c.env, recipients, `New message on ${id}`, 'The reporter replied', `/cases/${id}`)
     return c.json({ ok: true })
   })
@@ -374,7 +401,7 @@ publicRoutes.get('/meta', async (c) => {
     c.env.DB.prepare('SELECT id, name, name_ar FROM departments ORDER BY name').all(),
     c.env.DB.prepare('SELECT id, code, name, name_ar, city FROM stores WHERE active = 1 ORDER BY city, name').all(),
   ])
-  return c.json({ categories: categories.results, departments: departments.results, stores: stores.results, leaders: await leaders(c.env) })
+  return c.json({ categories: categories.results, departments: departments.results, stores: stores.results, leaders: await activeLeaders(c.env) })
 })
 
 publicRoutes.post('/complaints/anonymous', async (c) => {
@@ -385,9 +412,10 @@ publicRoutes.post('/complaints/anonymous', async (c) => {
 const TRACK_COOKIE = 'wc_track'
 
 publicRoutes.post('/track/login', async (c) => {
-  // Followed with the complaint number and the branch it was filed from. Name and employee ID are optional, so they are not asked.
-  const body = await c.req.json<{ id?: string; store_id?: number | string }>()
+  // Followed with the complaint number, the employee ID and the branch it was filed from
+  const body = await c.req.json<{ id?: string; employee_no?: string; store_id?: number | string }>()
   const id = str(body.id, 'Complaint number', 4, 20).toUpperCase()
+  const employeeNo = str(body.employee_no, 'Employee ID', 1, 40)
   const storeId = Number(body.store_id)
   if (!Number.isInteger(storeId) || storeId <= 0) throw new HttpError(400, 'Choose your branch')
   await rateLimit(c.env, `track-ip:${await clientKey(c)}`, 20, 900)
@@ -395,11 +423,12 @@ publicRoutes.post('/track/login', async (c) => {
   if (Number((await c.env.KV.get(failKey)) ?? 0) >= 5) throw new HttpError(429, 'Too many attempts for this complaint. Try again in 15 minutes')
 
   // Only complaints filed without an account open this way; signed-in employees use My complaints
-  const row = await c.env.DB.prepare('SELECT store_id FROM complaints WHERE id = ? AND anonymous = 1')
-    .bind(id).first<{ store_id: number | null }>()
-  if (!row || row.store_id !== storeId) {
+  const row = await c.env.DB.prepare('SELECT store_id, reporter_employee_no AS no FROM complaints WHERE id = ? AND anonymous = 1')
+    .bind(id).first<{ store_id: number | null; no: string | null }>()
+  // Complaints from before the employee ID was required may have none: those open with the number and branch
+  if (!row || row.store_id !== storeId || (row.no && employeeKey(row.no) !== employeeKey(employeeNo))) {
     await c.env.KV.put(failKey, String(Number((await c.env.KV.get(failKey)) ?? 0) + 1), { expirationTtl: 900 })
-    throw new HttpError(401, 'Complaint number or branch is incorrect')
+    throw new HttpError(401, 'Complaint number, employee ID or branch is incorrect')
   }
   const token = newToken()
   await c.env.KV.put(`track:${token}`, id, { expirationTtl: 7200 })
@@ -418,7 +447,7 @@ publicRoutes.post('/track/logout', async (c) => {
 publicRoutes.route('/track', reporterRoutes(async (c) => {
   const token = getCookie(c, TRACK_COOKIE)
   const id = token ? await c.env.KV.get(`track:${token}`) : null
-  if (!id) throw new HttpError(401, 'Enter your complaint number and branch')
+  if (!id) throw new HttpError(401, 'Enter your complaint number, employee ID and branch')
   return { id, actor: { id: null, role: 'anonymous' } }
 }))
 
@@ -453,12 +482,20 @@ employeeRoutes.route('/:id', reporterRoutes(async (c) => {
 
 export const caseRoutes = new Hono<AppEnv>()
 
+const SENT_TO_CHRO = "EXISTS (SELECT 1 FROM case_actions ca WHERE ca.complaint_id = c.id AND ca.to_team = 'chro')"
+const sentToChro = async (env: Env, id: string) => Boolean(await env.DB.prepare(`SELECT 1 FROM complaints c WHERE c.id = ? AND ${SENT_TO_CHRO}`).bind(id).first())
+const SENT_TO_LEADER = 'EXISTS (SELECT 1 FROM complaint_leaders cl WHERE cl.complaint_id = c.id AND cl.user_id = ?)'
+/** What waits for this leader: messages sent to them, and for the CHRO also the cases to close */
+const leaderInbox = (chro: boolean) => `c.status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})
+  AND ((c.leader_only = 1 AND c.closing_from IS NULL AND ${SENT_TO_LEADER})${chro ? ' OR c.closing_from IS NOT NULL' : ''})`
+
 async function staffCase(c: Ctx): Promise<{ user: User; row: ComplaintRow }> {
   const user = requireRole(c, STAFF_ROLES)
   const row = await getComplaint(c.env, c.req.param('id') ?? '')
   if (user.role === 'investigator' && row.holder !== 'investigator' && row.assigned_to !== user.id) throw new HttpError(404, 'Complaint not found')
   // Leaders see only what was sent to them. While a complaint is leader-only, nobody else sees it, admins included.
-  if (user.role === 'executive' ? !(await leaderIds(c.env, row.id)).includes(user.id) : row.leader_only === 1) throw new HttpError(404, 'Complaint not found')
+  // The CHRO also sees every case sent to them for closing.
+  if (user.role === 'executive' ? !(await leaderIds(c.env, row.id)).includes(user.id) && !((await sentToChro(c.env, row.id)) && (await isChro(c.env, user))) : row.leader_only === 1) throw new HttpError(404, 'Complaint not found')
   return { user, row }
 }
 
@@ -469,10 +506,11 @@ caseRoutes.get('/', async (c) => {
   const args: unknown[] = []
   // Investigators see what is with their team, plus cases they worked on
   if (user.role === 'investigator') { where.push("(c.holder = 'investigator' OR c.assigned_to = ?)"); args.push(user.id) }
-  if (user.role === 'executive') { where.push('EXISTS (SELECT 1 FROM complaint_leaders cl WHERE cl.complaint_id = c.id AND cl.user_id = ?)'); args.push(user.id) } else where.push('c.leader_only = 0')
+  const chro = await isChro(c.env, user)
+  if (user.role === 'executive') { where.push(chro ? `(${SENT_TO_LEADER} OR ${SENT_TO_CHRO})` : SENT_TO_LEADER); args.push(user.id) } else where.push('c.leader_only = 0')
   if (status && (STATUSES as readonly string[]).includes(status)) { where.push('c.status = ?'); args.push(status) }
   if (view === 'inbox') {
-    if (user.role === 'executive') where.push(`c.leader_only = 1 AND c.status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})`)
+    if (user.role === 'executive') { where.push(leaderInbox(chro)); args.push(user.id) }
     else if (user.role === 'admin') where.push('c.holder IS NOT NULL')
     else { where.push('c.holder = ?'); args.push(user.role) }
   }
@@ -484,7 +522,7 @@ caseRoutes.get('/', async (c) => {
   if (am) { where.push('s.area_manager = ?'); args.push(am) }
   if (store) { where.push('s.id = ?'); args.push(Number(store)) }
   const { results } = await c.env.DB.prepare(
-    `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to, c.holder, c.leader_only,
+    `SELECT c.id, c.title, c.status, c.risk_level, c.risk_score, c.anonymous, c.created_at, c.updated_at, c.escalated_to, CASE WHEN c.closing_from IS NOT NULL THEN 'chro' ELSE c.holder END AS holder, c.leader_only,
             COALESCE((SELECT MAX(a.created_at) FROM case_actions a WHERE a.complaint_id = c.id), c.created_at) AS holder_since,
             t.topic_name AS category_name, t.topic_name_ar AS category_name_ar, d.name AS department_name, d.name_ar AS department_name_ar, u.name AS assignee_name,
             s.code AS store_code, s.name AS store_name, s.name_ar AS store_name_ar, s.city AS store_city, s.area_manager, s.regional_manager
@@ -501,7 +539,7 @@ caseRoutes.get('/', async (c) => {
 caseRoutes.get('/inbox-count', async (c) => {
   const user = requireRole(c, STAFF_ROLES)
   const row = user.role === 'executive'
-    ? await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM complaints c JOIN complaint_leaders cl ON cl.complaint_id = c.id AND cl.user_id = ? WHERE c.leader_only = 1 AND c.status IN (${OPEN_STATUSES.map((s) => `'${s}'`).join(',')})`).bind(user.id).first<{ n: number }>()
+    ? await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM complaints c WHERE ${leaderInbox(await isChro(c.env, user))}`).bind(user.id).first<{ n: number }>()
     : user.role === 'admin'
       ? await c.env.DB.prepare('SELECT COUNT(*) AS n FROM team_complaints WHERE holder IS NOT NULL').first<{ n: number }>()
       : await c.env.DB.prepare('SELECT COUNT(*) AS n FROM team_complaints WHERE holder = ?').bind(user.role).first<{ n: number }>()
@@ -544,7 +582,9 @@ caseRoutes.get('/:id', async (c) => {
 
   if (c.req.query('prefetch') !== '1') await audit(env, user, 'complaint_viewed', 'complaint', id)
   const sentTo = await leaderNames(env, id)
-  const leaderActs = user.role === 'executive' && row.leader_only === 1 && (OPEN_STATUSES as readonly string[]).includes(row.status)
+  const chro = await isChro(env, user)
+  const leaderActs = user.role === 'executive' && (OPEN_STATUSES as readonly string[]).includes(row.status)
+    && (row.closing_from ? chro : row.leader_only === 1 && (await leaderIds(env, id)).includes(user.id))
   const isInvestigator = user.role === 'investigator'
   return c.json({
     id, title: row.title, description: row.description, status: row.status, category: row.category,
@@ -555,10 +595,12 @@ caseRoutes.get('/:id', async (c) => {
     assigned_to: row.assigned_to,
     risk_level: isInvestigator ? null : row.risk_level, risk_score: isInvestigator ? null : row.risk_score,
     escalated_to: row.escalated_to, escalated_at: row.escalated_at, reopen_count: row.reopen_count,
-    holder: row.leader_only ? 'leadership' : row.holder,
+    holder: row.closing_from ? 'chro' : row.leader_only ? 'leadership' : row.holder,
     sent_to: sentTo, leader_only: row.leader_only === 1,
     can_act: leaderActs || (row.holder !== null && (user.role === row.holder || user.role === 'admin')),
-    can_close: leaderActs || canClose(row, user.role), actions: actions.results,
+    can_close: leaderActs || canClose(row, user.role),
+    // Anyone else who closes sends the case to the CHRO, who decides
+    final_close: chro, closing: row.closing_from !== null, actions: actions.results,
     people: people.results.map((p) => ({ id: p.id, name: p.name, role: p.role, relation: p.relation,
       other_cases: user.role === 'admin' && p.relation === 'involved' && p.others ? p.others.split(',') : [] })),
     dispute_until: row.status === 'resolved' && row.resolved_at ? addDays(row.resolved_at, DISPUTE_DAYS) : null,
@@ -584,11 +626,12 @@ caseRoutes.patch('/:id/status', async (c) => {
   const user = requireRole(c, ['hr', 'compliance', 'admin'])
   const body = await c.req.json<{ status?: string; note?: string }>()
   const status = body.status as Status
+  if (row.closing_from) throw new HttpError(409, `This case is with ${TEAM_NAME.chro}`)
   if (!STATUSES.includes(status)) throw new HttpError(400, 'Unknown status')
   if (status === row.status) throw new HttpError(409, 'The complaint already has this status')
   const note = body.note ? str(body.note, 'Note', 1, 2000) : null
   const done = status === 'resolved' || status === 'closed'
-  if (done && !canClose(row, user.role)) throw new HttpError(409, 'Only Compliance can close a high or critical case. Send it to Compliance')
+  if (done) throw new HttpError(409, 'Only the CHRO can close a case')
   await setStatus(c.env, row, status, note, user)
   return c.json({ ok: true })
 })
@@ -596,7 +639,7 @@ caseRoutes.patch('/:id/status', async (c) => {
 async function setStatus(env: Env, row: ComplaintRow, status: Status, note: string | null, user: { id: number | null; role: string }) {
   const done = status === 'resolved' || status === 'closed'
   await env.DB.prepare(
-    `UPDATE complaints SET status = ?, updated_at = datetime('now'),
+    `UPDATE complaints SET status = ?, updated_at = datetime('now'), closing_from = NULL,
        resolved_at = CASE WHEN ? THEN COALESCE(resolved_at, datetime('now')) ELSE NULL END,
        holder = CASE WHEN ? THEN NULL WHEN holder IS NULL AND leader_only = 0 THEN 'hr' ELSE holder END,
        reopen_count = reopen_count + ? WHERE id = ?`,
@@ -611,25 +654,44 @@ caseRoutes.post('/:id/handoff', async (c) => {
   const { user, row } = await staffCase(c)
   const body = await c.req.json<{ to?: string; note?: string }>()
   const byLeader = user.role === 'executive'
-  if (byLeader) {
-    // A leader decides on a complaint sent to them: close it, or involve a team
-    if (!row.leader_only || !(OPEN_STATUSES as readonly string[]).includes(row.status)) throw new HttpError(409, 'This case is no longer with you')
+  const chro = await isChro(c.env, user)
+  if (row.closing_from) {
+    // Waiting for the final close: nobody but the CHRO acts, admins included
+    if (!chro) throw new HttpError(403, `This case is with ${TEAM_NAME.chro}`)
+  } else if (byLeader) {
+    // A leader decides on a complaint sent to them: ask to close it, or involve a team
+    if (!row.leader_only || !(OPEN_STATUSES as readonly string[]).includes(row.status) || !(await leaderIds(c.env, row.id)).includes(user.id)) throw new HttpError(409, 'This case is no longer with you')
   } else {
     if (!row.holder) throw new HttpError(409, 'This case is already closed')
     if (user.role !== row.holder && user.role !== 'admin') throw new HttpError(403, `This case is with ${TEAM_NAME[row.holder]}`)
   }
   const note = str(body.note, 'What you did', 3, 4000)
   const to = body.to
-  if (to !== 'close' && !(TEAMS as readonly string[]).includes(to ?? '')) throw new HttpError(400, 'Choose who gets the case next')
-  if (to === 'close' && !byLeader && !canClose(row, user.role)) throw new HttpError(409, 'Only Compliance can close a high or critical case. Send it to Compliance')
-  const from: Team | 'leadership' = byLeader ? 'leadership' : row.holder!
+  // The CHRO can give a classified message back to the leaders it was sent to, without any team seeing it
+  const backToLeaders = to === 'leadership' && row.closing_from !== null && row.leader_only === 1
+  if (to !== 'close' && !backToLeaders && !(TEAMS as readonly string[]).includes(to ?? '')) throw new HttpError(400, 'Choose who gets the case next')
+  if (to === 'close' && !byLeader && !canClose(row, user.role)) throw new HttpError(409, 'Send a high or critical case to Compliance before it is closed')
+  const from: Holder = row.closing_from ? 'chro' : byLeader ? 'leadership' : row.holder!
+  const askChro = to === 'close' && !chro
+  const chros = askChro ? await leadersTitled(c.env, 'CHRO') : []
+  if (askChro && !chros.length) throw new HttpError(409, 'There is no active CHRO account to close this case. Ask an admin to add one')
 
   await c.env.DB.prepare('INSERT INTO case_actions (complaint_id, author_id, from_team, to_team, note) VALUES (?, ?, ?, ?, ?)')
-    .bind(row.id, user.id, from, to, note).run()
-  await audit(c.env, user, 'case_handoff', 'complaint', row.id, { from, to })
+    .bind(row.id, user.id, from, askChro ? 'chro' : to, note).run()
+  await audit(c.env, user, 'case_handoff', 'complaint', row.id, { from, to: askChro ? 'chro' : to })
   if (byLeader) {
     const others = (await leaderIds(c.env, row.id)).filter((u) => u !== user.id)
-    if (others.length) await notify(c.env, others, `${row.id}: ${user.name} ${to === 'close' ? 'closed it' : `sent it to ${TEAM_NAME[to as Team]}`}`, note, `/cases/${row.id}`)
+    if (others.length) await notify(c.env, others, `${row.id}: ${user.name} ${to === 'close' && chro ? 'closed it' : `sent it to ${TEAM_NAME[askChro ? 'chro' : to as Holder]}`}`, note, `/cases/${row.id}`)
+  }
+  if (askChro) {
+    await c.env.DB.prepare("UPDATE complaints SET closing_from = ?, holder = NULL, status = 'under_review', updated_at = datetime('now') WHERE id = ?").bind(from, row.id).run()
+    if (row.status !== 'under_review') await addEvent(c.env, row.id, 'status', { status: 'under_review', note: STATUS_LABEL.under_review })
+    await notify(c.env, chros, `${row.id} needs your approval to close`, note, `/cases/${row.id}`)
+    return c.json({ ok: true })
+  }
+  if (backToLeaders) {
+    await c.env.DB.prepare("UPDATE complaints SET closing_from = NULL, updated_at = datetime('now') WHERE id = ?").bind(row.id).run()
+    return c.json({ ok: true })
   }
   if (to === 'close') {
     // The closing note is the outcome the employee reads
@@ -640,7 +702,7 @@ caseRoutes.post('/:id/handoff', async (c) => {
   const status = TEAM_STATUS[team]
   const keep = user.role === 'investigator' // investigators keep read access to cases they worked on
   // Once a leader involves a team, the case joins the normal flow and that team can see it
-  await c.env.DB.prepare(`UPDATE complaints SET holder = ?, status = ?, leader_only = 0, updated_at = datetime('now')
+  await c.env.DB.prepare(`UPDATE complaints SET holder = ?, status = ?, leader_only = 0, closing_from = NULL, updated_at = datetime('now')
       ${keep ? ', assigned_to = COALESCE(assigned_to, ?)' : ''} WHERE id = ?`)
     .bind(team, status, ...(keep ? [user.id] : []), row.id).run()
   if (status !== row.status) await addEvent(c.env, row.id, 'status', { status, note: STATUS_LABEL[status] })
@@ -661,6 +723,7 @@ export async function autoCloseResolved(env: Env): Promise<number> {
 caseRoutes.patch('/:id/assign', async (c) => {
   const { row } = await staffCase(c)
   const user = requireRole(c, ['hr', 'admin'])
+  if (row.closing_from) throw new HttpError(409, `This case is with ${TEAM_NAME.chro}`)
   const investigatorId = Number((await c.req.json<{ investigator_id?: number }>()).investigator_id)
   const inv = await c.env.DB.prepare("SELECT id, name FROM users WHERE id = ? AND role = 'investigator' AND active = 1")
     .bind(investigatorId).first<{ id: number; name: string }>()

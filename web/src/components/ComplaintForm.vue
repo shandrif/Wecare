@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight, FileText, Lock, LockKeyhole, Paperclip, UserPlus, UsersRound, X } from 'lucide-vue-next'
 import { api, fmtSize, session } from '../api'
 import { t } from '../i18n'
 import FloatingCard from './inspira/FloatingCard.vue'
 import StorePicker from './StorePicker.vue'
-import { topicButtons, topicName } from './topics'
+import { DIRECT_TOPICS, topicButtons, topicName } from './topics'
 
 defineProps<{ busy?: boolean; error?: string }>()
 export interface ComplaintPayload {
@@ -22,12 +22,11 @@ const meta = ref<{ categories: { slug: string; name: string; name_ar: string | n
 // Step 1: a complaint (goes to HR) or a message to one, several or all senior leaders
 const step = ref<'route' | 'form'>('route')
 const route = ref<'hr' | 'leader'>('hr')
+const isDirect = (slug: string) => DIRECT_TOPICS.includes(slug)
 const topics = computed(() => topicButtons(meta.value.categories))
+const directTopics = computed(() => topics.value.filter((c) => isDirect(c.slug)))
+const otherTopics = computed(() => topics.value.filter((c) => !isDirect(c.slug)))
 const toLeaders = computed(() => route.value === 'leader')
-const options = [
-  { v: 'hr', icon: FileText, title: 'File a complaint' },
-  { v: 'leader', icon: LockKeyhole, title: 'Classified message to senior leadership' },
-] as const
 const leaderList = ref<HTMLElement | null>(null)
 const heading = ref<HTMLElement | null>(null)
 const chosen = ref<number[]>([])
@@ -38,6 +37,7 @@ const leaderError = ref('')
 /** Each choice opens its own form. A topic button opens the complaint form with that topic chosen */
 async function choose(v: 'hr' | 'leader', topic?: string) {
   if (topic) form.category = topic
+  else if (v === 'hr' && isDirect(form.category)) form.category = ''
   route.value = v
   step.value = 'form'
   await nextTick()
@@ -48,6 +48,8 @@ const form = reactive({
   reporter_name: session.user?.name ?? '', employee_no: '', store_id: '' as number | '',
   title: '', description: '', category: '', phone: '',
 })
+// Theft or sexual harassment picked inside the complaint form: it becomes a classified message, keeping what was typed
+watch(() => form.category, (c) => { if (isDirect(c) && !toLeaders.value && meta.value.leaders.length) choose('leader', c) })
 const people = ref<{ name: string; role: string }[]>([])
 const files = ref<File[]>([])
 const fileError = ref('')
@@ -87,26 +89,41 @@ function submit() {
 <template>
   <!-- Step 1: what to send -->
   <div v-if="step === 'route'">
-    <div class="grid sm:grid-cols-2 gap-4 md:gap-6">
-      <FloatingCard v-for="o in options" :key="o.v">
-      <button type="button"
-        class="size-full rounded-[22px] border px-5 py-5 sm:py-9 text-start cursor-pointer transition-colors flex items-center gap-4 border-line bg-card hover:border-accent" @click="choose(o.v)">
-        <component :is="o.icon" :size="26" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
-        <span class="flex-1 text-[15px] leading-[22px] font-medium">{{ t(o.title) }}</span>
+    <FloatingCard>
+      <button type="button" class="route-card" @click="choose('hr')">
+        <FileText :size="26" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
+        <span class="flex-1">{{ t('File a complaint') }}</span>
         <ArrowRight :size="16" :stroke-width="1.5" class="shrink-0 text-ink-3 rtl:rotate-180" />
       </button>
-      </FloatingCard>
-    </div>
-    <section v-if="topics.length" class="mt-10 md:mt-12" aria-labelledby="topics">
+    </FloatingCard>
+    <section v-if="directTopics.length" class="mt-10 md:mt-12" aria-labelledby="direct">
+      <h2 id="direct" class="text-[20px] leading-[28px] font-medium">{{ t('Report') }}</h2>
+      <ul class="mt-4 grid sm:grid-cols-2 gap-2.5">
+        <li v-for="c in directTopics" :key="c.slug">
+          <button type="button" class="group w-full h-14 rounded-[14px] bg-[#184c40] text-white px-5 flex items-center gap-3 text-[15px] font-medium text-start cursor-pointer transition-colors hover:bg-accent active:scale-[0.98]" @click="choose('leader', c.slug)">
+            <component :is="c.icon" :size="20" :stroke-width="1.5" class="shrink-0" /><span class="flex-1">{{ topicName(c) }}</span>
+            <ArrowRight :size="16" :stroke-width="1.5" class="shrink-0 opacity-70 rtl:rotate-180" />
+          </button>
+        </li>
+      </ul>
+    </section>
+    <section v-if="otherTopics.length" class="mt-10 md:mt-12" aria-labelledby="topics">
       <h2 id="topics" class="text-[20px] leading-[28px] font-medium">{{ t('What can you report?') }}</h2>
       <ul class="mt-4 flex flex-wrap gap-2.5">
-        <li v-for="c in topics" :key="c.slug">
+        <li v-for="c in otherTopics" :key="c.slug">
           <button type="button" class="group h-11 rounded-full border border-line-strong bg-card ps-3.5 pe-4.5 flex items-center gap-2.5 text-[14px] font-medium cursor-pointer transition-colors hover:border-accent hover:bg-accent hover:text-white active:scale-[0.98]" @click="choose('hr', c.slug)">
             <component :is="c.icon" :size="18" :stroke-width="1.5" class="shrink-0 text-accent-ink transition-colors group-hover:text-white" />{{ topicName(c) }}
           </button>
         </li>
       </ul>
     </section>
+    <FloatingCard class="mt-10 md:mt-12">
+      <button type="button" class="route-card" @click="choose('leader')">
+        <LockKeyhole :size="26" :stroke-width="1.5" class="shrink-0 text-accent-ink" />
+        <span class="flex-1">{{ t('Classified message to senior leadership') }}</span>
+        <ArrowRight :size="16" :stroke-width="1.5" class="shrink-0 text-ink-3 rtl:rotate-180" />
+      </button>
+    </FloatingCard>
   </div>
 
   <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
@@ -116,7 +133,7 @@ function submit() {
     <h2 ref="heading" tabindex="-1" class="text-[18px] leading-[26px] font-medium outline-none">{{ t(toLeaders ? 'Classified message to senior leadership' : 'File a complaint') }}</h2>
     <fieldset v-if="toLeaders" ref="leaderList" class="rounded-[12px] border border-line-strong p-4 sm:p-5">
       <legend class="px-1 text-[14px] font-medium">{{ t('Send it to') }}</legend>
-      <p class="text-[13px] text-ink-2">{{ t('Tick one, several or all leaders. Each one you tick can see your complaint.') }}</p>
+      <p class="text-[13px] text-ink-2">{{ t('Tick one, several or all leaders. Each one you tick can see your complaint, and the CHRO sees it before it is closed.') }}</p>
       <div class="mt-3 flex flex-col gap-2">
         <label class="h-11 px-3 rounded-[10px] border border-line-strong flex items-center gap-3 cursor-pointer hover:bg-raised">
           <input type="checkbox" class="size-4 accent-[#267c68]" :checked="allChosen" @change="toggleAll" />
@@ -137,24 +154,24 @@ function submit() {
         <div class="sm:col-span-2">
           <label class="label" for="store">{{ t('Your branch') }}</label>
           <StorePicker id="store" v-model="form.store_id" :stores="meta.stores" />
-          <p class="mt-1 text-[12px] text-ink-3">{{ t('Required. You need it with your complaint number to follow your complaint.') }}</p>
+          <p class="mt-1 text-[12px] text-ink-3">{{ t('You need your branch, employee ID and complaint number to follow your complaint.') }}</p>
         </div>
         <div>
-          <label class="label" for="reporter_name">{{ t('Full name') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
-          <input id="reporter_name" v-model="form.reporter_name" class="input" maxlength="120" autocomplete="name" />
+          <label class="label" for="reporter_name">{{ t('Full name') }} <span v-if="!toLeaders" class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
+          <input id="reporter_name" v-model="form.reporter_name" class="input" maxlength="120" autocomplete="name" :required="toLeaders" />
         </div>
         <div>
-          <label class="label" for="employee_no">{{ t('Employee ID') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
-          <input id="employee_no" v-model="form.employee_no" class="input font-mono" dir="ltr" maxlength="40" autocomplete="off" pattern="[A-Za-z0-9\-]+" />
+          <label class="label" for="employee_no">{{ t('Employee ID') }}</label>
+          <input id="employee_no" v-model="form.employee_no" class="input font-mono" dir="ltr" maxlength="40" autocomplete="off" pattern="[A-Za-z0-9\-]+" required />
         </div>
         <div>
-          <label class="label" for="phone">{{ t('Mobile number') }} <span class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
+          <label class="label" for="phone">{{ t('Mobile number') }} <span v-if="!toLeaders" class="text-ink-3 font-normal">{{ t('optional') }}</span></label>
           <input id="phone" v-model="form.phone" type="tel" class="input font-mono" dir="ltr" maxlength="20" autocomplete="tel" inputmode="tel"
-            pattern="\+?[0-9 ()\-]{7,20}" placeholder="05X XXX XXXX" />
+            pattern="\+?[0-9 ()\-]{7,20}" placeholder="05X XXX XXXX" :required="toLeaders" />
           <p v-if="!toLeaders" class="mt-1 text-[12px] text-ink-3">{{ t('So HR can call you about it') }}</p>
         </div>
       </div>
-      <p class="mt-3 text-[12px] leading-[18px] text-ink-3">{{ t('Your name, employee ID and mobile number are optional. Without them we can only reply inside the complaint, so check it with your complaint number and branch.') }}</p>
+      <p v-if="!toLeaders" class="mt-3 text-[12px] leading-[18px] text-ink-3">{{ t('Your name and mobile number are optional. Without them we can only reply inside the complaint, so check it with your complaint number, employee ID and branch.') }}</p>
       <div class="mt-4 flex items-start gap-2.5 rounded-[8px] bg-accent-soft px-3 py-2.5 text-[13px] leading-[19px] text-accent-ink">
         <Lock :size="16" :stroke-width="1.5" class="shrink-0 mt-0.5" />
         <p>{{ t('Your name, employee ID, mobile number and store are kept confidential. Only the team handling your complaint can see them, so they can contact you and resolve it. They are never shared with your store, your area manager or your regional manager.') }}</p>
@@ -219,3 +236,8 @@ function submit() {
     <button class="btn-primary h-10 self-start px-5" :disabled="busy">{{ busy ? t('Sending') : t(toLeaders ? 'Send message' : 'Submit complaint') }}</button>
   </form>
 </template>
+
+<style scoped>
+@reference '../styles.css';
+.route-card { @apply w-full rounded-[22px] border border-line bg-card px-5 py-5 sm:py-8 text-start text-[15px] leading-[22px] font-medium cursor-pointer transition-colors flex items-center gap-4 hover:border-accent; }
+</style>

@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { requireRole, validatePassword } from './auth'
-import { type AppEnv, type Role, HttpError, audit, hashSecret, str } from './lib'
+import { type AppEnv, type Env, type Role, HttpError, audit, hashSecret, sendEmail, str } from './lib'
 
 const ROLES: Role[] = ['employee', 'investigator', 'hr', 'compliance', 'admin', 'executive']
 
@@ -200,10 +200,51 @@ adminRoutes.get('/audit', async (c) => {
 adminRoutes.get('/settings', async (c) => {
   requireRole(c, ['admin'])
   const { results } = await c.env.DB.prepare('SELECT key, value FROM system_settings').all<{ key: string; value: string }>()
+  const [leaders, alerts] = await Promise.all([
+    c.env.DB.prepare("SELECT id, name, title FROM users WHERE role = 'executive' AND active = 1 ORDER BY id").all<{ id: number; name: string; title: string | null }>(),
+    c.env.DB.prepare('SELECT target, emails FROM alert_emails').all<{ target: string; emails: string }>(),
+  ])
+  const emails = Object.fromEntries(alerts.results.map((r) => [r.target, r.emails]))
   return c.json({
+    alerts: [...ALERT_TEAMS.map((target) => ({ target, name: null, title: null })), ...leaders.results.map((l) => ({ target: `user:${l.id}`, name: l.name, title: l.title }))]
+      .map((a) => ({ ...a, emails: emails[a.target] ?? '' })),
     settings: Object.fromEntries(results.map((r) => [r.key, r.value])),
     integrations: { gemini: Boolean(c.env.GEMINI_API_KEY), claude: Boolean(c.env.ANTHROPIC_API_KEY), email: Boolean(c.env.RESEND_API_KEY && c.env.EMAIL_FROM) },
   })
+})
+
+const ALERT_TEAMS = ['hr', 'investigator', 'compliance']
+
+async function alertTarget(env: Env, target: string): Promise<string> {
+  if (ALERT_TEAMS.includes(target)) return target
+  const id = /^user:(\d+)$/.exec(target)?.[1]
+  if (!id || !(await env.DB.prepare("SELECT 1 FROM users WHERE id = ? AND role = 'executive'").bind(Number(id)).first())) throw new HttpError(404, 'User not found')
+  return target
+}
+
+// Who is emailed for a team or a leader: one or more addresses separated by commas. Empty goes back to the sign-in emails.
+adminRoutes.put('/alerts/:target', async (c) => {
+  const admin = requireRole(c, ['admin'])
+  const target = await alertTarget(c.env, c.req.param('target'))
+  const raw = (await c.req.json<{ emails?: string }>()).emails
+  const list = [...new Set((typeof raw === 'string' ? raw : '').split(/[,;\s]+/).map((e) => e.toLowerCase()).filter(Boolean))]
+  if (list.length > 10) throw new HttpError(400, 'Add at most 10 email addresses')
+  if (list.some((e) => e.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) throw new HttpError(400, 'Enter a valid email')
+  if (list.length) await c.env.DB.prepare('INSERT OR REPLACE INTO alert_emails (target, emails) VALUES (?, ?)').bind(target, list.join(',')).run()
+  else await c.env.DB.prepare('DELETE FROM alert_emails WHERE target = ?').bind(target).run()
+  await audit(c.env, admin, 'setting_changed', 'setting', `alerts:${target}`, { emails: list })
+  return c.json({ emails: list.join(',') })
+})
+
+adminRoutes.post('/alerts/:target/test', async (c) => {
+  requireRole(c, ['admin'])
+  const target = await alertTarget(c.env, c.req.param('target'))
+  if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM) throw new HttpError(409, 'The email service is not connected yet')
+  const row = await c.env.DB.prepare('SELECT emails FROM alert_emails WHERE target = ?').bind(target).first<{ emails: string }>()
+  if (!row) throw new HttpError(400, 'Save an email address first')
+  const sent = await Promise.all(row.emails.split(',').map((e) => sendEmail(c.env, e, 'VoiceUp: test email', 'Email alerts from VoiceUp reach this address.')))
+  if (sent.includes(false)) throw new HttpError(409, 'The email service did not accept the test email')
+  return c.json({ ok: true })
 })
 
 adminRoutes.patch('/settings', async (c) => {

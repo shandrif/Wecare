@@ -28,7 +28,7 @@ const promises = [
           <h1 class="text-[26px] leading-[32px] font-medium tracking-[-0.01em]">{{ t('Staff sign-in') }}</h1>
           <p class="mt-2 text-ink-2">{{ t('For HR, investigation, compliance and leadership teams') }}</p>
           <div class="mt-7"><LoginForm /></div>
-          <p class="mt-6 pt-5 border-t border-line text-[13px] text-ink-3">{{ t('Raising a concern? You do not need an account.') }} <RouterLink to="/report" class="text-accent-ink hover:underline">{{ t('Report without an account') }}</RouterLink></p>
+          <p class="mt-6 pt-5 border-t border-line text-[13px] text-ink-3">{{ t('Raising a concern? You do not need an account.') }} <RouterLink to="/report" class="text-accent-ink hover:underline">{{ t('File a complaint') }}</RouterLink></p>
         </CardSpotlight>
       </div>
     </div>

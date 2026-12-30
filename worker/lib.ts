@@ -159,6 +159,7 @@ export async function notify(
   title: string,
   body: string,
   link: string | null,
+  emailTitle = title,
 ): Promise<void> {
   const ids = [...new Set(userIds)]
   if (!ids.length) return
@@ -168,23 +169,30 @@ export async function notify(
     ),
   )
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return
+  // The address set for a team or leader in Settings is used instead of the sign-in email
   const { results } = await env.DB.prepare(
-    `SELECT email FROM users WHERE active = 1 AND id IN (${ids.map(() => '?').join(',')})`,
+    `SELECT DISTINCT COALESCE(a.emails, u.email) AS emails FROM users u
+     LEFT JOIN alert_emails a ON a.target = CASE WHEN u.role = 'executive' THEN 'user:' || u.id ELSE u.role END
+     WHERE u.active = 1 AND u.id IN (${ids.map(() => '?').join(',')})`,
   )
     .bind(...ids)
-    .all<{ email: string }>()
+    .all<{ emails: string }>()
   const url = link && env.APP_URL ? `${env.APP_URL}${link}` : env.APP_URL
-  await Promise.all(results.map((r) => sendEmail(env, r.email, title, `${body}\n\n${url}`)))
+  const to = [...new Set(results.flatMap((r) => r.emails.split(',')))]
+  // Complaint details stay in VoiceUp: the email carries only the complaint number and a link
+  await Promise.all(to.map((e) => sendEmail(env, e, `VoiceUp: ${emailTitle}`, `${emailTitle}\n\nSign in to VoiceUp to read it:\n${url}`)))
 }
 
-export async function sendEmail(env: Env, to: string, subject: string, text: string): Promise<void> {
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return
+/** True when the email service accepted it. Never throws: a failed email must not undo what the user did */
+export async function sendEmail(env: Env, to: string, subject: string, text: string): Promise<boolean> {
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return false
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text }),
-  })
-  if (!res.ok) console.error('resend failed', res.status, await res.text())
+  }).catch((e) => { console.error('resend unreachable', e); return null })
+  if (res && !res.ok) console.error('resend failed', res.status, await res.text())
+  return res?.ok ?? false
 }
 
 export async function usersWithRole(env: Env, roles: Role[]): Promise<number[]> {
@@ -214,6 +222,9 @@ export function str(v: unknown, field: string, min: number, max: number): string
 export function lines(text: string | null): string[] {
   return (text ?? '').split('\n').map((s) => s.trim()).filter(Boolean)
 }
+
+/** An employee ID reduced to a matching key: "e-1042" and "E1042" are the same employee */
+export const employeeKey = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 // A person's name reduced to a matching key: case, Arabic letter forms, titles, spacing and punctuation
 // are ignored, so "Mr. Saad Al-Harbi" and "saad alharbi" count as the same person.

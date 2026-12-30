@@ -1,11 +1,16 @@
 import type { Component } from 'vue'
-import { AlarmClockPlus, Banknote, CalendarClock, FileSignature, HandCoins, HardHat, OctagonAlert, Scale, ShieldAlert, Tag, Thermometer, TreePalm, UserCog, UserX } from 'lucide-vue-next'
+import { AlarmClockPlus, Banknote, BanknoteX, CalendarClock, FileSignature, HandCoins, HardHat, OctagonAlert, Scale, ShieldAlert, Tag, Thermometer, TreePalm, UserCog, UserX } from 'lucide-vue-next'
 import { locale, t } from '../i18n'
 
 export interface Topic { slug: string; name: string; name_ar: string | null }
 
-// Shown in this order, most common first. The titles repeat the names in the database so that each has a translation.
+// Shown in this order: the two direct topics, then most common first. The titles repeat the names in the database so that each has a translation.
+/** These always go straight to senior leadership (the server checks it too) */
+export const DIRECT_TOPICS = ['theft', 'sexual-harassment']
+
 const known: { slug: string; icon: Component; title: string }[] = [
+  { slug: 'theft', icon: BanknoteX, title: 'Theft' },
+  { slug: 'sexual-harassment', icon: OctagonAlert, title: 'Sexual harassment' },
   { slug: 'wages', icon: Banknote, title: 'Wages & payroll' },
   { slug: 'overtime', icon: AlarmClockPlus, title: 'Overtime' },
   { slug: 'work-schedule', icon: CalendarClock, title: 'Work schedule' },

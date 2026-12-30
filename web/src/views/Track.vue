@@ -10,6 +10,7 @@ import StorePicker from '../components/StorePicker.vue'
 
 const signedIn = ref<boolean | null>(null)
 const id = ref('')
+const employeeNo = ref('')
 const storeId = ref<number | ''>('')
 const stores = ref<{ id: number; code: string; name: string; name_ar: string | null; city: string }[]>([])
 const error = ref('')
@@ -24,7 +25,7 @@ async function submit() {
   error.value = ''
   busy.value = true
   try {
-    await api('POST', '/track/login', { id: id.value.trim(), store_id: Number(storeId.value) })
+    await api('POST', '/track/login', { id: id.value.trim(), employee_no: employeeNo.value.trim(), store_id: Number(storeId.value) })
     signedIn.value = true
   } catch (e) {
     error.value = (e as Error).message
@@ -37,12 +38,13 @@ async function leave() {
   await api('POST', '/track/logout')
   signedIn.value = false
   id.value = ''
+  employeeNo.value = ''
 }
 </script>
 
 <template>
   <PublicFrame>
-    <PageBand v-if="signedIn === false" :title="t('Track my complaint')" :text="t('Enter your complaint number and the branch you chose when you filed it')" />
+    <PageBand v-if="signedIn === false" :title="t('Track my complaint')" :text="t('Enter your complaint number, your employee ID and the branch you chose when you filed it')" />
     <div class="px-6 md:px-8 py-10 md:py-14 max-w-[1200px] mx-auto">
       <template v-if="signedIn">
         <div class="flex justify-end mb-4"><button class="btn-quiet h-8" @click="leave">{{ t('Sign out of this report') }}</button></div>
@@ -54,6 +56,10 @@ async function leave() {
             <div>
               <label class="label" for="ref">{{ t('Complaint number') }}</label>
               <input id="ref" v-model="id" class="input h-11 font-mono uppercase tracking-[0.04em]" placeholder="WC-XXXXXXXX" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+            </div>
+            <div>
+              <label class="label" for="employee_no">{{ t('Employee ID') }}</label>
+              <input id="employee_no" v-model="employeeNo" class="input h-11 font-mono" dir="ltr" maxlength="40" autocomplete="off" spellcheck="false" required />
             </div>
             <div>
               <label class="label" for="store">{{ t('Branch') }}</label>
